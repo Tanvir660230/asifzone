@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChevronRight, TrendingDown, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sparkline } from "./sparkline";
+import { UiText } from "@/components/ui/ui-text";
 
 interface MetricCardProps {
   label: string;
@@ -45,11 +46,11 @@ export function MetricCard({ label, value, detail, trendPct, trendLabel, sparkli
     >
       <div className="flex items-start gap-1.5">
         {tone === "attention" && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-warning-solid" aria-hidden />}
-        <p className="line-clamp-2 text-sm font-medium text-fg-muted">{label}</p>
+        <p className="line-clamp-2 text-sm font-medium text-fg-muted"><UiText>{label}</UiText></p>
         {interactive && <ChevronRight size={14} className="ml-auto mt-0.5 shrink-0 text-line-strong transition-colors group-hover:text-fg-muted" aria-hidden />}
       </div>
       <div className="mt-2 flex items-end justify-between gap-3">
-        <p title={value} className="min-w-0 truncate text-2xl font-semibold leading-none tracking-tight tabular-nums text-fg">{value}</p>
+        <p title={value} className="min-w-0 truncate text-2xl font-semibold leading-none tracking-tight tabular-nums text-fg"><UiText>{value}</UiText></p>
         {spark && <Sparkline data={spark} className="h-7 w-20 shrink-0 text-accent" />}
       </div>
       {(hasTrend || detail) && (
@@ -58,11 +59,11 @@ export function MetricCard({ label, value, detail, trendPct, trendLabel, sparkli
             <span className={cn("inline-flex items-center gap-0.5 font-semibold", up ? "text-success-fg" : "text-danger-fg")}>
               {up ? <TrendingUp size={13} aria-hidden /> : <TrendingDown size={13} aria-hidden />}
               {Math.abs(trendPct!).toFixed(0)}%
-              <span className="sr-only">{up ? "up" : "down"}</span>
+              <span className="sr-only"><UiText>{up ? "up" : "down"}</UiText></span>
             </span>
           )}
-          {hasTrend && trendLabel && <span>{trendLabel}</span>}
-          {detail && <span className="line-clamp-2 min-w-0 sm:line-clamp-none sm:truncate">{detail}</span>}
+          {hasTrend && trendLabel && <span><UiText>{trendLabel}</UiText></span>}
+          {detail && <span className="line-clamp-2 min-w-0 sm:line-clamp-none sm:truncate"><UiText>{detail}</UiText></span>}
         </div>
       )}
     </div>
@@ -103,7 +104,7 @@ export function MetricStrip({ items, className }: { items: { label: string; valu
       {items.map((item) => {
         const inner = (
           <>
-            <span className="text-sm text-fg-muted">{item.label}</span>
+            <span className="text-sm text-fg-muted"><UiText>{item.label}</UiText></span>
             <span className="text-base font-semibold tabular-nums text-fg">{item.value}</span>
           </>
         );

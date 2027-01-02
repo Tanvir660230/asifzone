@@ -1,12 +1,13 @@
-import { CANCEL_REASONS, CANCEL_REASON_LABELS, classifyCancelNote, type CancelReason } from "@clothing-brand/shared";
+import { CANCEL_REASONS, CANCEL_REASON_LABELS, readCancelNote, type CancelReason } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
+import { countWords, getReasonLists } from "../reason-lists/reason-lists.service";
 import { cacheGet, cacheSet } from "../../config/redis";
 import { resolveLegacyWindow } from "../../domain/metrics/store-time";
 import { channelLabel, creditedChannels, firstTouchOf } from "./traffic.service";
 
 /**
  * Orders cancelled before they were sent (docs/superpowers/plans/2026-11-08-order-outcomes-programme.md, PR 2): how
- * many, why (the cancel note, read by classifyCancelNote), and where they came from — channel, landing page, product.
+ * many, why (the cancel note, read by readCancelNote: the store's own reasons, then staff's free words), and where they came from — channel, landing page, product.
  * A parcel refused at the door after booking is a delivery outcome (Deliveries); it is counted here only as a total, so
  * "23 % cancelled" splits into the two problems it really is.
  */
@@ -23,7 +24,7 @@ export interface CancelBreakdownRow {
 export interface CancellationsReport {
   range: { from: string; to: string };
   totals: { orders: number; cancelledBeforeSending: number; cancelRate: number; refusedAfterSending: number };
-  reasons: Array<{ reason: CancelReason; label: string; count: number; share: number }>;
+  reasons: Array<{ reason: CancelReason; label: string; count: number; share: number; own: Array<{ label: string; count: number }> }>;
   byChannel: CancelBreakdownRow[];
   byLanding: CancelBreakdownRow[];
   byProduct: CancelBreakdownRow[];
@@ -50,7 +51,8 @@ function rows(groups: Map<string, { label: string; orders: number; cancelled: nu
 
 export async function getCancellations(days?: number, dateFrom?: Date, dateTo?: Date): Promise<CancellationsReport> {
   const range = await resolveLegacyWindow(days, dateFrom, dateTo);
-  const key = `analytics:v1:cancellations:${range.timezone}:${range.startUtc.toISOString()}:${range.endUtc.toISOString()}`;
+  const reasonList = (await getReasonLists()).cancel;
+  const key = `analytics:v2:cancellations:${reasonList.version ?? "built-in"}:${range.timezone}:${range.startUtc.toISOString()}:${range.endUtc.toISOString()}`;
   const hit = await cacheGet<CancellationsReport>(key);
   if (hit) return hit;
 
@@ -78,8 +80,10 @@ export async function getCancellations(days?: number, dateFrom?: Date, dateTo?: 
   const noteOf = new Map<string, string | null>();
   for (const n of notes) noteOf.set(n.orderId, n.note);
   const reasonCount = new Map<CancelReason, number>();
+  const ownWords = new Map<CancelReason, string[]>();
   for (const id of cancelledIds) {
-    const r = classifyCancelNote(noteOf.get(id));
+    const { reason: r, own } = readCancelNote(noteOf.get(id), reasonList.items);
+    if (own) ownWords.set(r, [...(ownWords.get(r) ?? []), own]);
     reasonCount.set(r, (reasonCount.get(r) ?? 0) + 1);
   }
 
@@ -112,7 +116,7 @@ export async function getCancellations(days?: number, dateFrom?: Date, dateTo?: 
   const report: CancellationsReport = {
     range: { from: range.startUtc.toISOString(), to: range.endUtc.toISOString() },
     totals: { orders: orders.length, cancelledBeforeSending: cancelled, cancelRate: orders.length ? cancelled / orders.length : 0, refusedAfterSending: refused },
-    reasons: CANCEL_REASONS.map((reason) => ({ reason, label: CANCEL_REASON_LABELS[reason], count: reasonCount.get(reason) ?? 0, share: cancelled ? (reasonCount.get(reason) ?? 0) / cancelled : 0 }))
+    reasons: CANCEL_REASONS.map((reason) => ({ reason, label: reasonList.items.find((r) => r.id === reason)?.label ?? CANCEL_REASON_LABELS[reason], count: reasonCount.get(reason) ?? 0, share: cancelled ? (reasonCount.get(reason) ?? 0) / cancelled : 0, own: countWords(ownWords.get(reason) ?? []) }))
       .filter((r) => r.count > 0)
       .sort((a, b) => b.count - a.count),
     byChannel: rows(byChannel, 1),

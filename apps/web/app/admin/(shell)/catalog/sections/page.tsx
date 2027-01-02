@@ -12,6 +12,7 @@ import * as catalogApi from "@/lib/api/catalog";
 import { describeApiError } from "@/lib/api-client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/empty-state";
+import { UiText } from "@/components/ui/ui-text";
 
 export default function PageSectionsPage() {
   const queryClient = useQueryClient();
@@ -40,10 +41,12 @@ export default function PageSectionsPage() {
   return (
     <ListPage title="Page sections">
       <p data-page-intro="" className="mb-4 max-w-3xl text-sm text-fg-muted">
+        <UiText>
         These are the store-wide defaults for every product page: which sections show, in what order, under what title, and the wording of the
         shared ones (Shipping &amp; returns, Warranty). A template can override them for a whole kind of product, and a single product can override
-        them again — anything left on <em>Inherit</em> follows the level above. Text that is specific to one product (highlights, what&rsquo;s included, the
+        them again — anything left on <em><UiText>Inherit</UiText></em> follows the level above. Text that is specific to one product (highlights, what&rsquo;s included, the
         video) is written on the product itself.
+        </UiText>
       </p>
 
       <div>
@@ -77,9 +80,9 @@ export default function PageSectionsPage() {
                 {save.isPending ? "Saving…" : "Save page sections"}
               </Button>
             ) : (
-              <p className="text-xs text-fg-subtle">Only the store owner can change the page sections.</p>
+              <p className="text-xs text-fg-subtle"><UiText>Only the store owner can change the page sections.</UiText></p>
             )}
-            {dirty && <span className="text-xs text-fg-subtle">Unsaved changes</span>}
+            {dirty && <span className="text-xs text-fg-subtle"><UiText>Unsaved changes</UiText></span>}
           </div>
         )}
       </div>

@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import * as productsApi from "@/lib/api/products";
 import { formatPrice } from "@/lib/format";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 interface ProductPickerProps {
   selected: Array<{ id: string; name: string }>;
@@ -20,6 +22,7 @@ interface ProductPickerProps {
  * page's item picker (search-as-you-type against GET /api/products) — chosen products render as
  * removable chips. */
 export function ProductPicker({ selected, onChange, onPick }: ProductPickerProps) {
+  const t = useUiWords();
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebouncedValue(query, 300);
   const [results, setResults] = useState<Product[]>([]);
@@ -54,7 +57,7 @@ export function ProductPicker({ selected, onChange, onPick }: ProductPickerProps
 
   return (
     <div>
-      <Input placeholder="Search products by name…" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <Input aria-label={t("Search products by name")} placeholder="Search products by name…" value={query} onChange={(e) => setQuery(e.target.value)} />
       {results.length > 0 && (
         <div className="mt-1 max-h-56 overflow-y-auto rounded-lg border border-line-subtle bg-surface shadow-float">
           {results.map((p) => (
@@ -79,7 +82,7 @@ export function ProductPicker({ selected, onChange, onPick }: ProductPickerProps
               <button
                 type="button"
                 onClick={() => remove(p.id)}
-                aria-label={`Remove ${p.name}`}
+                aria-label={fill(t("Remove {name}"), { name: p.name })}
                 className="text-fg-subtle hover:text-danger-fg"
               >
                 <X size={12} />
@@ -88,7 +91,7 @@ export function ProductPicker({ selected, onChange, onPick }: ProductPickerProps
           ))}
         </div>
       ) : (
-        <p className="mt-2 text-xs text-fg-subtle">No products selected yet — search above to add some.</p>
+        <p className="mt-2 text-xs text-fg-subtle"><UiText>No products selected yet — search above to add some.</UiText></p>
       )}
     </div>
   );

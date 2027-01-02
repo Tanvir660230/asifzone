@@ -4,6 +4,8 @@ import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Headset, Smartphone } from "lucide-react";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { useSoftphone } from "./softphone-provider";
+import { useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 interface CallLinkProps {
   phone: string;
@@ -22,6 +24,7 @@ interface CallLinkProps {
  * With one, a click offers both ways: "Call in browser" through the line, or "Call from phone" (`tel:`).
  */
 export function CallLink({ phone, name, orderId, className, title, children, ...rest }: CallLinkProps) {
+  const t = useUiWords();
   const softphone = useSoftphone();
   const ref = useRef<HTMLAnchorElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -52,7 +55,7 @@ export function CallLink({ phone, name, orderId, className, title, children, ...
           onClose={() => setMenuOpen(false)}
           anchorRef={ref}
           align="start"
-          label={`Call ${name ?? phone}`}
+          label={fill(t("Call {name}"), { name: name ?? phone })}
           items={[
             { label: "Call in browser", icon: Headset, onClick: () => softphone.call(phone, { name, orderId }), disabled: softphone.busy },
             { label: "Call from phone", icon: Smartphone, onClick: () => (window.location.href = href) },

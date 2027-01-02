@@ -18,6 +18,7 @@ import { describeApiError } from "@/lib/api-client";
 import * as productsApi from "@/lib/api/products";
 import * as settingsApi from "@/lib/api/settings";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 interface Row {
   key: number;
@@ -54,7 +55,7 @@ function same(a: LabelWording, b: LabelWording): boolean {
 function LabelLine({ name, variant }: { name: string; variant: string }) {
   return (
     <p lang="bn" className="flex items-center gap-2 rounded-lg border border-fg bg-surface px-3 py-2 text-sm leading-snug text-fg">
-      <span className="shrink-0 rounded-md border-[1.5px] border-fg px-1.5 py-0.5 text-xs font-bold tabular-nums leading-none">1 pc</span>
+      <span className="shrink-0 rounded-md border-[1.5px] border-fg px-1.5 py-0.5 text-xs font-bold tabular-nums leading-none"><UiText>1 pc</UiText></span>
       <span className="min-w-0">
         <span className="font-medium">{name}</span>
         {variant && <span className="font-semibold"> · {variant}</span>}
@@ -138,9 +139,9 @@ export function LabelNamesPane() {
       <section className="ui-settings-card" aria-labelledby="label-names-title">
         <div className="ui-settings-card-head">
           <div>
-            <h2 id="label-names-title" className="ui-settings-card-title">Your own words on shipping labels</h2>
+            <h2 id="label-names-title" className="ui-settings-card-title"><UiText>Your own words on shipping labels</UiText></h2>
             <p className="ui-settings-card-desc">
-              Short names and colours the packer or supplier knows, in any language. Labels print the shop&apos;s names unless you pick your words on the print page. Orders, invoices and the website always keep the real name.
+              <UiText>Short names and colours the packer or supplier knows, in any language. Labels print the shop&apos;s names unless you pick your words on the print page. Orders, invoices and the website always keep the real name.</UiText>
             </p>
           </div>
           <Switch checked={on} onChange={(next) => edit({ on: next })} disabled={save.isPending} aria-label="Offer your own words on the print page" />
@@ -148,23 +149,23 @@ export function LabelNamesPane() {
 
         <div className={cn("space-y-3 transition-opacity duration-fast", !on && "opacity-60")}>
           <div className="max-w-xs">
-            <label htmlFor="label-words-title" className="mb-1 block text-xs font-medium text-fg-muted">What the print page calls this choice</label>
+            <label htmlFor="label-words-title" className="mb-1 block text-xs font-medium text-fg-muted"><UiText>What the print page calls this choice</UiText></label>
             <Input id="label-words-title" lang="bn" value={title} maxLength={20} placeholder={LABEL_WORDING_DEFAULT_TITLE} autoComplete="off" onChange={(e) => edit({ title: e.target.value })} data-testid="label-words-title" />
           </div>
 
           {rows.length > 0 && (
             <div className="hidden grid-cols-[8.5rem_minmax(0,1fr)_1.25rem_minmax(0,1fr)_2.25rem] gap-x-3 text-xs font-medium text-fg-muted sm:grid" aria-hidden="true">
-              <span>Part of the label</span>
-              <span>When it has</span>
+              <span><UiText>Part of the label</UiText></span>
+              <span><UiText>When it has</UiText></span>
               <span />
-              <span>The label says</span>
+              <span><UiText>The label says</UiText></span>
               <span />
             </div>
           )}
 
           {rows.length === 0 ? (
             <p className="ui-inset border-dashed px-4 py-6 text-center text-sm text-fg-muted">
-              No words yet. Add one for each kind of product, for example &ldquo;Full-Sleeve Jacket&rdquo; prints as &ldquo;জ্যাকেট (ফুল হাতা)&rdquo;.
+              <UiText>No words yet. Add one for each kind of product, for example &ldquo;Full-Sleeve Jacket&rdquo; prints as &ldquo;জ্যাকেট (ফুল হাতা)&rdquo;.</UiText>
             </p>
           ) : (
             <ul className="space-y-3 sm:space-y-2">
@@ -174,17 +175,17 @@ export function LabelNamesPane() {
                 return (
                   <li key={row.key} className="grid grid-cols-[minmax(0,1fr)_2.25rem] items-center gap-x-2 gap-y-1.5 max-sm:ui-inset max-sm:p-3 sm:grid-cols-[8.5rem_minmax(0,1fr)_1.25rem_minmax(0,1fr)_2.25rem] sm:gap-x-3">
                     <div className="min-w-0">
-                      <label htmlFor={`label-part-${row.key}`} className="mb-1 block text-xs font-medium text-fg-muted sm:sr-only">Part of the label</label>
+                      <label htmlFor={`label-part-${row.key}`} className="mb-1 block text-xs font-medium text-fg-muted sm:sr-only"><UiText>Part of the label</UiText></label>
                       <Select id={`label-part-${row.key}`} value={row.part} onChange={(e) => set({ part: e.target.value as LabelWordingPart })} data-testid={`label-part-${i}`}>
-                        <option value="name">Product name</option>
-                        <option value="colour">Colour</option>
+                        <option value="name"><UiText>Product name</UiText></option>
+                        <option value="colour"><UiText>Colour</UiText></option>
                       </Select>
                     </div>
                     <IconButton type="button" size="md" variant="ghost" aria-label={`Remove the words for ${row.find.trim() || "this row"}`} className="row-span-3 self-start sm:order-last sm:row-span-1 sm:self-center" onClick={() => edit({ rows: rows.filter((r) => r.key !== row.key) })}>
                       <X className="h-4 w-4" aria-hidden="true" />
                     </IconButton>
                     <div className="min-w-0">
-                      <label htmlFor={`label-find-${row.key}`} className="mb-1 block text-xs font-medium text-fg-muted sm:sr-only">When it has</label>
+                      <label htmlFor={`label-find-${row.key}`} className="mb-1 block text-xs font-medium text-fg-muted sm:sr-only"><UiText>When it has</UiText></label>
                       <Input
                         id={`label-find-${row.key}`}
                         value={row.find}
@@ -204,7 +205,7 @@ export function LabelNamesPane() {
                     </div>
                     <ArrowRight className="hidden h-4 w-4 text-fg-subtle sm:block" aria-hidden="true" />
                     <div className="min-w-0">
-                      <label htmlFor={`label-show-${row.key}`} className="mb-1 block text-xs font-medium text-fg-muted sm:sr-only">The label says</label>
+                      <label htmlFor={`label-show-${row.key}`} className="mb-1 block text-xs font-medium text-fg-muted sm:sr-only"><UiText>The label says</UiText></label>
                       <Input
                         id={`label-show-${row.key}`}
                         lang="bn"
@@ -223,7 +224,7 @@ export function LabelNamesPane() {
                         data-testid={`label-show-${i}`}
                       />
                     </div>
-                    {bad && <p className="col-span-full text-xs text-danger-fg" role="alert">Fill in both boxes, or remove this row.</p>}
+                    {bad && <p className="col-span-full text-xs text-danger-fg" role="alert"><UiText>Fill in both boxes, or remove this row.</UiText></p>}
                   </li>
                 );
               })}
@@ -235,7 +236,7 @@ export function LabelNamesPane() {
               <Plus className="h-4 w-4" aria-hidden="true" />
               Add words
             </Button>
-            <p className="text-xs text-fg-subtle">Capital and small letters are treated the same. When two match, the longer one wins.</p>
+            <p className="text-xs text-fg-subtle"><UiText>Capital and small letters are treated the same. When two match, the longer one wins.</UiText></p>
           </div>
         </div>
 
@@ -243,7 +244,7 @@ export function LabelNamesPane() {
           <div className="ui-settings-footer" role="status">
             <p className="flex min-w-0 flex-1 items-center gap-2 text-sm text-fg">
               <span className="ui-settings-dirty-dot" aria-hidden="true" />
-              Used from the next label you print with your words picked. Labels already printed stay as they are.
+              <UiText>Used from the next label you print with your words picked. Labels already printed stay as they are.</UiText>
             </p>
             <div className="flex gap-2">
               <Button type="button" variant="outline" size="sm" disabled={save.isPending} onClick={() => { setDraft(null); setShowErrors(false); }}>Cancel</Button>
@@ -256,16 +257,16 @@ export function LabelNamesPane() {
       <section className="ui-settings-card" aria-labelledby="label-names-preview">
         <div className="ui-settings-card-head">
           <div>
-            <h2 id="label-names-preview" className="ui-settings-card-title">What your labels will print</h2>
+            <h2 id="label-names-preview" className="ui-settings-card-title"><UiText>What your labels will print</UiText></h2>
             <p className="ui-settings-card-desc">
-              {productsQ.data && names.length > 0
+              <UiText>{productsQ.data && names.length > 0
                 ? on
                   ? `With your words picked on the print page, ${matched} of ${names.length} product${names.length === 1 ? "" : "s"} print them${dirty ? " once you save" : ""}.`
                   : "Your words are switched off, so the print page does not offer them."
-                : "Each product beside the words its label will carry."}
+                : "Each product beside the words its label will carry."}</UiText>
             </p>
           </div>
-          <Link href="/admin/orders" className="text-sm font-medium text-accent underline-offset-4 hover:underline">Print labels from Orders</Link>
+          <Link href="/admin/orders" className="text-sm font-medium text-accent underline-offset-4 hover:underline"><UiText>Print labels from Orders</UiText></Link>
         </div>
 
         {productsQ.isLoading ? (
@@ -277,12 +278,12 @@ export function LabelNamesPane() {
         ) : productsQ.isError ? (
           <ErrorState title="Your products couldn't be loaded" onRetry={() => productsQ.refetch()} variant="bordered" />
         ) : names.length === 0 ? (
-          <p className="text-sm text-fg-muted">There are no products yet. Once you add some, each one shows here with the words its label will carry.</p>
+          <p className="text-sm text-fg-muted"><UiText>There are no products yet. Once you add some, each one shows here with the words its label will carry.</UiText></p>
         ) : (
           <>
             {sample && (
               <div className="mb-5 max-w-md">
-                <p className="mb-1.5 text-xs font-medium text-fg-muted">On the label</p>
+                <p className="mb-1.5 text-xs font-medium text-fg-muted"><UiText>On the label</UiText></p>
                 <LabelLine name={sample.rule?.show ?? sample.name} variant={`L, ${labelColour(sampleColour, picked)}`} />
               </div>
             )}
@@ -295,10 +296,10 @@ export function LabelNamesPane() {
                     <span lang="bn" className="min-w-0 text-sm font-medium text-fg">{rule.show}</span>
                   ) : (
                     <span className="flex min-w-0 flex-wrap items-center gap-2">
-                      <Badge variant="neutral">Prints as it is</Badge>
+                      <Badge variant="neutral"><UiText>Prints as it is</UiText></Badge>
                       {rows.length < LABEL_WORDING_MAX_RULES && (
                         <button type="button" className="text-xs font-medium text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40" onClick={() => addRow(name)}>
-                          Add words for it
+                          <UiText>Add words for it</UiText>
                         </button>
                       )}
                     </span>
@@ -307,7 +308,7 @@ export function LabelNamesPane() {
               ))}
             </ul>
             {(productsQ.data?.total ?? 0) > names.length && productsQ.data!.items.length >= PREVIEW_LIMIT && (
-              <p className="mt-3 text-xs text-fg-subtle">Showing the first {PREVIEW_LIMIT} products. Your words apply to all of them.</p>
+              <p className="mt-3 text-xs text-fg-subtle"><UiText>Showing the first {PREVIEW_LIMIT} products. Your words apply to all of them.</UiText></p>
             )}
           </>
         )}

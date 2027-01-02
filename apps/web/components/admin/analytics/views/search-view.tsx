@@ -13,11 +13,13 @@ import * as analyticsApi from "@/lib/api/admin-analytics";
 import { formatStoreDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 type RangeOption = 7 | 30 | 90 | "all";
 const RANGE_OPTIONS: RangeOption[] = [7, 30, 90, "all"];
 
 export default function SearchAnalyticsPage() {
+  const t = useUiWords();
   const [range, setRange] = useState<RangeOption>(30);
   const apiDays = range === "all" ? undefined : range;
   const legacyDays = range === "all" ? 365 : range;
@@ -45,15 +47,15 @@ export default function SearchAnalyticsPage() {
 
   const deviceItems: RankedBarListItem[] = (audience?.devices ?? []).map((d, i) => ({
     key: `${d.device}-${i}`,
-    label: d.device,
+    label: t(d.device),
     value: d.sessions,
     valueLabel: d.sessions.toLocaleString(DISPLAY_LOCALE),
   }));
 
   const customerTypeItems: RankedBarListItem[] = audience
     ? [
-        { key: "guest", label: "Guest", value: audience.guest, valueLabel: audience.guest.toLocaleString(DISPLAY_LOCALE) },
-        { key: "logged-in", label: "Logged In", value: audience.loggedIn, valueLabel: audience.loggedIn.toLocaleString(DISPLAY_LOCALE) },
+        { key: "guest", label: t("Guest"), value: audience.guest, valueLabel: audience.guest.toLocaleString(DISPLAY_LOCALE) },
+        { key: "logged-in", label: t("Logged in"), value: audience.loggedIn, valueLabel: audience.loggedIn.toLocaleString(DISPLAY_LOCALE) },
       ]
     : [];
 
@@ -61,8 +63,8 @@ export default function SearchAnalyticsPage() {
     <div className="space-y-8 max-sm:space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="ui-heading">Search analytics</h2>
-          <p className="mt-1 text-sm text-fg-muted">What shoppers type, what the catalog can&apos;t answer, and where it leads.</p>
+          <h2 className="ui-heading"><UiText>Search analytics</UiText></h2>
+          <p className="mt-1 text-sm text-fg-muted"><UiText>What shoppers type, what the catalog can&apos;t answer, and where it leads.</UiText></p>
         </div>
         <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-line-subtle bg-surface-muted/60 p-1">
           {RANGE_OPTIONS.map((opt) => (
@@ -74,7 +76,7 @@ export default function SearchAnalyticsPage() {
                 range === opt ? "bg-accent text-accent-fg shadow-sm" : "text-fg-muted hover:text-fg",
               )}
             >
-              {opt === "all" ? "All" : `${opt}D`}
+              <UiText>{opt === "all" ? "All" : `${opt}D`}</UiText>
             </button>
           ))}
         </div>
@@ -82,7 +84,7 @@ export default function SearchAnalyticsPage() {
 
       {/* Overview — reuses the existing getSearchAnalytics endpoint, not rebuilt here. */}
       <section>
-        <h2 className="ui-group-label mb-3">Overview</h2>
+        <h2 className="ui-group-label mb-3"><UiText>Overview</UiText></h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
           {!overview ? (
             Array.from({ length: 3 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -105,7 +107,7 @@ export default function SearchAnalyticsPage() {
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
-            <CardTitle>Popular queries</CardTitle>
+            <CardTitle><UiText>Popular queries</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
@@ -116,7 +118,7 @@ export default function SearchAnalyticsPage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Trending queries (7d vs prior 7d)</CardTitle>
+            <CardTitle><UiText>Trending queries (7d vs prior 7d)</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList items={trendItems} emptyLabel="Not enough search history yet to detect a trend." />
@@ -129,20 +131,20 @@ export default function SearchAnalyticsPage() {
       <section>
         <Card>
           <CardHeader>
-            <CardTitle>No-result searches &amp; suggestions</CardTitle>
+            <CardTitle><UiText>No-result searches &amp; suggestions</UiText></CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!noResults || noResults.queries.length === 0 ? (
-              <p className="py-8 text-center text-sm text-fg-subtle">No zero-result searches for this range.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle"><UiText>No zero-result searches for this range.</UiText></p>
             ) : (
               <Table className="min-w-[640px]">
                 <thead>
                   <tr className="ui-card-table-head">
-                    <th className="pb-2 pr-4">Query</th>
-                    <th className="pb-2 pr-4">Times searched</th>
-                    <th className="pb-2 pr-4">Last searched</th>
-                    <th className="pb-2 pr-4">Suggested instead</th>
-                    <th className="pb-2 text-right">Fix</th>
+                    <th className="pb-2 pr-4"><UiText>Query</UiText></th>
+                    <th className="pb-2 pr-4"><UiText>Times searched</UiText></th>
+                    <th className="pb-2 pr-4"><UiText>Last searched</UiText></th>
+                    <th className="pb-2 pr-4"><UiText>Suggested instead</UiText></th>
+                    <th className="pb-2 text-right"><UiText>Fix</UiText></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -163,7 +165,7 @@ export default function SearchAnalyticsPage() {
                           href={`/admin/catalog/search-synonyms?add=${encodeURIComponent(row.query)}`}
                           className="whitespace-nowrap text-xs font-medium text-info-fg hover:underline"
                         >
-                          Add synonym
+                          <UiText>Add synonym</UiText>
                         </Link>
                       </td>
                     </tr>
@@ -177,7 +179,7 @@ export default function SearchAnalyticsPage() {
 
       {/* Search → outcome */}
       <section>
-        <h2 className="ui-group-label mb-3">Where Searches Lead</h2>
+        <h2 className="ui-group-label mb-3"><UiText>Where Searches Lead</UiText></h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
           {!conversion ? (
             Array.from({ length: 2 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -208,7 +210,7 @@ export default function SearchAnalyticsPage() {
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-3 max-sm:gap-4">
         <Card>
           <CardHeader>
-            <CardTitle>Searches by device</CardTitle>
+            <CardTitle><UiText>Searches by device</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList items={deviceItems} emptyLabel="No correlated search sessions yet." />
@@ -216,7 +218,7 @@ export default function SearchAnalyticsPage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Searches by customer type</CardTitle>
+            <CardTitle><UiText>Searches by customer type</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList items={customerTypeItems} emptyLabel="No correlated search sessions yet." />
@@ -224,7 +226,7 @@ export default function SearchAnalyticsPage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Searches by city</CardTitle>
+            <CardTitle><UiText>Searches by city</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList items={cityItems} emptyLabel="No location data yet." />
@@ -235,8 +237,8 @@ export default function SearchAnalyticsPage() {
       <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
         <Info size={18} className="mt-0.5 shrink-0 text-info-fg" />
         <p className="text-sm text-info-fg">
-          &ldquo;Where Searches Lead&rdquo; and &ldquo;Search Audience&rdquo; only cover searches the browser had time to correlate to a
-          session after the results page loaded — a small, growing subset until this rolls out further, not every search recorded above.
+          <UiText>The two parts above (where searches lead, and who searched) count only the searches that could be tied to a visit, not every
+          search recorded.</UiText>
         </p>
       </Card>
     </div>

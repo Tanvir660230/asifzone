@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/account/password-input";
 import { getErrorMessage } from "@/lib/api-client";
 import { setAdminPhoneLine } from "@/lib/api/phone-calls";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * Team › a member's own IP Call BD extension. With one, their browser calls go out on it (and the call report shows
@@ -53,7 +54,7 @@ export function StaffLineForm({
 
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
-      <p className="text-sm text-fg-muted">Their browser calls use this extension. Leave it empty to use the store line from Settings › Integrations.</p>
+      <p className="text-sm text-fg-muted"><UiText>Their browser calls use this extension. Leave it empty to use the store line from Settings › Integrations.</UiText></p>
       <Field htmlFor="sip-extension" label="Extension">
         <Input id="sip-extension" inputMode="numeric" autoComplete="off" value={ext} onChange={(e) => setExt(e.target.value)} placeholder="55501" />
       </Field>

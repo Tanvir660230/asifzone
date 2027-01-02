@@ -26,7 +26,7 @@ export async function listScheduledOrders(now: Date = new Date()): Promise<{ tod
     orderBy: [{ holdUntil: "asc" }, { createdAt: "asc" }],
     select: {
       id: true, orderNumber: true, status: true, customerName: true, customerPhone: true, shippingDistrict: true, shippingArea: true,
-      total: true, createdAt: true, holdUntil: true, holdDeliverOn: true, holdReason: true, holdNote: true, holdCount: true, holdStockReleased: true,
+      total: true, createdAt: true, holdUntil: true, holdDeliverOn: true, holdReason: true, holdReasonLabel: true, holdNote: true, holdCount: true, holdStockReleased: true,
       items: { select: { productNameSnapshot: true, sizeSnapshot: true, quantity: true }, orderBy: { id: "asc" } },
     },
   });
@@ -47,6 +47,7 @@ export async function listScheduledOrders(now: Date = new Date()): Promise<{ tod
       sendDay,
       deliverOn: o.holdDeliverOn ? o.holdDeliverOn.toISOString().slice(0, 10) : null,
       reason: (o.holdReason as OrderHoldReason | null) ?? null,
+      reasonLabel: o.holdReasonLabel,
       note: o.holdNote,
       holdCount: o.holdCount,
       stockReleased: o.holdStockReleased,

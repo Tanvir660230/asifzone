@@ -20,6 +20,7 @@ import * as financeApi from "@/lib/api/finance";
 import type { CheckResult } from "@/lib/api/finance";
 import { formatPrice, formatStoreDateTime, countLabel } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 const STATUS_BADGE = { MATCHED: "success", DIFFERENCE: "danger", NOT_APPLICABLE: "neutral", ERROR: "danger" } as const;
 const STATUS_LABEL = { MATCHED: "matches", DIFFERENCE: "difference", NOT_APPLICABLE: "not applicable", ERROR: "error" } as const;
@@ -29,6 +30,7 @@ type OrderDiff = { orderNumber: string | null; orderId: string; dashboard: numbe
 /** Finance checks (docs/FINANCE_PHASE_3.md §9): the books proved against the dashboard's own engine and against
  * themselves. A difference names the records responsible; nothing is corrected automatically. */
 export default function FinanceChecksPage() {
+  const say = useUiWords();
   const { can, ready } = useCapabilities();
   const queryClient = useQueryClient();
   const allowed = can("finance.view");
@@ -40,7 +42,7 @@ export default function FinanceChecksPage() {
     onSuccess: (r) => {
       void queryClient.invalidateQueries({ queryKey: [...financeApi.financeKeys.all, "check-runs"] });
       if (r.ok) toast.success("Every check matches");
-      else { const bad = r.results.filter((x) => x.status === "DIFFERENCE" || x.status === "ERROR").length; toast.error(`${countLabel(bad, "check")} ${bad === 1 ? "needs" : "need"} attention`); }
+      else { const bad = r.results.filter((x) => x.status === "DIFFERENCE" || x.status === "ERROR").length; toast.error(say(`${countLabel(bad, "check")} ${bad === 1 ? "needs" : "need"} attention`)); }
     },
     onError: (err) => toast.error(getErrorMessage(err, "The checks couldn't run")),
   });
@@ -94,10 +96,10 @@ export default function FinanceChecksPage() {
             { label: "Match", value: String(tally.matched), tone: "text-success-fg" },
             { label: "Need attention", value: String(tally.problems), tone: tally.problems ? "text-danger-fg" : "text-fg" },
             { label: "Not run yet", value: String(tally.notRun), tone: "text-fg" },
-            { label: "Last run", value: lastRun ? formatStoreDateTime(lastRun) : "never", tone: "text-fg" },
+            { label: "Last run", value: lastRun ? formatStoreDateTime(lastRun) : say("never"), tone: "text-fg" },
           ].map((f) => (
             <Card key={f.label} className="p-4">
-              <p className="text-xs font-semibold text-fg-muted">{f.label}</p>
+              <p className="text-xs font-semibold text-fg-muted"><UiText>{f.label}</UiText></p>
               <p className={`mt-1 text-lg font-semibold tabular-nums ${f.tone}`}>{f.value}</p>
             </Card>
           ))}
@@ -113,14 +115,14 @@ export default function FinanceChecksPage() {
       {all.length > 0 && !runs.isLoading && (
         <div data-chip-row className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <SegmentedControl
-            aria-label="Show checks"
+            aria-label={say("Show checks")}
             value={show}
             onChange={setShow}
             options={[
               { value: "all" as const, label: "All" },
-              { value: "problems" as const, label: <>Attention {count(tally.problems)}</>, ariaLabel: `Need attention ${tally.problems}` },
-              { value: "notRun" as const, label: <>Not run {count(tally.notRun)}</> },
-              { value: "matched" as const, label: <>Match {count(tally.matched)}</> },
+              { value: "problems" as const, label: <><UiText>Attention</UiText> {count(tally.problems)}</>, ariaLabel: `${say("Need attention")} ${tally.problems}` },
+              { value: "notRun" as const, label: <><UiText>Not run</UiText> {count(tally.notRun)}</> },
+              { value: "matched" as const, label: <><UiText>Match</UiText> {count(tally.matched)}</> },
             ]}
           />
         </div>
@@ -143,16 +145,16 @@ export default function FinanceChecksPage() {
             <Card key={c.key} className="space-y-2 p-4" data-testid={`check-${c.key}`}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium text-fg">{c.label}</p>
-                  <p className="text-sm text-fg-muted">{c.description}</p>
+                  <p className="font-medium text-fg"><UiText>{c.label}</UiText></p>
+                  <p className="text-sm text-fg-muted"><UiText>{c.description}</UiText></p>
                 </div>
                 <span className="shrink-0">
-                  {r ? <Badge variant={STATUS_BADGE[r.status]}>{STATUS_LABEL[r.status]}</Badge> : <Badge variant="neutral">not run</Badge>}
+                  {r ? <Badge variant={STATUS_BADGE[r.status]}><UiText>{STATUS_LABEL[r.status]}</UiText></Badge> : <Badge variant="neutral"><UiText>not run</UiText></Badge>}
                 </span>
               </div>
               {r && r.expected !== null && (
                 <p className="text-sm tabular-nums text-fg">
-                  Expected {formatPrice(r.expected)} · books {formatPrice(r.actual ?? 0)}{r.difference ? ` · difference ${formatPrice(r.difference)}` : ""}
+                  <UiText>Expected {formatPrice(r.expected)} · books {formatPrice(r.actual ?? 0)}{r.difference ? ` · difference ${formatPrice(r.difference)}` : ""}</UiText>
                   <span className="ml-2 text-xs text-fg-muted">{formatStoreDateTime(r.createdAt)}</span>
                 </p>
               )}
@@ -163,14 +165,14 @@ export default function FinanceChecksPage() {
                       <Link href={`/admin/orders/${o.orderId}`} className="text-accent hover:underline">
                         {o.orderNumber ?? o.orderId}
                       </Link>
-                      <span className="tabular-nums">dashboard {formatPrice(o.dashboard)} · books {formatPrice(o.ledger)}</span>
+                      <span className="tabular-nums"><UiText>dashboard {formatPrice(o.dashboard)} · books {formatPrice(o.ledger)}</UiText></span>
                     </li>
                   ))}
                 </ul>
               )}
               {r && r.status !== "MATCHED" && Object.keys(details).length > 0 && (
                 <details className="text-xs text-fg-muted">
-                  <summary className="cursor-pointer">Details</summary>
+                  <summary className="cursor-pointer"><UiText>Details</UiText></summary>
                   <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-surface-muted p-2">{JSON.stringify(details, null, 2)}</pre>
                 </details>
               )}

@@ -27,6 +27,8 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { cn, ICON_BUTTON_HIT } from "@/lib/utils";
 import { resolveImageUrl } from "@/lib/image-url";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 type ByParent = Map<string | null, Category[]>;
 
@@ -120,7 +122,7 @@ export function CategoryTree({ categories, stock, onToggleActive, onEdit, onDele
   if (categories.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-line bg-surface px-6 py-12 text-center text-fg-subtle max-sm:px-4">
-        No categories yet — add your first one.
+        <UiText>No categories yet — add your first one.</UiText>
       </div>
     );
   }
@@ -159,6 +161,7 @@ export function CategoryTree({ categories, stock, onToggleActive, onEdit, onDele
  * sortable row, so hovering the row itself still means "reorder among siblings" while hovering
  * this strip means "reparent here." Only rendered while a drag is in progress. */
 function ChildDropZone({ category, activeId }: { category: Category; activeId: string | null }) {
+  const t = useUiWords();
   const { setNodeRef, isOver } = useDroppable({
     id: `childzone:${category.id}`,
     data: { isChildZone: true, parentId: category.id },
@@ -174,7 +177,7 @@ function ChildDropZone({ category, activeId }: { category: Category; activeId: s
         isOver ? "border-line-strong bg-surface-muted text-fg" : "border-line text-fg-subtle",
       )}
     >
-      Drop here to move into {category.name}
+      {fill(t("Drop here to move into {name}"), { name: category.name })}
     </div>
   );
 }
@@ -208,6 +211,7 @@ function CategoryNode({
   onAddChild,
   selectedId,
 }: CategoryNodeProps) {
+  const t = useUiWords();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: category.id,
     data: { parentId: category.parentId },
@@ -239,7 +243,7 @@ function CategoryNode({
           // Hover-revealed only once there's room for a mouse-driven row (sm+); a touch device below
           // that has no hover at all, so the handle needs to just be visible to be reachable.
           className="cursor-grab touch-none rounded p-1 text-line-strong [@media(pointer:coarse)]:p-3.5 opacity-100 transition-opacity duration-150 ease-smooth active:cursor-grabbing sm:opacity-0 sm:group-hover:opacity-100"
-          aria-label={`Drag to reorder ${category.name}`}
+          aria-label={fill(t("Drag to reorder {name}"), { name: category.name })}
           {...attributes}
           {...listeners}
         >
@@ -254,7 +258,7 @@ function CategoryNode({
             hasChildren ? "hover:bg-surface-hover hover:text-fg" : "invisible",
             isOpen && "rotate-90",
           )}
-          aria-label={isOpen ? `Collapse ${category.name}` : `Expand ${category.name}`}
+          aria-label={isOpen ? fill(t("Collapse {name}"), { name: category.name }) : fill(t("Expand {name}"), { name: category.name })}
         >
           <ChevronRight size={16} />
         </button>
@@ -286,7 +290,7 @@ function CategoryNode({
             </span>
             {category.isFeatured && (
               <Badge className="gap-1 border-0 bg-brass-100 text-fg">
-                <Star size={10} className="fill-current" /> Featured
+                <Star size={10} className="fill-current" /> <UiText>Featured</UiText>
               </Badge>
             )}
             {stock?.[category.id] && (
@@ -296,10 +300,10 @@ function CategoryNode({
                   "gap-1 border-0 tabular-nums",
                   stock[category.id]!.totalStock === 0 && "bg-surface-muted text-fg-subtle",
                 )}
-                title={`${stock[category.id]!.inStockProducts} of ${stock[category.id]!.totalProducts} products in stock, including subcategories`}
+                title={t(`${stock[category.id]!.inStockProducts} of ${stock[category.id]!.totalProducts} products in stock, including subcategories`)}
               >
                 <Package size={10} />
-                {stock[category.id]!.totalStock} in stock
+                <UiText>{stock[category.id]!.totalStock} in stock</UiText>
               </Badge>
             )}
           </div>
@@ -317,8 +321,8 @@ function CategoryNode({
               ICON_BUTTON_HIT,
               "rounded-full text-fg-subtle opacity-100 hover:text-fg sm:opacity-0 sm:group-hover:opacity-100",
             )}
-            aria-label={`Add sub-category under ${category.name}`}
-            title="Add sub-category"
+            aria-label={fill(t("Add sub-category under {name}"), { name: category.name })}
+            title={t("Add sub-category")}
           >
             <FolderPlus size={16} />
           </button>
@@ -326,7 +330,7 @@ function CategoryNode({
           <Switch
             checked={category.isActive}
             onChange={(next) => onToggleActive(category, next)}
-            aria-label={category.isActive ? `Deactivate ${category.name}` : `Activate ${category.name}`}
+            aria-label={category.isActive ? fill(t("Deactivate {name}"), { name: category.name }) : fill(t("Activate {name}"), { name: category.name })}
           />
 
           {/* Wider gap than the outer row's default — ICON_BUTTON_HIT's -m-2 gives each button an
@@ -337,7 +341,7 @@ function CategoryNode({
               type="button"
               onClick={() => onEdit(category)}
               className={cn(ICON_BUTTON_HIT, "rounded-full text-fg-subtle hover:text-fg")}
-              aria-label={`Edit ${category.name}`}
+              aria-label={fill(t("Edit {name}"), { name: category.name })}
             >
               <Pencil size={15} />
             </button>
@@ -345,7 +349,7 @@ function CategoryNode({
               type="button"
               onClick={() => onDelete(category)}
               className={cn(ICON_BUTTON_HIT, "rounded-full text-fg-subtle hover:text-danger-fg")}
-              aria-label={`Delete ${category.name}`}
+              aria-label={fill(t("Delete {name}"), { name: category.name })}
             >
               <Trash2 size={15} />
             </button>

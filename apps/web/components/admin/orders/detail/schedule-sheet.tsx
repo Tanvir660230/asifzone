@@ -5,7 +5,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CalendarCheck, Truck } from "lucide-react";
 import {
   ORDER_HOLD_MAX_DAYS,
-  ORDER_HOLD_REASON_LABELS,
   SCHEDULE_SEND_HOUR,
   businessDate,
   businessDayStartUtc,
@@ -25,14 +24,13 @@ import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+import { useStaffReasons } from "@/hooks/use-staff-reasons";
 import { getErrorMessage } from "@/lib/api-client";
 import * as adminOrdersApi from "@/lib/api/admin-orders";
 import { getStoreConfig } from "@/lib/store-config";
 import { cn } from "@/lib/utils";
 import { invalidateOrderQueries, type OrderPermissions } from "../order-domain";
-
-/** The reasons offered when scheduling (the date is the point; the reason is for the record). */
-const REASONS: OrderHoldReason[] = ["ON_A_DATE", "AFTER_PAYDAY", "AWAY", "DECIDING", "OTHER"];
+import { UiText } from "@/components/ui/ui-text";
 
 /** "Sat, 14 Dec" for a "YYYY-MM-DD" day. */
 export function dayWords(day: string, opts: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" }): string {
@@ -74,7 +72,12 @@ export function ScheduleSheet({ order, perms, onClose, onDone }: { order: Order;
   const today = businessDate(new Date(), timezone);
   const picks = useMemo(() => quickDays(today), [today]);
   const [deliverOn, setDeliverOn] = useState("");
-  const [reason, setReason] = useState<OrderHoldReason>("ON_A_DATE");
+  // The reasons offered (the date is the point; the reason is for the record). A scheduled order starts on the one it has.
+  const reasons = useStaffReasons("hold");
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const current = order.holdUntil ? reasons.find((r) => (order.holdReasonLabel ? r.label === order.holdReasonLabel : r.id === order.holdReason)) : undefined;
+  const picked = reasons.find((r) => r.id === pickedId) ?? current ?? reasons.find((r) => r.id === "ON_A_DATE") ?? reasons[0]!;
+  const isOther = picked.id === "OTHER";
   const [note, setNote] = useState("");
 
   const maxDay = shiftDay(today, ORDER_HOLD_MAX_DAYS);
@@ -88,13 +91,15 @@ export function ScheduleSheet({ order, perms, onClose, onDone }: { order: Order;
   const keeps = !sendMorning ? null : order.holdUntil && order.holdStockReleased ? false : holdKeepsStock({ until: sendMorning, now: new Date(), previousHolds, advancePaid: advance });
   // Changing the day isn't another hold, so the hold limit only applies to a new schedule.
   const countBlocker = order.holdUntil ? null : placeHoldBlocker({ ...order, holdUntil: null }, { canOverride: perms.escalations });
-  const needsNote = reason === "OTHER" && note.trim().length < 3;
+  const needsNote = isOther && note.trim().length < 3;
 
   const schedule = useMutation({
     mutationFn: async () => {
+      const reason = picked.meaning as OrderHoldReason;
+      const reasonId = picked.id;
       // A scheduled order keeps its hold and moves to the new day (one step on the server; not another hold).
-      if (order.holdUntil) return adminOrdersApi.rescheduleOrderHold(order.id, { deliverOn, reason, note: note.trim() || undefined });
-      return adminOrdersApi.placeOrderHold(order.id, { reason, deliverOn, note: note.trim() || undefined });
+      if (order.holdUntil) return adminOrdersApi.rescheduleOrderHold(order.id, { deliverOn, reason, reasonId, note: note.trim() || undefined });
+      return adminOrdersApi.placeOrderHold(order.id, { reason, reasonId, deliverOn, note: note.trim() || undefined });
     },
     onSuccess: () => {
       invalidateOrderQueries(queryClient, order.id);
@@ -142,7 +147,7 @@ export function ScheduleSheet({ order, perms, onClose, onDone }: { order: Order;
                   deliverOn === p.day ? "border-accent bg-accent/[0.04]" : "border-line-subtle bg-surface hover:border-line-strong",
                 )}
               >
-                <span className="text-sm font-semibold text-fg">{p.label}</span>
+                <span className="text-sm font-semibold text-fg"><UiText>{p.label}</UiText></span>
                 <span className="text-xs tabular-nums text-fg-muted">{dayWords(p.day, { day: "numeric", month: "short" })}</span>
               </button>
             ))}
@@ -170,20 +175,20 @@ export function ScheduleSheet({ order, perms, onClose, onDone }: { order: Order;
         )}
 
         <fieldset>
-          <legend className="mb-2 text-sm font-medium text-fg">Why</legend>
+          <legend className="mb-2 text-sm font-medium text-fg"><UiText>Why</UiText></legend>
           <div className="flex flex-wrap gap-1.5">
-            {REASONS.map((r) => (
+            {reasons.map((r) => (
               <button
-                key={r}
+                key={r.id}
                 type="button"
-                aria-pressed={reason === r}
-                onClick={() => setReason(r)}
+                aria-pressed={picked.id === r.id}
+                onClick={() => setPickedId(r.id)}
                 className={cn(
                   "min-h-[36px] rounded-full border px-3 text-sm transition-colors",
-                  reason === r ? "border-accent bg-accent text-surface" : "border-line bg-surface text-fg hover:bg-accent/[0.04]",
+                  picked.id === r.id ? "border-accent bg-accent text-surface" : "border-line bg-surface text-fg hover:bg-accent/[0.04]",
                 )}
               >
-                {ORDER_HOLD_REASON_LABELS[r]}
+                <UiText>{r.label}</UiText>
               </button>
             ))}
           </div>
@@ -193,7 +198,7 @@ export function ScheduleSheet({ order, perms, onClose, onDone }: { order: Order;
           aria-label="Note"
           rows={2}
           maxLength={500}
-          placeholder={reason === "OTHER" ? "What did the customer say? (required)" : "Note (optional) — e.g. at office until 5 pm"}
+          placeholder={isOther ? "What did the customer say? (required)" : "Note (optional) — e.g. at office until 5 pm"}
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />

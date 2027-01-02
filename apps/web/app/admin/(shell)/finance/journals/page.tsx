@@ -26,12 +26,15 @@ import type { ChartAccount, JournalEntry } from "@/lib/api/finance";
 import { formatBookDate, formatPrice } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
 import { todayLocal } from "@/lib/datetime-local";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const KIND_LABEL: Record<JournalEntry["kind"], string> = { MANUAL: "Manual", OPENING_BALANCE: "Opening balances", EVENT: "Automatic", REVERSAL: "Reversal", CORRECTION: "Correction", TREASURY: "Money movement", ADJUSTMENT: "Adjustment" };
 
 /** Journals (docs/FINANCE_STATEMENTS.md): every entry in the books — automatic ones from sales, purchases, production and
  * money movements, and manual ones entered here. A posted entry never changes; it is reversed. */
 export default function JournalsPage() {
+  const say = useUiWords();
   const { can, ready } = useCapabilities();
   const queryClient = useQueryClient();
   const allowed = can("finance.view");
@@ -74,20 +77,20 @@ export default function JournalsPage() {
       className="space-y-6 max-sm:space-y-4"
     >
       <div className="flex flex-wrap items-end gap-3">
-        <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="w-[calc(50%-6px)] sm:w-44">
-          <option value="">All entries</option>
-          <option value="POSTED">Posted</option>
-          <option value="DRAFT">Drafts</option>
+        <Select aria-label={say("Status")} value={status} onChange={(e) => setStatus(e.target.value)} className="w-[calc(50%-6px)] sm:w-44">
+          <option value=""><UiText>All entries</UiText></option>
+          <option value="POSTED"><UiText>Posted</UiText></option>
+          <option value="DRAFT"><UiText>Drafts</UiText></option>
         </Select>
-        <Select aria-label="Kind" value={kind} onChange={(e) => setKind(e.target.value)} className="w-[calc(50%-6px)] sm:w-44">
-          <option value="">Every kind</option>
-          {(Object.keys(KIND_LABEL) as JournalEntry["kind"][]).filter((k) => k !== "ADJUSTMENT").map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
+        <Select aria-label={say("Kind")} value={kind} onChange={(e) => setKind(e.target.value)} className="w-[calc(50%-6px)] sm:w-44">
+          <option value=""><UiText>Every kind</UiText></option>
+          {(Object.keys(KIND_LABEL) as JournalEntry["kind"][]).filter((k) => k !== "ADJUSTMENT").map((k) => <option key={k} value={k}>{say(KIND_LABEL[k])}</option>)}
         </Select>
         <Field htmlFor="j-from" label="From" className="w-[calc(50%-6px)] sm:w-40"><Input id="j-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
         <Field htmlFor="j-to" label="To" className="w-[calc(50%-6px)] sm:w-40"><Input id="j-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
       </div>
       {list.isLoading && <Skeleton className="h-48 w-full" />}
-      {list.isError && <Alert variant="danger" title="Journals couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
+      {list.isError && <Alert variant="danger" loadFailed title="Journals couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
       {list.data?.journals.length === 0 && <EmptyState icon={FileStack} title={filtered ? "Nothing matches" : "No journals yet"} description={filtered ? "Try other filters." : "Entries appear as the business trades."} />}
       <Card className="divide-y divide-line-subtle overflow-hidden p-0" hidden={!list.data || list.data.journals.length === 0}>
         {list.data?.journals.map((j) => {
@@ -97,9 +100,9 @@ export default function JournalsPage() {
               <button type="button" onClick={() => setOpenId(expanded ? null : j.id)} className="flex w-full flex-wrap items-start justify-between gap-3 px-4 py-2 text-left hover:bg-accent/[0.025]" aria-expanded={expanded}>
                 <span className="min-w-0">
                   <span className="text-sm text-fg">{j.number ? `#${j.number} ` : ""}{j.description}</span>
-                  <span className="block text-xs text-fg-muted">{formatBookDate(j.entryDate)} · {KIND_LABEL[j.kind] ?? j.kind}{j.reference ? ` · ${j.reference}` : ""}</span>
+                  <span className="block text-xs text-fg-muted">{formatBookDate(j.entryDate)} · {say(KIND_LABEL[j.kind] ?? j.kind)}{j.reference ? ` · ${j.reference}` : ""}</span>
                 </span>
-                <span className="flex items-center gap-2"><span className="text-sm tabular-nums text-fg">{formatPrice(j.totalDebit)}</span><Badge variant={j.status === "POSTED" ? "success" : "neutral"} className="capitalize">{j.status === "POSTED" ? "posted" : "draft"}</Badge></span>
+                <span className="flex items-center gap-2"><span className="text-sm tabular-nums text-fg">{formatPrice(j.totalDebit)}</span><Badge variant={j.status === "POSTED" ? "success" : "neutral"} className="capitalize"><UiText>{j.status === "POSTED" ? "posted" : "draft"}</UiText></Badge></span>
               </button>
               {expanded && (
                 <div className="space-y-3 border-t border-line-subtle bg-accent/[0.015] px-4 py-3">
@@ -109,12 +112,12 @@ export default function JournalsPage() {
                       return (
                         <li key={l.id} className="flex flex-wrap justify-between gap-2">
                           <span className="min-w-0"><span className="font-mono text-xs text-fg-muted">{a?.code ?? ""}</span> {a?.name ?? "Restricted account"}{l.memo ? <span className="text-fg-muted"> · {l.memo}</span> : null}</span>
-                          <span className="tabular-nums text-fg">{l.debit ? `Dr ${formatPrice(l.debit)}` : `Cr ${formatPrice(l.credit)}`}</span>
+                          <span className="tabular-nums text-fg"><UiText>{l.debit ? `Dr ${formatPrice(l.debit)}` : `Cr ${formatPrice(l.credit)}`}</UiText></span>
                         </li>
                       );
                     })}
                   </ul>
-                  {j.reason && <p className="text-xs text-fg-muted">Reason: {j.reason}</p>}
+                  {j.reason && <p className="text-xs text-fg-muted"><UiText>Reason</UiText>: {j.reason}</p>}
                   <div className="flex flex-wrap gap-2">
                     {j.status === "DRAFT" && can("finance.post") && <Button size="sm" loading={post.isPending} onClick={() => post.mutate(j.id)}>Post</Button>}
                     {j.status === "DRAFT" && can("finance.transact") && <Button size="sm" variant="ghost" loading={remove.isPending} onClick={() => remove.mutate(j.id)}>Delete draft</Button>}
@@ -129,7 +132,7 @@ export default function JournalsPage() {
       </Card>
       {creating && <JournalModal accounts={chart.data?.accounts ?? []} canPost={can("finance.post")} onClose={() => setCreating(false)} onDone={() => { setCreating(false); refresh(); }} />}
       {correcting && <JournalModal accounts={chart.data?.accounts ?? []} canPost correcting={correcting} onClose={() => setCorrecting(null)} onDone={() => { setCorrecting(null); refresh(); }} />}
-      {reversing && <ReasonModal title={`Reverse journal #${reversing.number}`} hint="A mirror entry is posted; the original stays in the books." loading={reverse.isPending} onClose={() => setReversing(null)} onConfirm={(reason) => reverse.mutate({ id: reversing.id, reason })} />}
+      {reversing && <ReasonModal title={fill(say("Reverse journal #{number}"), { number: reversing.number ?? "—" })} hint="A mirror entry is posted; the original stays in the books." loading={reverse.isPending} onClose={() => setReversing(null)} onConfirm={(reason) => reverse.mutate({ id: reversing.id, reason })} />}
     </ListPage>
   );
 }
@@ -141,6 +144,7 @@ const cents = (v: string) => (v.trim() ? Math.round(Number(v) * 100) : 0);
 /** A new manual journal, or — with `correcting` — the corrected version of a posted one: its lines prefilled, a reason
  * required; saving reverses the original and posts the correction in one step. */
 function JournalModal({ accounts, canPost, correcting, onClose, onDone }: { accounts: ChartAccount[]; canPost: boolean; correcting?: JournalEntry; onClose: () => void; onDone: () => void }) {
+  const say = useUiWords();
   const postable = accounts.filter((a) => a.isPostable && a.isActive && !a.restricted);
   const [date, setDate] = useState(() => correcting?.entryDate ?? todayLocal());
   const [description, setDescription] = useState(() => (correcting ? `Correction of #${correcting.number}: ${correcting.description}`.slice(0, 300) : ""));
@@ -165,11 +169,11 @@ function JournalModal({ accounts, canPost, correcting, onClose, onDone }: { acco
       if (andPost) await financeApi.postJournal(r.journal.id);
       return andPost;
     },
-    onSuccess: (posted) => { toast.success(correcting ? `Journal #${correcting.number} corrected` : posted ? "Journal posted" : "Draft saved"); onDone(); },
+    onSuccess: (posted) => { toast.success(correcting ? fill(say("Journal #{number} corrected"), { number: correcting.number ?? "—" }) : posted ? "Journal posted" : "Draft saved"); onDone(); },
     onError: (err) => toast.error(getErrorMessage(err, "The journal couldn't be saved")),
   });
   return (
-    <Modal open onClose={onClose} title={correcting ? `Correct journal #${correcting.number}` : "Manual journal"} widthClassName="max-w-3xl"
+    <Modal open onClose={onClose} title={correcting ? fill(say("Correct journal #{number}"), { number: correcting.number ?? "—" }) : "Manual journal"} widthClassName="max-w-3xl"
       description={correcting ? "The original is reversed and this corrected entry is posted, both on the date below. Both stay in the books." : "Debits must equal credits. A draft can be checked by someone else before posting."}
       footer={correcting
         ? <><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={save.isPending} disabled={!valid} onClick={() => save.mutate(true)} data-testid="journal-correct">Reverse and post correction</Button></>
@@ -184,20 +188,20 @@ function JournalModal({ accounts, canPost, correcting, onClose, onDone }: { acco
         <ul className="space-y-2">
           {rows.map((r, i) => (
             <li key={r.key} className="ui-inset grid grid-cols-2 gap-2 p-3 sm:grid-cols-[1fr_110px_110px_auto]">
-              <Select aria-label={`Line ${i + 1} account`} value={r.accountId} onChange={(e) => set(r.key, { accountId: e.target.value })} className="col-span-2 sm:col-span-1">
-                <option value="">Account…</option>
+              <Select aria-label={say(`Line ${i + 1} account`)} value={r.accountId} onChange={(e) => set(r.key, { accountId: e.target.value })} className="col-span-2 sm:col-span-1">
+                <option value=""><UiText>Account…</UiText></option>
                 {postable.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}
               </Select>
-              <Input aria-label={`Line ${i + 1} debit`} placeholder="Debit" inputMode="decimal" value={r.debit} onChange={(e) => set(r.key, { debit: e.target.value, credit: e.target.value ? "" : r.credit })} />
-              <Input aria-label={`Line ${i + 1} credit`} placeholder="Credit" inputMode="decimal" value={r.credit} onChange={(e) => set(r.key, { credit: e.target.value, debit: e.target.value ? "" : r.debit })} />
-              <IconButton aria-label={`Remove line ${i + 1}`} disabled={rows.length <= 2} onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}><Trash2 className="h-4 w-4" /></IconButton>
-              <Input aria-label={`Line ${i + 1} memo`} placeholder="Memo (optional)" value={r.memo} onChange={(e) => set(r.key, { memo: e.target.value })} className="col-span-2 sm:col-span-4" />
+              <Input aria-label={say(`Line ${i + 1} debit`)} placeholder="Debit" inputMode="decimal" value={r.debit} onChange={(e) => set(r.key, { debit: e.target.value, credit: e.target.value ? "" : r.credit })} />
+              <Input aria-label={say(`Line ${i + 1} credit`)} placeholder="Credit" inputMode="decimal" value={r.credit} onChange={(e) => set(r.key, { credit: e.target.value, debit: e.target.value ? "" : r.debit })} />
+              <IconButton aria-label={say(`Remove line ${i + 1}`)} disabled={rows.length <= 2} onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}><Trash2 className="h-4 w-4" /></IconButton>
+              <Input aria-label={say(`Line ${i + 1} memo`)} placeholder="Memo (optional)" value={r.memo} onChange={(e) => set(r.key, { memo: e.target.value })} className="col-span-2 sm:col-span-4" />
             </li>
           ))}
         </ul>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Button size="sm" variant="outline" onClick={() => setRows((rs) => [...rs, { key: ++seq, accountId: "", debit: "", credit: "", memo: "" }])}><Plus className="h-4 w-4" /> Line</Button>
-          <p className={dr === cr ? "text-sm tabular-nums text-fg" : "text-sm tabular-nums text-danger-fg"}>Debits {formatPrice(dr / 100)} · Credits {formatPrice(cr / 100)}{dr !== cr ? ` · off by ${formatPrice(Math.abs(dr - cr) / 100)}` : ""}</p>
+          <p className={dr === cr ? "text-sm tabular-nums text-fg" : "text-sm tabular-nums text-danger-fg"}><UiText>Debits {formatPrice(dr / 100)} · Credits {formatPrice(cr / 100)}{dr !== cr ? ` · off by ${formatPrice(Math.abs(dr - cr) / 100)}` : ""}</UiText></p>
         </div>
       </div>
     </Modal>

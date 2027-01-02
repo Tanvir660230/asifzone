@@ -12,6 +12,7 @@ import type { PaymentsOverview } from "@/lib/api/payments-admin";
 import { formatPrice, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useProviderCapabilities } from "@/hooks/use-provider-capabilities";
+import { UiText } from "@/components/ui/ui-text";
 
 function HealthCardShell({ title, icon, href, linkLabel, children }: { title: string; icon: ReactNode; href: string; linkLabel: string; children: ReactNode }) {
   return (
@@ -19,13 +20,13 @@ function HealthCardShell({ title, icon, href, linkLabel, children }: { title: st
       <div className="flex items-center justify-between gap-3 border-b border-line-subtle px-5 py-4 sm:px-6">
         <h2 className="ui-heading flex items-center gap-2">
           <span className="text-fg-subtle">{icon}</span>
-          {title}
+          <UiText>{title}</UiText>
         </h2>
         <Link
           href={href}
           className="flex shrink-0 items-center gap-1 text-sm font-medium text-fg-muted transition-colors duration-150 ease-smooth hover:text-fg"
         >
-          {linkLabel} <ArrowUpRight size={14} />
+          <UiText>{linkLabel}</UiText> <ArrowUpRight size={14} />
         </Link>
       </div>
       <div className="flex-1 space-y-5 px-5 py-5 sm:px-6">{children}</div>
@@ -36,7 +37,7 @@ function HealthCardShell({ title, icon, href, linkLabel, children }: { title: st
 function MiniStat({ label, value, tone = "default" }: { label: string; value: string; tone?: "default" | "warning" }) {
   return (
     <div className="min-w-0">
-      <p className="text-xs font-semibold text-fg-subtle">{label}</p>
+      <p className="text-xs font-semibold text-fg-subtle"><UiText>{label}</UiText></p>
       <p className={cn("mt-1 truncate text-lg font-semibold tabular-nums tracking-tight", tone === "warning" ? "text-warning-fg" : "text-fg")}>
         {value}
       </p>
@@ -82,10 +83,10 @@ export function PaymentsHealthCard({ data }: { data?: PaymentsOverview }) {
             )}
             <div className="min-w-0">
               <p className="font-medium text-fg">
-                {data.attemptsToday > 0 ? "Success rate" : "No online payments yet today"}
+                <UiText>{data.attemptsToday > 0 ? "Success rate" : "No online payments yet today"}</UiText>
               </p>
               <p className="text-sm text-fg-muted">
-                {data.attemptsToday} attempt{data.attemptsToday === 1 ? "" : "s"} · {data.activeSessionsCount} in progress
+                <UiText>{data.attemptsToday} attempt{data.attemptsToday === 1 ? "" : "s"} · {data.activeSessionsCount} in progress</UiText>
               </p>
               {data.attemptsTodayByProvider.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -110,14 +111,14 @@ export function PaymentsHealthCard({ data }: { data?: PaymentsOverview }) {
 
           {data.recentFailures.length > 0 && (
             <div className="border-t border-line-subtle pt-4">
-              <p className="mb-2 text-xs font-semibold text-fg-subtle">Recent failures</p>
+              <p className="mb-2 text-xs font-semibold text-fg-subtle"><UiText>Recent failures</UiText></p>
               <ul className="space-y-1.5">
                 {data.recentFailures.slice(0, 3).map((f, i) => (
                   <li key={`${f.orderNumber}-${f.failedAt}-${i}`} className="flex items-center gap-2 text-sm">
                     <XCircle size={14} className="shrink-0 text-danger-fg" />
-                    <span className="truncate text-fg">{f.orderNumber ? `#${f.orderNumber}` : "Checkout session"}</span>
+                    <span className="truncate text-fg"><UiText>{f.orderNumber ? `#${f.orderNumber}` : "Checkout session"}</UiText></span>
                     <span className="text-fg-subtle">· {providerLabel(f.provider)}</span>
-                    <span className="ml-auto shrink-0 text-xs text-fg-subtle">{timeAgo(f.failedAt)}</span>
+                    <span className="ml-auto shrink-0 text-xs text-fg-subtle"><UiText>{timeAgo(f.failedAt)}</UiText></span>
                   </li>
                 ))}
               </ul>
@@ -188,9 +189,9 @@ export function CourierHealthCard({ courierLoss30d, enabled = true }: { courierL
               </div>
             )}
             <div className="min-w-0">
-              <p className="font-medium text-fg">{successPct !== null ? "Delivery success" : "No settled deliveries yet"}</p>
+              <p className="font-medium text-fg"><UiText>{successPct !== null ? "Delivery success" : "No settled deliveries yet"}</UiText></p>
               <p className="text-sm text-fg-muted">
-                {total} parcel{total === 1 ? "" : "s"} booked · {buckets.transit} on the way
+                <UiText>{total} parcel{total === 1 ? "" : "s"} booked · {buckets.transit} on the way</UiText>
               </p>
             </div>
           </div>
@@ -208,7 +209,7 @@ export function CourierHealthCard({ courierLoss30d, enabled = true }: { courierL
                 {SEGMENTS.map((seg) => (
                   <span key={seg.key} className="flex items-center gap-1.5 text-xs text-fg-muted">
                     <span className={cn("h-2 w-2 rounded-full", seg.dot)} />
-                    {seg.label} <span className="font-semibold tabular-nums text-fg">{buckets[seg.key]}</span>
+                    <UiText>{seg.label}</UiText> <span className="font-semibold tabular-nums text-fg">{buckets[seg.key]}</span>
                   </span>
                 ))}
               </div>

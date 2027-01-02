@@ -23,6 +23,8 @@ import * as booksApi from "@/lib/api/finance-books";
 import type { CourierRateCard, RateCardZone } from "@/lib/api/finance-books";
 import { formatBookDate, formatPrice } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const today = () => new Date().toLocaleDateString("en-CA");
 const list = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
@@ -35,6 +37,7 @@ const STARTER: RateCardZone[] = [
 /** Owner's books §3.1 / §4: what Steadfast charges by area and what EPS keeps — so each order's real cost shows the day it
  * is delivered (an estimate), and the payout replaces it with the actual charge. */
 export default function RatesPage() {
+  const say = useUiWords();
   const { can, ready } = useCapabilities();
   const queryClient = useQueryClient();
   const allowed = can("finance.view");
@@ -45,7 +48,7 @@ export default function RatesPage() {
   const refresh = () => void queryClient.invalidateQueries({ queryKey: booksApi.booksKeys.all });
   const recalc = useMutation({
     mutationFn: () => financeApi.syncCommerce(true),
-    onSuccess: (s) => toast.success(s.skipped ? `Not run: ${s.skipped.toLowerCase().replace(/_/g, " ")}` : `Re-checked ${s.orders} orders — ${s.recorded} change${s.recorded === 1 ? "" : "s"} booked`),
+    onSuccess: (s) => toast.success(s.skipped ? `${say("Not run")}: ${s.skipped.toLowerCase().replace(/_/g, " ")}` : say(`Re-checked ${s.orders} orders — ${s.recorded} change${s.recorded === 1 ? "" : "s"} booked`)),
     onError: (e) => toast.error(getErrorMessage(e, "Couldn't re-check the orders")),
   });
   const removeCard = useMutation({ mutationFn: (id: string) => booksApi.deleteRateCard(id), onSuccess: () => { toast.success("Rate card removed"); refresh(); }, onError: (e) => toast.error(getErrorMessage(e, "Couldn't remove it")) });
@@ -62,7 +65,7 @@ export default function RatesPage() {
       className="space-y-6 max-sm:space-y-4"
     >
       {rates.isLoading && <Skeleton className="h-40 w-full" />}
-      {rates.isError && <Alert variant="danger" title="Rates couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => rates.refetch()}>Retry</Button>}>{getErrorMessage(rates.error, "")}</Alert>}
+      {rates.isError && <Alert variant="danger" loadFailed title="Rates couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => rates.refetch()}>Retry</Button>}>{getErrorMessage(rates.error, "")}</Alert>}
 
       {rates.data && (
         <>
@@ -70,24 +73,24 @@ export default function RatesPage() {
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h2 className="ui-heading">Steadfast</h2>
-                <p className="text-sm text-fg-muted">A new card from a date changes the estimate of parcels from that date on. Older parcels keep their card.</p>
+                <p className="text-sm text-fg-muted"><UiText>A new card from a date changes the estimate of parcels from that date on. Older parcels keep their card.</UiText></p>
               </div>
               {can("finance.configure") && <Button size="sm" onClick={() => setEditing("new")} data-testid="new-rate-card"><Plus className="h-4 w-4" /> New rate card</Button>}
             </div>
             {cards.length === 0 ? (
-              <Card className="p-5 text-sm text-fg-muted">No rate card yet — until there is one, an order’s courier charge is known only when the payout arrives.</Card>
+              <Card className="p-5 text-sm text-fg-muted"><UiText>No rate card yet — until there is one, an order’s courier charge is known only when the payout arrives.</UiText></Card>
             ) : (
               cards.map((c, i) => (
                 <Card key={c.id} className="space-y-3 p-4 sm:p-5" data-testid="rate-card">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <p className="font-medium text-fg">From {formatBookDate(c.effectiveFrom)} {i === 0 && <Badge variant="success" className="ml-1">in use</Badge>}</p>
-                      <p className="text-xs text-fg-muted">COD charge {c.codPercent}% of what is collected · a returned parcel costs {c.returnChargePercent}% of its delivery charge{c.notes ? ` · ${c.notes}` : ""}</p>
+                      <p className="font-medium text-fg"><UiText>From {formatBookDate(c.effectiveFrom)}</UiText> {i === 0 && <Badge variant="success" className="ml-1"><UiText>in use</UiText></Badge>}</p>
+                      <p className="text-xs text-fg-muted"><UiText>COD charge {c.codPercent}% of what is collected · a returned parcel costs {c.returnChargePercent}% of its delivery charge</UiText>{c.notes ? ` · ${c.notes}` : ""}</p>
                     </div>
                     {can("finance.configure") && (
                       <span className="flex gap-2">
                         <Button size="sm" variant="outline" onClick={() => setEditing(c)}>Edit</Button>
-                        <Button size="sm" variant="ghost" aria-label="Remove rate card" onClick={async () => { if (await confirm("Estimates that used it change at the next re-check.", { title: "Remove this rate card?", confirmLabel: "Remove" })) removeCard.mutate(c.id); }}><Trash2 className="h-4 w-4" /></Button>
+                        <Button size="sm" variant="ghost" aria-label={say("Remove rate card")} onClick={async () => { if (await confirm("Estimates that used it change at the next re-check.", { title: "Remove this rate card?", confirmLabel: "Remove" })) removeCard.mutate(c.id); }}><Trash2 className="h-4 w-4" /></Button>
                       </span>
                     )}
                   </div>
@@ -101,7 +104,7 @@ export default function RatesPage() {
                         <span className="tabular-nums text-fg">{formatPrice(z.charge)}</span>
                       </li>
                     ))}
-                    <li className="flex items-baseline justify-between gap-2 py-2"><span className="text-fg">Everywhere else</span><span className="tabular-nums text-fg">{formatPrice(c.defaultCharge)}</span></li>
+                    <li className="flex items-baseline justify-between gap-2 py-2"><span className="text-fg"><UiText>Everywhere else</UiText></span><span className="tabular-nums text-fg">{formatPrice(c.defaultCharge)}</span></li>
                   </ul>
                 </Card>
               ))
@@ -111,21 +114,21 @@ export default function RatesPage() {
           <section className="space-y-3">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h2 className="ui-heading">Online payments</h2>
-                <p className="text-sm text-fg-muted">What the gateway keeps from each payment, until its settlement shows the exact fee.</p>
+                <h2 className="ui-heading"><UiText>Online payments</UiText></h2>
+                <p className="text-sm text-fg-muted"><UiText>What the gateway keeps from each payment, until its settlement shows the exact fee.</UiText></p>
               </div>
               {can("finance.configure") && <Button size="sm" variant="outline" onClick={() => setNewFee(true)} data-testid="new-fee-rate"><Plus className="h-4 w-4" /> Fee rate</Button>}
             </div>
             {fees.length === 0 ? (
-              <Card className="p-5 text-sm text-fg-muted">No fee rate yet.</Card>
+              <Card className="p-5 text-sm text-fg-muted"><UiText>No fee rate yet.</UiText></Card>
             ) : (
               <Card className="divide-y divide-line p-0 text-sm">
                 {fees.map((f) => (
                   <div key={f.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                    <span>{f.provider === "EPS_PG" ? "EPS" : "SSLCommerz"} · from {formatBookDate(f.effectiveFrom)}</span>
+                    <span><UiText>{f.provider === "EPS_PG" ? "EPS" : "SSLCommerz"} · from {formatBookDate(f.effectiveFrom)}</UiText></span>
                     <span className="flex items-center gap-3">
                       <span className="tabular-nums text-fg">{f.percent}%{f.fixed ? ` + ${formatPrice(f.fixed)}` : ""}</span>
-                      {can("finance.configure") && <Button size="sm" variant="ghost" aria-label="Remove fee rate" onClick={() => removeFee.mutate(f.id)}><Trash2 className="h-4 w-4" /></Button>}
+                      {can("finance.configure") && <Button size="sm" variant="ghost" aria-label={say("Remove fee rate")} onClick={() => removeFee.mutate(f.id)}><Trash2 className="h-4 w-4" /></Button>}
                     </span>
                   </div>
                 ))}
@@ -145,6 +148,7 @@ type ZoneDraft = { name: string; districts: string; areas: string; charge: strin
 const draftOf = (z: RateCardZone): ZoneDraft => ({ name: z.name, districts: z.districts.join(", "), areas: z.areas.join(", "), charge: String(z.charge) });
 
 function RateCardModal({ card, onClose, onDone }: { card: CourierRateCard | null; onClose: () => void; onDone: () => void }) {
+  const say = useUiWords();
   const [effectiveFrom, setFrom] = useState(card?.effectiveFrom ?? today());
   const [zones, setZones] = useState<ZoneDraft[]>((card?.zones ?? STARTER).map(draftOf));
   const [defaultCharge, setDefault] = useState(String(card?.defaultCharge ?? 120));
@@ -173,7 +177,7 @@ function RateCardModal({ card, onClose, onDone }: { card: CourierRateCard | null
               <Field htmlFor={`rz-name-${i}`} label="Zone"><Input id={`rz-name-${i}`} value={z.name} onChange={(e) => set(i, { name: e.target.value })} /></Field>
               <Field htmlFor={`rz-d-${i}`} label="Districts"><Input id={`rz-d-${i}`} value={z.districts} onChange={(e) => set(i, { districts: e.target.value })} placeholder="Dhaka" /></Field>
               <Field htmlFor={`rz-c-${i}`} label="Charge"><Input id={`rz-c-${i}`} inputMode="decimal" value={z.charge} onChange={(e) => set(i, { charge: e.target.value })} /></Field>
-              <div className="flex items-end"><Button size="sm" variant="ghost" aria-label={`Remove ${z.name || "zone"}`} onClick={() => setZones((zs) => zs.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button></div>
+              <div className="flex items-end"><Button size="sm" variant="ghost" aria-label={fill(say("Remove {name}"), { name: z.name || say("zone") })} onClick={() => setZones((zs) => zs.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button></div>
               <Field htmlFor={`rz-a-${i}`} label="Areas (within a district, charged differently)" className="sm:col-span-4"><Input id={`rz-a-${i}`} value={z.areas} onChange={(e) => set(i, { areas: e.target.value })} placeholder="Savar, Keraniganj" /></Field>
             </div>
           ))}

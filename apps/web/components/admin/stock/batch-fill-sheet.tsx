@@ -18,6 +18,7 @@ import { idempotencyKeyFor, settleIdempotencyKey } from "@/lib/idempotency";
 import { cn } from "@/lib/utils";
 import { materialName, num, spacedUnit } from "./stock-shared";
 import { ProblemAlert } from "./stock-problem";
+import { UiText } from "@/components/ui/ui-text";
 
 type LineState = "idle" | "saving" | "done" | "failed";
 interface Line { variantId: string; productId: string; name: string; owed: number; on: boolean; qty: string; state: LineState }
@@ -125,7 +126,7 @@ export function BatchFillSheet({ overview, fill, canFill, onSingle, onClose }: {
     >
       <div className="space-y-5" data-testid="batch-fill">
         {problem && <ProblemAlert problem={problem} />}
-        {!canFill && <p className="text-sm text-fg-muted">Recording a fill is for the owner; you can see what it would use.</p>}
+        {!canFill && <p className="text-sm text-fg-muted"><UiText>Recording a fill is for the owner; you can see what it would use.</UiText></p>}
         <ul className="ui-inset divide-y divide-line-subtle">
           {lines.map((l) => (
             <li key={l.variantId} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5" data-testid="batch-fill-line">
@@ -153,9 +154,9 @@ export function BatchFillSheet({ overview, fill, canFill, onSingle, onClose }: {
         </ul>
 
         <section aria-labelledby="batch-takes" className="space-y-2">
-          <h3 id="batch-takes" className="text-sm font-medium text-fg">Taken from stock</h3>
+          <h3 id="batch-takes" className="text-sm font-medium text-fg"><UiText>Taken from stock</UiText></h3>
           {boms.isLoading ? <Skeleton className="h-16 w-full" /> : boms.isError ? (
-            <p className="text-sm text-fg-muted">The recipes couldn&apos;t be loaded, so this can&apos;t be shown. Each fill still checks the stock.</p>
+            <p className="text-sm text-fg-muted"><UiText>The recipes couldn&apos;t be loaded, so this can&apos;t be shown. Each fill still checks the stock.</UiText></p>
           ) : takes.length === 0 ? (
             <p className="text-sm text-fg-muted">{allDone ? "All recorded." : "Nothing ticked."}</p>
           ) : (
@@ -175,7 +176,7 @@ export function BatchFillSheet({ overview, fill, canFill, onSingle, onClose }: {
 
         {!running && !allDone && (
           <button type="button" onClick={onSingle} className="text-sm font-medium text-fg underline underline-offset-4 hover:text-accent" data-testid="batch-fill-single">
-            Filled bottles for later, or something spilt?
+            <UiText>Filled bottles for later, or something spilt?</UiText>
           </button>
         )}
       </div>

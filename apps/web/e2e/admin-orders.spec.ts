@@ -48,8 +48,8 @@ test.describe("orders workspace", () => {
     await expect(moreViews.getByRole("menuitem", { name: /Returns to review/ }).or(quick.getByRole("link", { name: /Returns to review/ }))).toBeVisible();
 
     // A quick filter shows as its pressed pill (no second chip repeating it — the pill turns it off).
-    await moreViews.getByRole("menuitem", { name: /^COD/ }).click();
-    await expect(quick.getByRole("button", { name: /^COD/ })).toHaveAttribute("aria-pressed", "true");
+    await moreViews.getByRole("menuitem", { name: /^COD(?! not)/ }).click();
+    await expect(quick.getByRole("button", { name: /^COD(?! not)/ })).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByRole("button", { name: "Remove filter COD" })).toHaveCount(0);
 
     // Multi-status: two status toggles, both pressed (the list sends statusIn).
@@ -64,6 +64,26 @@ test.describe("orders workspace", () => {
     await expect(statuses.getByRole("button", { name: /^All/ })).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("searchbox", { name: "Search orders" }).fill("zzz-no-such-order-zzz");
     await expect(page.locator(":text('No orders match these filters'):visible").first()).toBeVisible();
+  });
+
+  test("New order: what is missing is named beside the button, and the button comes after the price and payment", async ({ page }) => {
+    await page.goto("/admin/orders/new");
+    const create = page.getByTestId("create-order");
+    await expect(create).toHaveText("Create order", { timeout: 30_000 });
+    await expect(page.getByLabel("Email (optional)")).toBeHidden();
+    await create.click();
+    const problem = page.locator("aside").getByRole("alert");
+    await expect(problem).toContainText("the phone, the name, the address");
+    await page.getByLabel("Full name").fill("Karim");
+    await expect(problem).not.toContainText("the name");
+
+    const paid = await page.getByLabel(/Already paid/).boundingBox();
+    const button = await create.boundingBox();
+    expect(button!.y).toBeGreaterThan(paid!.y);
+
+    // A field few orders need opens ready to type in.
+    await page.getByRole("button", { name: "Add a note" }).click();
+    await expect(page.getByLabel("Order notes (optional)")).toBeFocused();
   });
 
   test("full order lifecycle: create, follow-up, price, status, payment, refund, courier, bulk trash/restore/delete", async ({ page }, info) => {
@@ -154,6 +174,13 @@ test.describe("orders workspace", () => {
     await payments.getByRole("button", { name: "Record refund" }).click();
     await dialog(page).getByRole("button", { name: "Record refund" }).click();
     await expect(payments.getByText("e2e partial refund")).toBeVisible();
+
+    // ── B2: the next step stays at the top of the page while it scrolls ──
+    await page.getByTestId("order-delivery").scrollIntoViewIfNeeded();
+    await page.mouse.move(700, 500);
+    await page.mouse.wheel(0, 2000);
+    await expect(detail.getByRole("navigation", { name: "Order progress" })).not.toBeInViewport();
+    await expect(page.getByTestId("order-next-step").getByRole("button", { name: "Mark packed" })).toBeInViewport();
 
     // ── ORD-13 courier: no courier is connected in this environment (Phase 12 D-4), so the order explains why it can't be
     // booked and where the keys go, instead of offering a Book button that would fail ──

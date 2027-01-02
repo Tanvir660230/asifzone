@@ -24,7 +24,7 @@ const LINKS = (key: string, label: string, max: number, itemLabel: string): Fiel
   summary: (item) => String(item.label || "New link"),
   fields: [
     { key: "label", label: "Label", kind: "text", max: 40, placeholder: "Sale" },
-    { key: "href", label: "Link", kind: "link" },
+    { key: "href", label: "Link address", kind: "link" },
   ],
 });
 

@@ -77,6 +77,7 @@ import {
 import * as center from "../../domain/finance/finance-center.service";
 import * as autopilot from "../../domain/finance/autopilot.service";
 import { ownerHome } from "../../domain/finance/owner-home.service";
+import { owedToYou } from "../../domain/finance/owed-to-you.service";
 import * as stockCheck from "../../domain/finance/stock-check.service";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../lib/app-error";
@@ -138,6 +139,7 @@ const viewerOf = (req: Request): FinanceViewer => ({ sensitive: req.admin!.permi
 
 // ── who holds the money (§2) ────────────────────────────────────────────────────────────────────────────────────────
 ownerBooksRouter.get("/owner-home", requirePermission("finance.read"), validate(ownerHomeQuerySchema, "query"), asyncHandler(async (req, res) => res.json(await ownerHome(req.query as never, viewerOf(req)))));
+ownerBooksRouter.get("/owed-to-you", requirePermission("finance.read"), asyncHandler(async (req, res) => res.json(await owedToYou({ ...viewerOf(req), orders: req.admin!.permissions.includes("orders.read") }))));
 ownerBooksRouter.get("/money-map", requirePermission("finance.read"), validate(moneyMapQuerySchema, "query"), asyncHandler(async (req, res) => res.json(await custody.moneyMap(req.query as never, viewerOf(req)))));
 ownerBooksRouter.put("/financial-accounts/:id/custodian", requirePermission("finance.configure"), validate(custodianUpdateSchema), asyncHandler(async (req, res) => res.json(await custody.setCustodian(id(req), req.body, await actorOf(req)))));
 // Owner decision Q-F: what is owed back to the owner, line by line, and "Repay owner" (owner-only, like his money in/out).

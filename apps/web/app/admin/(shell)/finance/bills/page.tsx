@@ -1,15 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, ChevronRight, FileText } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SegmentedControl } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toast";
 import { ListPage } from "@/components/admin/patterns/list-page";
 import { PermissionState } from "@/components/admin/permission-state";
+import { OwedToYouView } from "@/components/admin/finance/owed-to-you";
 import { QuickAdd } from "@/components/admin/finance/quick-add";
 import { SupplierPaymentModal } from "@/components/admin/payables/payment-modal";
 import { useCapabilities } from "@/hooks/use-capability";
@@ -21,6 +24,8 @@ import type { SupplierAccount } from "@/lib/api/purchasing";
 import { summariseBills } from "@/lib/finance/bills-summary";
 import { formatPrice as formatExact } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 /** Whole taka, like Money's Overview — the pages behind each row show the paisa. */
 const formatPrice = (v: number) => formatExact(Math.round(v));
@@ -31,13 +36,40 @@ const shortDate = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00`).toLo
  * `late`, none otherwise. */
 type Bill = { key: string; title: string; detail: string; amount: number; late?: boolean; overdue?: number; pay?: () => void; href?: string; testId?: string };
 
+type View = "out" | "in";
+
+/** Both directions of the same question: what you owe, and (`?view=in`) what is owed to you. */
+export default function BillsPage() {
+  const say = useUiWords();
+  const view: View = useSearchParams().get("view") === "in" ? "in" : "out";
+  const router = useRouter();
+  const { can, ready } = useCapabilities();
+  const sides = (
+    <SegmentedControl<View>
+      aria-label={say("Which way the money goes")}
+      size="md"
+      value={view}
+      onChange={(v) => router.replace(v === "in" ? "/admin/finance/bills?view=in" : "/admin/finance/bills", { scroll: false })}
+      options={[{ value: "out", label: "You owe" }, { value: "in", label: "Owed to you" }]}
+    />
+  );
+  if (ready && !can("finance.view")) return <PermissionState icon={FileText} page="Bills to pay" />;
+  if (view === "out") return <YouOwe sides={sides} />;
+  return (
+    <ListPage title="Owed to you" description="Who still has to pay you, and for how long." descriptionOnPhone filters={sides} className="space-y-7">
+      <OwedToYouView enabled={ready} />
+    </ListPage>
+  );
+}
+
 /**
  * Bills to pay (docs/FINANCE_SIMPLE.md): everything the business owes, on one page, the way an owner thinks of it —
  * suppliers, staff, loans, renewals and partners — each with the date it is due and one tap to pay. Every figure comes
  * from the page that owns it (supplier dues, payroll, loans, prepaid renewals, partner shares); paying a supplier or a
  * partner opens the same form those pages use, so the approval rules and the books are exactly the same.
  */
-export default function BillsToPayPage() {
+function YouOwe({ sides }: { sides: ReactNode }) {
+  const say = useUiWords();
   const { can, ready } = useCapabilities();
   const qc = useQueryClient();
   const books = can("finance.view");
@@ -66,8 +98,6 @@ export default function BillsToPayPage() {
     }
   }
 
-  if (ready && !books) return <PermissionState icon={FileText} page="Bills to pay" />;
-
   const supplierBills: Bill[] = (ageing.data?.suppliers ?? [])
     .filter((s) => s.balance >= 1)
     .sort((a, b) => b.overdue - a.overdue || b.balance - a.balance)
@@ -85,16 +115,16 @@ export default function BillsToPayPage() {
   const staffBills: Bill[] = [];
   if (payroll.data) {
     const p = payroll.data;
-    if (p.unpaidNet >= 1) staffBills.push({ key: "unpaid", title: "Salaries not paid yet", detail: "From pay runs already done", amount: p.unpaidNet, late: true, href: "/admin/finance/payroll" });
+    if (p.unpaidNet >= 1) staffBills.push({ key: "unpaid", title: say("Salaries not paid yet"), detail: "From pay runs already done", amount: p.unpaidNet, late: true, href: "/admin/finance/payroll" });
     const withheld = p.withheld.reduce((s, w) => s + w.owed, 0);
-    if (withheld >= 1) staffBills.push({ key: "withheld", title: "Tax and fund held from salaries", detail: p.withheld.map((w) => w.account.name).join(", "), amount: withheld, href: "/admin/finance/payroll" });
+    if (withheld >= 1) staffBills.push({ key: "withheld", title: say("Tax and fund held from salaries"), detail: p.withheld.map((w) => w.account.name).join(", "), amount: withheld, href: "/admin/finance/payroll" });
   }
 
   const loanBills: Bill[] = (loans.data?.loans ?? [])
     .filter((l) => l.status === "ACTIVE" && (l.overdue.amount >= 1 || l.nextInstalment))
     .map((l) => ({
       key: l.id,
-      title: `${l.lender} loan`,
+      title: fill(say("{lender} loan"), { lender: l.lender }),
       detail: l.overdue.amount >= 1
         ? `${l.overdue.instalments} instalment${l.overdue.instalments === 1 ? "" : "s"} overdue`
         : `Next instalment ${shortDate(l.nextInstalment!.dueDate)} · ${formatPrice(l.outstanding)} still owed`,
@@ -134,17 +164,17 @@ export default function BillsToPayPage() {
   const nothing = !loading && all.length === 0 && sections.every((s) => !s.q.isError);
 
   return (
-    <ListPage title="Bills to pay" description="Everything you owe and when, with one tap to pay." descriptionOnPhone className="space-y-7">
+    <ListPage title="Bills to pay" description="Everything you owe and when, with one tap to pay." descriptionOnPhone filters={sides} className="space-y-7">
       {loading ? (
         <BillsSkeleton />
       ) : (
         <>
           {total >= 1 && (
-            <section className="liquid-pass p-5 sm:p-6" aria-label="What you owe" data-testid="bills-total">
-              <p className="text-base font-medium text-fg-muted">You owe</p>
+            <section className="liquid-pass p-5 sm:p-6" aria-label={say("What you owe")} data-testid="bills-total">
+              <p className="text-base font-medium text-fg-muted"><UiText>You owe</UiText></p>
               <p className="mt-1 text-figure-md font-semibold leading-none tracking-[-0.03em] tabular-nums text-fg">{formatPrice(total)}</p>
               <p className={cn("mt-2 text-base", late >= 1 ? "text-danger-fg" : "text-fg-muted")}>
-                {late >= 1 ? <><span className="font-medium tabular-nums">{formatPrice(late)}</span> of it is overdue — pay that first</> : "Nothing is overdue"}
+                {late >= 1 ? <><span className="font-medium tabular-nums">{formatPrice(late)}</span> <UiText>of it is overdue — pay that first</UiText></> : <UiText>Nothing is overdue</UiText>}
               </p>
             </section>
           )}
@@ -152,13 +182,13 @@ export default function BillsToPayPage() {
           {nothing && (
             <p className="liquid flex items-start gap-3 px-5 py-4 text-sm text-fg-muted" data-testid="bills-empty">
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success-fg" aria-hidden="true" />
-              <span><span className="block font-medium text-fg">Nothing to pay right now</span>Supplier bills, salaries, loan instalments, renewals and partner shares appear here when they are due.</span>
+              <span><span className="block font-medium text-fg"><UiText>Nothing to pay right now</UiText></span><UiText>Supplier bills, salaries, loan instalments, renewals and partner shares appear here when they are due.</UiText></span>
             </p>
           )}
 
           {sections.map((s) =>
             s.q.isError ? (
-              <Alert key={s.id} variant="danger" title={`Couldn't load ${s.title.toLowerCase()}`} action={<Button size="sm" variant="outline" onClick={() => s.q.refetch()}>Retry</Button>}>
+              <Alert key={s.id} variant="danger" loadFailed title={fill(say("Couldn't load {name}"), { name: say(s.title).toLowerCase() })} action={<Button size="sm" variant="outline" onClick={() => s.q.refetch()}>Retry</Button>}>
                 {getErrorMessage(s.q.error, "Try again in a moment.")}
               </Alert>
             ) : s.bills.length > 0 ? (
@@ -192,9 +222,9 @@ function Section({ id, title, hint, href, total, children }: { id: string; title
       <div className="mb-3 flex items-end justify-between gap-3">
         <div className="min-w-0">
           <h2 id={`bills-${id}`} className="text-lg font-semibold tracking-tight text-fg">
-            <Link href={href} className="hover:text-accent">{title}</Link>
+            <Link href={href} className="hover:text-accent"><UiText>{title}</UiText></Link>
           </h2>
-          <p className="text-sm text-fg-muted">{hint}</p>
+          <p className="text-sm text-fg-muted"><UiText>{hint}</UiText></p>
         </div>
         {total >= 1 && <p className="shrink-0 text-lg font-semibold tabular-nums text-fg">{formatPrice(total)}</p>}
       </div>
@@ -204,12 +234,13 @@ function Section({ id, title, hint, href, total, children }: { id: string; title
 }
 
 function BillRow({ bill, busy }: { bill: Bill; busy: boolean }) {
+  const say = useUiWords();
   const body = (
     <>
       <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", bill.late ? "bg-danger-solid" : "bg-warning-solid")} aria-hidden="true" />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium text-fg">{bill.title}</span>
-        <span className={cn("block text-xs", bill.late ? "text-danger-fg" : "text-fg-muted")}>{bill.detail}</span>
+        <span className={cn("block text-xs", bill.late ? "text-danger-fg" : "text-fg-muted")}><UiText>{bill.detail}</UiText></span>
       </span>
       {bill.amount >= 1 && <span className="shrink-0 tabular-nums text-fg">{formatPrice(bill.amount)}</span>}
     </>
@@ -218,7 +249,7 @@ function BillRow({ bill, busy }: { bill: Bill; busy: boolean }) {
     return (
       <li className="flex min-h-14 items-center gap-3 px-5 py-3 text-sm" data-testid={bill.testId}>
         {body}
-        <Button size="sm" className="shrink-0 rounded-full" onClick={bill.pay} loading={busy} aria-label={`Pay ${bill.title}`}>Pay</Button>
+        <Button size="sm" className="shrink-0 rounded-full" onClick={bill.pay} loading={busy} aria-label={fill(say("Pay {name}"), { name: bill.title })}>Pay</Button>
       </li>
     );
   }
@@ -233,8 +264,9 @@ function BillRow({ bill, busy }: { bill: Bill; busy: boolean }) {
 }
 
 function BillsSkeleton() {
+  const say = useUiWords();
   return (
-    <div className="space-y-7" aria-busy="true" aria-label="Loading your bills">
+    <div className="space-y-7" aria-busy="true" aria-label={say("Loading your bills")}>
       <Skeleton className="h-36 w-full rounded-3xl" />
       <Skeleton className="h-40 w-full rounded-2xl" />
       <Skeleton className="h-28 w-full rounded-2xl" />

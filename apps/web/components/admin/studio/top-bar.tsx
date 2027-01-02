@@ -35,6 +35,9 @@ import { cn } from "@/lib/utils";
 import { SECTION_META } from "./section-meta";
 import { DESIGN_META, designGroupOf } from "./design-meta";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { studioCheckText } from "@/lib/admin/sentence-words";
+import { fill } from "@/lib/ui-words";
 
 const DEVICES: { value: StudioDevice; label: string; icon: typeof Monitor }[] = [
   { value: "desktop", label: "Computer", icon: Monitor },
@@ -67,6 +70,7 @@ interface TopBarProps {
 }
 
 export function TopBar({ compact = false, draft, device, onDevice, checks, onPublish, onDiscard, onRestore, onSelectSection }: TopBarProps) {
+  const t = useUiWords();
   const errors = checks.filter((c) => c.level === "error");
   const blocking = errors.length > 0;
   const moreRef = useRef<HTMLButtonElement>(null);
@@ -76,30 +80,30 @@ export function TopBar({ compact = false, draft, device, onDevice, checks, onPub
     <header className={cn("flex h-14 shrink-0 items-center border-b border-line-subtle bg-surface", compact ? "gap-1 px-1.5" : "gap-3 px-3")} data-testid="studio-top-bar">
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <Tooltip content="Back to the admin">
-          <Link href="/admin/dashboard" aria-label="Back to the admin" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-fg-muted hover:bg-ink-900/[0.05] hover:text-fg">
+          <Link href="/admin/dashboard" aria-label={t("Back to the admin")} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-fg-muted hover:bg-ink-900/[0.05] hover:text-fg">
             <ArrowLeft size={18} />
           </Link>
         </Tooltip>
         <div className="min-w-0">
-          <h1 className="truncate text-sm font-semibold text-fg">Homepage</h1>
+          <h1 className="truncate text-sm font-semibold text-fg"><UiText>Homepage</UiText></h1>
           <SaveStatus draft={draft} short={compact} />
         </div>
       </div>
 
       {!compact && (
         <SegmentedControl
-          aria-label="Preview size"
+          aria-label={t("Preview size")}
           size="sm"
           value={device}
           onChange={onDevice}
           options={DEVICES.map(({ value, label, icon: Icon }) => ({
             value,
-            ariaLabel: label,
+            ariaLabel: t(label),
             testId: `studio-device-${value}`,
             label: (
               <span className="flex items-center gap-1.5">
                 <Icon size={15} aria-hidden="true" />
-                <span className="hidden xl:inline">{label}</span>
+                <span className="hidden xl:inline"><UiText>{label}</UiText></span>
               </span>
             ),
           }))}
@@ -107,14 +111,14 @@ export function TopBar({ compact = false, draft, device, onDevice, checks, onPub
       )}
 
       <div className={cn("flex items-center justify-end gap-1", !compact && "flex-1")}>
-        <Tooltip content={`Undo (${MOD}Z)`}>
-          <IconButton aria-label="Undo" disabled={!draft.canUndo} onClick={draft.undo}>
+        <Tooltip content={`${t("Undo")} (${MOD}Z)`}>
+          <IconButton aria-label={t("Undo")} disabled={!draft.canUndo} onClick={draft.undo}>
             <Undo2 size={17} />
           </IconButton>
         </Tooltip>
         {!compact && (
-          <Tooltip content={`Redo (${isMac ? "⇧⌘Z" : "Ctrl+Y"})`}>
-            <IconButton aria-label="Redo" disabled={!draft.canRedo} onClick={draft.redo}>
+          <Tooltip content={`${t("Redo")} (${isMac ? "⇧⌘Z" : "Ctrl+Y"})`}>
+            <IconButton aria-label={t("Redo")} disabled={!draft.canRedo} onClick={draft.redo}>
               <Redo2 size={17} />
             </IconButton>
           </Tooltip>
@@ -123,19 +127,19 @@ export function TopBar({ compact = false, draft, device, onDevice, checks, onPub
         <HistoryButton onRestore={onRestore} />
         {!compact && (
           <Tooltip content="Open the live homepage">
-            <a href="/" target="_blank" rel="noopener noreferrer" aria-label="Open the live homepage in a new tab" className="flex h-9 w-9 items-center justify-center rounded-full text-fg-muted hover:bg-ink-900/[0.06] hover:text-fg">
+            <a href="/" target="_blank" rel="noopener noreferrer" aria-label={t("Open the live homepage in a new tab")} className="flex h-9 w-9 items-center justify-center rounded-full text-fg-muted hover:bg-ink-900/[0.06] hover:text-fg">
               <ExternalLink size={17} />
             </a>
           </Tooltip>
         )}
-        <IconButton ref={moreRef} aria-label="More actions" aria-haspopup="menu" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
+        <IconButton ref={moreRef} aria-label={t("More actions")} aria-haspopup="menu" aria-expanded={moreOpen} onClick={() => setMoreOpen((o) => !o)}>
           <MoreHorizontal size={18} />
         </IconButton>
         <DropdownMenu
           open={moreOpen}
           onClose={() => setMoreOpen(false)}
           anchorRef={moreRef}
-          label="More actions"
+          label={t("More actions")}
           items={[
             ...(compact
               ? [
@@ -147,7 +151,7 @@ export function TopBar({ compact = false, draft, device, onDevice, checks, onPub
           ]}
         />
         {!compact && <span className="mx-1 h-6 w-px bg-line" aria-hidden="true" />}
-        <Tooltip content={blocking ? `Fix ${errors.length === 1 ? "1 section" : `${errors.length} sections`} first` : draft.hasUnpublishedChanges ? "Make these changes live" : "Nothing new to publish"}>
+        <Tooltip content={blocking ? (errors.length === 1 ? "Fix 1 section first" : `Fix ${errors.length} sections first`) : draft.hasUnpublishedChanges ? "Make these changes live" : "Nothing new to publish"}>
           <span>
             <Button
               onClick={onPublish}
@@ -166,22 +170,23 @@ export function TopBar({ compact = false, draft, device, onDevice, checks, onPub
 
 /** `short`: the phone's top bar — one line, the fewest words. */
 function SaveStatus({ draft, short = false }: { draft: StudioDraft; short?: boolean }) {
+  const t = useUiWords();
   const { saveState, savedAt, hasUnpublishedChanges } = draft;
   if (saveState === "conflict") {
     return (
       <p className="flex items-center gap-1 whitespace-nowrap text-xs text-danger-fg">
-        <AlertTriangle size={12} aria-hidden="true" /> Changed elsewhere —{" "}
+        <AlertTriangle size={12} aria-hidden="true" /> <UiText>Changed somewhere else</UiText>:{" "}
         <button type="button" className="font-medium underline" onClick={() => void draft.reload()}>
-          reload
+          <UiText>Reload</UiText>
         </button>
       </p>
     );
   }
-  if (saveState === "error") return <p className="truncate text-xs text-danger-fg">{short ? "Couldn’t save — will retry" : "Couldn’t save — retrying on your next change"}</p>;
+  if (saveState === "error") return <p className="truncate text-xs text-danger-fg"><UiText>{short ? "Couldn’t save — will retry" : "Couldn’t save — retrying on your next change"}</UiText></p>;
   if (saveState === "saving") {
     return (
       <p className="flex items-center gap-1 text-xs text-fg-muted" aria-live="polite">
-        <Spinner size={10} /> Saving…
+        <Spinner size={10} /> <UiText>Saving…</UiText>
       </p>
     );
   }
@@ -190,12 +195,12 @@ function SaveStatus({ draft, short = false }: { draft: StudioDraft; short?: bool
       {hasUnpublishedChanges ? (
         <>
           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning-solid" aria-hidden="true" />
-          <span className="truncate">{short ? "Draft · not live" : `Draft${savedAt ? ` saved ${timeAgo(savedAt)}` : ""} · not live yet`}</span>
+          <span className="truncate">{short || !savedAt ? t("Draft") : fill(t("Draft saved {when}"), { when: t(timeAgo(savedAt)) })} · <UiText>{short ? "not live" : "not live yet"}</UiText></span>
         </>
       ) : (
         <>
           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-success-solid" aria-hidden="true" />
-          <span className="truncate">{short ? "All published" : "Live — everything is published"}</span>
+          <span className="truncate"><UiText>{short ? "All published" : "Live — everything is published"}</UiText></span>
         </>
       )}
     </p>
@@ -209,6 +214,7 @@ const LEVEL = {
 } as const;
 
 function ChecksButton({ checks, sections, onSelectSection }: { checks: StudioCheck[]; sections: StudioSection[]; onSelectSection: (id: string) => void }) {
+  const t = useUiWords();
   const ref = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const serious = checks.filter((c) => c.level !== "tip").length;
@@ -221,7 +227,7 @@ function ChecksButton({ checks, sections, onSelectSection }: { checks: StudioChe
           ref={ref}
           type="button"
           onClick={() => setOpen((o) => !o)}
-          aria-label={`Page checks: ${serious} to look at`}
+          aria-label={t(`Page checks: ${serious} to look at`)}
           aria-expanded={open}
           className="relative flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm text-fg-muted hover:bg-ink-900/[0.06] hover:text-fg"
           data-testid="studio-checks"
@@ -230,11 +236,11 @@ function ChecksButton({ checks, sections, onSelectSection }: { checks: StudioChe
           {serious > 0 && <span className="tabular-nums">{serious}</span>}
         </button>
       </Tooltip>
-      <Popover open={open} onClose={() => setOpen(false)} anchorRef={ref} align="end" aria-label="Page checks" className="w-[360px] p-0" sheetOnPhone>
+      <Popover open={open} onClose={() => setOpen(false)} anchorRef={ref} align="end" aria-label={t("Page checks")} className="w-[360px] p-0" sheetOnPhone>
         <div className="max-h-[60vh] overflow-y-auto p-2">
           {checks.length === 0 ? (
             <p className="flex items-center gap-2 px-3 py-4 text-sm text-fg-muted">
-              <CheckCircle2 size={16} className="text-success-fg" /> Everything looks good.
+              <CheckCircle2 size={16} className="text-success-fg" /> <UiText>Everything looks good.</UiText>
             </p>
           ) : (
             (["error", "warning", "tip"] as const).map((level) => {
@@ -243,7 +249,7 @@ function ChecksButton({ checks, sections, onSelectSection }: { checks: StudioChe
               const { icon: Icon, className, label } = LEVEL[level];
               return (
                 <section key={level} className="py-1">
-                  <p className="px-3 pb-1 pt-2 text-caption font-semibold text-fg-subtle">{label}</p>
+                  <p className="px-3 pb-1 pt-2 text-caption font-semibold text-fg-subtle"><UiText>{label}</UiText></p>
                   <ul>
                     {items.map((check, i) => {
                       const section = sections.find((s) => s.id === check.sectionId);
@@ -262,8 +268,8 @@ function ChecksButton({ checks, sections, onSelectSection }: { checks: StudioChe
                           >
                             <Icon size={15} className={cn("mt-0.5 shrink-0", className)} aria-hidden="true" />
                             <span className="min-w-0">
-                              {name && <span className="block text-xs font-medium text-fg">{name}</span>}
-                              <span className="block text-xs leading-relaxed text-fg-muted">{check.message}</span>
+                              {name && <span className="block text-xs font-medium text-fg"><UiText>{name}</UiText></span>}
+                              <span className="block text-xs leading-relaxed text-fg-muted">{studioCheckText(t, check.message)}</span>
                             </span>
                           </button>
                         </li>
@@ -281,6 +287,7 @@ function ChecksButton({ checks, sections, onSelectSection }: { checks: StudioChe
 }
 
 function HistoryButton({ onRestore }: { onRestore: (revisionId: string, publishedAt: string) => void }) {
+  const t = useUiWords();
   const ref = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const { data, isLoading, isError } = useQuery({ queryKey: ["studio-revisions"], queryFn: listStudioRevisions, enabled: open });
@@ -289,30 +296,30 @@ function HistoryButton({ onRestore }: { onRestore: (revisionId: string, publishe
   return (
     <>
       <Tooltip content="Publish history">
-        <IconButton ref={ref} aria-label="Publish history" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-testid="studio-history">
+        <IconButton ref={ref} aria-label={t("Publish history")} aria-expanded={open} onClick={() => setOpen((o) => !o)} data-testid="studio-history">
           <History size={17} />
         </IconButton>
       </Tooltip>
-      <Popover open={open} onClose={() => setOpen(false)} anchorRef={ref} align="end" aria-label="Publish history" className="w-[320px] p-0" sheetOnPhone>
-        <p className="border-b border-line-subtle px-4 py-3 text-xs text-fg-muted">Bring back an earlier version as your draft — nothing changes on the live page until you publish.</p>
+      <Popover open={open} onClose={() => setOpen(false)} anchorRef={ref} align="end" aria-label={t("Publish history")} className="w-[320px] p-0" sheetOnPhone>
+        <p className="border-b border-line-subtle px-4 py-3 text-xs text-fg-muted"><UiText>Bring back an earlier version as your draft — nothing changes on the live page until you publish.</UiText></p>
         <div className="max-h-[50vh] overflow-y-auto p-2">
           {isLoading && (
             <p className="flex items-center gap-2 px-3 py-3 text-sm text-fg-muted">
-              <Spinner /> Loading…
+              <Spinner /> <UiText>Loading…</UiText>
             </p>
           )}
-          {isError && <p className="px-3 py-3 text-sm text-danger-fg">Couldn&rsquo;t load the history.</p>}
-          {!isLoading && !isError && revisions.length === 0 && <p className="px-3 py-3 text-sm text-fg-muted">Each time you publish, the page is kept here.</p>}
+          {isError && <p className="px-3 py-3 text-sm text-danger-fg"><UiText>Couldn&rsquo;t load the history.</UiText></p>}
+          {!isLoading && !isError && revisions.length === 0 && <p className="px-3 py-3 text-sm text-fg-muted"><UiText>Each time you publish, the page is kept here.</UiText></p>}
           <ul>
             {revisions.map((r, i) => (
               <li key={r.id} className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-ink-900/[0.04]">
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5 text-sm text-fg">
                     {new Date(r.publishedAt).toLocaleString(DISPLAY_LOCALE, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
-                    {i === 0 && <Badge variant="success">Live</Badge>}
+                    {i === 0 && <Badge variant="success"><UiText>Live</UiText></Badge>}
                   </span>
                   <span className="block truncate text-xs text-fg-muted">
-                    {r.publishedByName ?? "Someone"} · {r.sectionCount} sections
+                    {r.publishedByName ?? t("Someone")} · <UiText>{r.sectionCount} sections</UiText>
                   </span>
                 </span>
                 {i > 0 && (

@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { RecordPage, RecordSection } from "@/components/admin/patterns/record-page";
+import { OwnFieldsSection } from "@/components/admin/own-fields/own-fields-section";
 import { PermissionState } from "@/components/admin/permission-state";
 import { PrivateImage, openPrivateFile } from "@/components/admin/documents/private-file";
 import { useCapabilities } from "@/hooks/use-capability";
@@ -27,6 +28,8 @@ import type { Employee, EmployeeAdvance, EmployeeFileKind, PayAdjustment, Privat
 import { AdvanceModal } from "@/components/admin/staff/advance-modal";
 import { AdjustmentModal, payMonthLabel } from "@/components/admin/staff/adjustment-modal";
 import { formatBookDate, formatPrice } from "@/lib/format";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,application/pdf";
 const PICTURES = "image/jpeg,image/png,image/webp";
@@ -54,6 +57,7 @@ const nidShown = (v: string) => v.replace(/(\d{4})(?=\d)/g, "$1 ");
  * see payroll (finance.sensitive), never by a public address.
  */
 export default function EmployeePage() {
+  const say = useUiWords();
   const { id } = useParams<{ id: string }>();
   const qc = useQueryClient();
   const { can, ready } = useCapabilities();
@@ -87,20 +91,20 @@ export default function EmployeePage() {
     onError: (err) => toast.error(getErrorMessage(err, "It couldn't be cancelled")),
   });
   const askCancel = async (a: PayAdjustment) => {
-    const what = `${a.type === "BONUS" ? "bonus" : "deduction"} of ${formatPrice(a.amount)} for ${payMonthLabel(a.periodKey)}`;
-    if (await confirm(`Cancel the ${what}?`, { confirmLabel: "Cancel it", title: a.type === "BONUS" ? "Cancel this bonus?" : "Cancel this deduction?" })) cancelAdjustment.mutate(a);
+    const what = fill(a.type === "BONUS" ? say("Cancel the bonus of {amount} for {month}?") : say("Cancel the deduction of {amount} for {month}?"), { amount: formatPrice(a.amount), month: payMonthLabel(a.periodKey) });
+    if (await confirm(what, { confirmLabel: "Cancel it", title: a.type === "BONUS" ? "Cancel this bonus?" : "Cancel this deduction?" })) cancelAdjustment.mutate(a);
   };
   const setRemoving = async (f: PrivateFile) => {
-    const name = f.label || (f.kind === "PHOTO" ? "the photo" : f.kind === "NID_FRONT" ? "the front of the ID card" : f.kind === "NID_BACK" ? "the back of the ID card" : f.originalName);
-    if (await confirm(`Remove ${name}? It is deleted for good and can't be brought back.`, { confirmLabel: "Remove", title: "Remove this file?" })) remove.mutate(f);
+    const name = f.label || (f.kind === "PHOTO" ? say("the photo") : f.kind === "NID_FRONT" ? say("the front of the ID card") : f.kind === "NID_BACK" ? say("the back of the ID card") : f.originalName);
+    if (await confirm(fill(say("Remove {name}? It is deleted for good and can't be brought back."), { name }), { confirmLabel: "Remove", title: "Remove this file?" })) remove.mutate(f);
   };
   const back = { href: "/admin/finance/payroll?view=employees", label: "Staff" };
 
   if (ready && !allowed) return <PermissionState icon={Users} page="Staff" />;
   if (q.isError) {
-    return <Alert variant="danger" title={q.error instanceof ApiError && q.error.status === 404 ? "This employee isn't here" : "The employee couldn't be loaded"} action={<Button size="sm" variant="outline" onClick={() => void q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
+    return <Alert variant="danger" loadFailed title={q.error instanceof ApiError && q.error.status === 404 ? "This employee isn't here" : "The employee couldn't be loaded"} action={<Button size="sm" variant="outline" onClick={() => void q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
   }
-  if (!q.data) return <div className="space-y-4" aria-busy="true" aria-label="Loading"><Skeleton className="h-16 w-72" /><Skeleton className="h-40 w-full rounded-xl" /><Skeleton className="h-40 w-full rounded-xl" /></div>;
+  if (!q.data) return <div className="space-y-4" aria-busy="true" aria-label={say("Loading")}><Skeleton className="h-16 w-72" /><Skeleton className="h-40 w-full rounded-xl" /><Skeleton className="h-40 w-full rounded-xl" /></div>;
 
   const { employee: e, files, adjustments, advances } = q.data;
   const owed = advances.filter((a) => a.status === "OWED").reduce((s, a) => s + a.balance, 0);
@@ -114,24 +118,24 @@ export default function EmployeePage() {
       back={back}
       title={
         <span className="flex items-center gap-3">
-          <PrivateImage id={e.photoFileId} alt={`${e.name}'s photo`} className="h-14 w-14 shrink-0 rounded-full" fallback={<User className="h-6 w-6" aria-hidden="true" />} />
+          <PrivateImage id={e.photoFileId} alt={fill(say("{name}'s photo"), { name: e.name })} className="h-14 w-14 shrink-0 rounded-full" fallback={<User className="h-6 w-6" aria-hidden="true" />} />
           <span className="min-w-0">{e.name}</span>
         </span>
       }
-      subtitle={[e.number, e.designation, e.department, `joined ${formatBookDate(e.joinDate)}`].filter(Boolean).join(" · ")}
-      status={<Badge variant={e.status === "ACTIVE" ? "success" : "outline"}>{e.status === "ACTIVE" ? "Working" : `Left ${e.leaveDate ? formatBookDate(e.leaveDate) : ""}`}</Badge>}
+      subtitle={[e.number, e.designation, e.department, say(`joined ${formatBookDate(e.joinDate)}`)].filter(Boolean).join(" · ")}
+      status={<Badge variant={e.status === "ACTIVE" ? "success" : "outline"}><UiText>{e.status === "ACTIVE" ? "Working" : `Left ${e.leaveDate ? formatBookDate(e.leaveDate) : ""}`}</UiText></Badge>}
       actions={<Button size="sm" onClick={() => setEditing(true)} data-testid="employee-edit">Edit details</Button>}
       aside={
         <>
           <RecordSection title="Pay each month" data-testid="employee-pay">
             <Card className="divide-y divide-line p-0 text-sm">
               {e.payItems.map((i) => (
-                <Row key={i.componentId} label={i.name} value={i.amount !== null ? formatPrice(i.amount) : `${i.ratePct ?? ""}% of basic`} />
+                <Row key={i.componentId} label={i.name} value={i.amount !== null ? formatPrice(i.amount) : say(`${i.ratePct ?? ""}% of basic`)} />
               ))}
-              {!e.payItems.length && <p className="px-4 py-3 text-fg-muted">No salary set yet — use Edit details.</p>}
+              {!e.payItems.length && <p className="px-4 py-3 text-fg-muted"><UiText>No salary set yet — use Edit details.</UiText></p>}
               {e.payItems.length > 0 && <Row label="Take-home each month" value={formatPrice(e.standard.net)} strong />}
             </Card>
-            <p className="text-xs text-fg-muted">Other lines of pay (allowances, deductions) are set in Payroll › Employees.</p>
+            <p className="text-xs text-fg-muted"><UiText>Other lines of pay (allowances, deductions) are set in Payroll › Employees.</UiText></p>
           </RecordSection>
           {e.payoutDetails && (
             <RecordSection title="Paid to">
@@ -142,7 +146,7 @@ export default function EmployeePage() {
       }
     >
       {missing.length > 0 && (
-        <Alert variant="info" title="This profile isn't complete">Still to add: {missing.join(", ")}.</Alert>
+        <Alert variant="info" title="This profile isn't complete"><UiText>Still to add</UiText>: {missing.map(say).join(", ")}.</Alert>
       )}
 
       <RecordSection title="Personal details" data-testid="employee-personal">
@@ -154,6 +158,8 @@ export default function EmployeePage() {
           {e.notes && <Fact label="Notes" value={<span className="whitespace-pre-wrap">{e.notes}</span>} className="sm:col-span-2" />}
         </Card>
       </RecordSection>
+
+      <OwnFieldsSection place="employees" recordId={e.id} canEdit />
 
       <RecordSection title="Photo and ID card" description="Kept private: only people who may see payroll can open them.">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="employee-pictures">
@@ -170,15 +176,15 @@ export default function EmployeePage() {
               <div key={f.id} className="flex items-center gap-3 px-4 py-2.5">
                 <FileText className="h-4 w-4 shrink-0 text-fg-muted" aria-hidden="true" />
                 <button type="button" className="min-w-0 flex-1 text-left" onClick={() => openPrivateFile(f.id).catch((err) => toast.error(getErrorMessage(err, "The file couldn't be opened")))}>
-                  <span className="block truncate font-medium text-fg underline-offset-4 hover:underline">{f.label || (f.kind === "CONTRACT" ? "Contract" : f.originalName)}</span>
-                  <span className="block text-xs text-fg-muted">{f.kind === "CONTRACT" ? "Contract" : "Other"} · {f.mimeType === "application/pdf" ? "PDF" : "Photo"} · {sizeOf(f.sizeBytes)} · added {formatBookDate(new Date(f.createdAt).toLocaleDateString("en-CA"))}</span>
+                  <span className="block truncate font-medium text-fg underline-offset-4 hover:underline">{f.label || (f.kind === "CONTRACT" ? say("Contract") : f.originalName)}</span>
+                  <span className="block text-xs text-fg-muted"><UiText>{f.kind === "CONTRACT" ? "Contract" : "Other"} · {f.mimeType === "application/pdf" ? "PDF" : "Photo"} · {sizeOf(f.sizeBytes)} · added {formatBookDate(new Date(f.createdAt).toLocaleDateString("en-CA"))}</UiText></span>
                 </button>
-                <IconButton aria-label={`Remove ${f.label || f.originalName}`} variant="ghost" onClick={() => setRemoving(f)}><Trash2 className="h-4 w-4" aria-hidden="true" /></IconButton>
+                <IconButton aria-label={fill(say("Remove {name}"), { name: f.label || f.originalName })} variant="ghost" onClick={() => setRemoving(f)}><Trash2 className="h-4 w-4" aria-hidden="true" /></IconButton>
               </div>
             ))}
           </Card>
         ) : (
-          <p className="text-sm text-fg-muted">No papers yet. Add the contract, the appointment letter or anything else worth keeping — a photo or a PDF.</p>
+          <p className="text-sm text-fg-muted"><UiText>No papers yet. Add the contract, the appointment letter or anything else worth keeping — a photo or a PDF.</UiText></p>
         )}
       </RecordSection>
 
@@ -198,11 +204,11 @@ export default function EmployeePage() {
             {adjustments.map((a) => (
               <div key={a.id} className="px-4 py-2.5" data-testid="adjustment-row">
                 <div className="flex items-baseline justify-between gap-3">
-                  <p className={a.state === "CANCELLED" ? "min-w-0 font-medium text-fg-muted line-through" : "min-w-0 font-medium text-fg"}>{a.type === "BONUS" ? "Bonus" : "Deduction"} · {payMonthLabel(a.periodKey)}</p>
+                  <p className={a.state === "CANCELLED" ? "min-w-0 font-medium text-fg-muted line-through" : "min-w-0 font-medium text-fg"}><UiText>{a.type === "BONUS" ? "Bonus" : "Deduction"} · {payMonthLabel(a.periodKey)}</UiText></p>
                   <span className={a.state === "CANCELLED" ? "shrink-0 tabular-nums text-fg-muted line-through" : "shrink-0 font-medium tabular-nums text-fg"}>{a.type === "DEDUCTION" ? "−" : "+"}{formatPrice(a.amount)}</span>
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
-                  <Badge variant={ADJUSTMENT_STATE[a.state].variant}>{ADJUSTMENT_STATE[a.state].label}{a.run ? ` · ${a.run}` : ""}</Badge>
+                  <Badge variant={ADJUSTMENT_STATE[a.state].variant}><UiText>{ADJUSTMENT_STATE[a.state].label}</UiText>{a.run ? ` · ${a.run}` : ""}</Badge>
                   {a.note && <span className="min-w-0 flex-1 truncate text-xs text-fg-muted">{a.note}</span>}
                   {(a.state === "WAITING" || a.state === "IN_DRAFT") && <Button size="sm" variant="ghost" className="ml-auto" onClick={() => void askCancel(a)}>Cancel</Button>}
                 </div>
@@ -210,7 +216,7 @@ export default function EmployeePage() {
             ))}
           </Card>
         ) : (
-          <p className="text-sm text-fg-muted">Nothing yet. A bonus or a one-time deduction you add here goes into that month&apos;s payslip by itself.</p>
+          <p className="text-sm text-fg-muted"><UiText>Nothing yet. A bonus or a one-time deduction you add here goes into that month&apos;s payslip by itself.</UiText></p>
         )}
       </RecordSection>
 
@@ -225,25 +231,25 @@ export default function EmployeePage() {
             {advances.map((a) => (
               <div key={a.id} className="px-4 py-2.5" data-testid="advance-row">
                 <div className="flex items-baseline justify-between gap-3">
-                  <p className="min-w-0 font-medium text-fg">{formatPrice(a.amount)} · given {formatBookDate(a.givenOn)}</p>
-                  <Badge variant={ADVANCE_STATE[a.status].variant}>{ADVANCE_STATE[a.status].label}</Badge>
+                  <p className="min-w-0 font-medium text-fg"><UiText>{formatPrice(a.amount)} · given {formatBookDate(a.givenOn)}</UiText></p>
+                  <Badge variant={ADVANCE_STATE[a.status].variant}><UiText>{ADVANCE_STATE[a.status].label}</UiText></Badge>
                 </div>
                 <p className="mt-0.5 text-xs text-fg-muted">
-                  {a.instalment >= a.amount ? `All from the pay of ${payMonthLabel(a.firstPeriodKey)}` : `${formatPrice(a.instalment)} a month from ${payMonthLabel(a.firstPeriodKey)}`}
-                  {a.from ? ` · paid from ${a.from}` : ""}{a.note ? ` · ${a.note}` : ""}
+                  <UiText>{a.instalment >= a.amount ? fill(say("All from the pay of {month}"), { month: payMonthLabel(a.firstPeriodKey) }) : fill(say("{amount} a month from {month}"), { amount: formatPrice(a.instalment), month: payMonthLabel(a.firstPeriodKey) })}
+                  {a.from ? ` · ${fill(say("paid from {name}"), { name: a.from })}` : ""}{a.note ? ` · ${a.note}` : ""}</UiText>
                 </p>
                 {a.status !== "VOID" && (
                   <dl className="mt-2 grid grid-cols-3 gap-2 text-xs">
-                    <div><dt className="text-fg-muted">Taken back</dt><dd className="tabular-nums text-fg">{formatPrice(a.repaid)}</dd></div>
-                    <div><dt className="text-fg-muted">On a draft payslip</dt><dd className="tabular-nums text-fg">{formatPrice(a.inDraft)}</dd></div>
-                    <div><dt className="text-fg-muted">Still owed</dt><dd className="font-semibold tabular-nums text-fg">{formatPrice(a.balance)}</dd></div>
+                    <div><dt className="text-fg-muted"><UiText>Taken back</UiText></dt><dd className="tabular-nums text-fg">{formatPrice(a.repaid)}</dd></div>
+                    <div><dt className="text-fg-muted"><UiText>On a draft payslip</UiText></dt><dd className="tabular-nums text-fg">{formatPrice(a.inDraft)}</dd></div>
+                    <div><dt className="text-fg-muted"><UiText>Still owed</UiText></dt><dd className="font-semibold tabular-nums text-fg">{formatPrice(a.balance)}</dd></div>
                   </dl>
                 )}
               </div>
             ))}
           </Card>
         ) : (
-          <p className="text-sm text-fg-muted">No advance given. When you give one here, the money leaves the account you pick and comes back from their pay by itself.</p>
+          <p className="text-sm text-fg-muted"><UiText>No advance given. When you give one here, the money leaves the account you pick and comes back from their pay by itself.</UiText></p>
         )}
       </RecordSection>
 
@@ -259,7 +265,7 @@ export default function EmployeePage() {
 function Row({ label, value, strong }: { label: string; value: React.ReactNode; strong?: boolean }) {
   return (
     <div className={strong ? "flex items-center justify-between gap-4 px-4 py-2.5 font-semibold" : "flex items-center justify-between gap-4 px-4 py-2.5"}>
-      <span className="min-w-0 text-fg">{label}</span>
+      <span className="min-w-0 text-fg"><UiText>{label}</UiText></span>
       <span className="shrink-0 tabular-nums text-fg">{value}</span>
     </div>
   );
@@ -268,25 +274,26 @@ function Row({ label, value, strong }: { label: string; value: React.ReactNode; 
 function Fact({ label, value, className }: { label: string; value: React.ReactNode; className?: string }) {
   return (
     <div className={className}>
-      <p className="text-xs text-fg-muted">{label}</p>
-      <p className={value ? "text-fg" : "text-fg-subtle"}>{value || "Not added"}</p>
+      <p className="text-xs text-fg-muted"><UiText>{label}</UiText></p>
+      <p className={value ? "text-fg" : "text-fg-subtle"}><UiText>{value || "Not added"}</UiText></p>
     </div>
   );
 }
 
 /** One picture the profile keeps a single copy of: shows it, or asks for it. On a phone the picker offers the camera. */
 function PictureTile({ kind, label, icon: Icon, file, busy, onPick, onRemove }: { kind: EmployeeFileKind; label: string; icon: typeof Camera; file: PrivateFile | null; busy: boolean; onPick: (file: File) => void; onRemove: (f: PrivateFile) => void }) {
+  const say = useUiWords();
   const input = useRef<HTMLInputElement>(null);
   return (
     <Card className="flex flex-col gap-3 p-3" data-testid={`picture-${kind}`}>
-      <button type="button" className="block w-full overflow-hidden rounded-lg" onClick={() => (file ? openPrivateFile(file.id).catch((err) => toast.error(getErrorMessage(err, "The picture couldn't be opened"))) : input.current?.click())} aria-label={file ? `Open ${label}` : `Add ${label}`}>
+      <button type="button" className="block w-full overflow-hidden rounded-lg" onClick={() => (file ? openPrivateFile(file.id).catch((err) => toast.error(getErrorMessage(err, "The picture couldn't be opened"))) : input.current?.click())} aria-label={file ? fill(say("Open {name}"), { name: say(label) }) : fill(say("Add {name}"), { name: say(label) })}>
         <PrivateImage id={file?.id} alt={label} className="aspect-[4/3] w-full" fallback={<Icon className="h-7 w-7" aria-hidden="true" />} />
       </button>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-medium text-fg">{label}</span>
+        <span className="text-sm font-medium text-fg"><UiText>{label}</UiText></span>
         <span className="flex shrink-0 items-center gap-1">
           <Button size="sm" variant="outline" loading={busy} onClick={() => input.current?.click()}>{file ? "Replace" : "Add"}</Button>
-          {file && <IconButton aria-label={`Remove ${label}`} variant="ghost" onClick={() => onRemove(file)}><Trash2 className="h-4 w-4" aria-hidden="true" /></IconButton>}
+          {file && <IconButton aria-label={fill(say("Remove {name}"), { name: say(label) })} variant="ghost" onClick={() => onRemove(file)}><Trash2 className="h-4 w-4" aria-hidden="true" /></IconButton>}
         </span>
       </div>
       <input ref={input} type="file" accept={PICTURES} className="sr-only" tabIndex={-1} aria-hidden="true" data-testid={`picture-input-${kind}`}
@@ -306,8 +313,8 @@ function PaperModal({ busy, onClose, onSave }: { busy: boolean; onClose: () => v
       <div className="space-y-3">
         <Field htmlFor="pp-kind" label="What is it?">
           <Select id="pp-kind" value={kind} onChange={(e) => setKind(e.target.value as EmployeeFileKind)}>
-            <option value="CONTRACT">Contract or appointment letter</option>
-            <option value="OTHER">Something else</option>
+            <option value="CONTRACT"><UiText>Contract or appointment letter</UiText></option>
+            <option value="OTHER"><UiText>Something else</UiText></option>
           </Select>
         </Field>
         <Field htmlFor="pp-label" label="Name" hint="Optional — for example “Contract 2026”.">
@@ -323,6 +330,7 @@ function PaperModal({ busy, onClose, onSave }: { busy: boolean; onClose: () => v
 
 /** Who they are and what they are paid. The other lines of pay stay on Payroll › Employees. */
 function DetailsModal({ employee: e, onClose, onDone }: { employee: Employee; onClose: () => void; onDone: () => void }) {
+  const say = useUiWords();
   const basic = e.payItems.find((i) => i.isBasic);
   const [f, setF] = useState({
     name: e.name, designation: e.designation ?? "", department: e.department ?? "", phone: e.phone ?? "", nidNumber: e.nidNumber ?? "", address: e.address ?? "",
@@ -345,7 +353,7 @@ function DetailsModal({ employee: e, onClose, onDone }: { employee: Employee; on
     onError: (err) => toast.error(getErrorMessage(err, "The details couldn't be saved")),
   });
   return (
-    <Modal open onClose={onClose} title={`Edit ${e.name}`} widthClassName="max-w-2xl"
+    <Modal open onClose={onClose} title={fill(say("Edit {name}"), { name: e.name })} widthClassName="max-w-2xl"
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={save.isPending} disabled={!valid} onClick={() => save.mutate()} data-testid="employee-save">Save</Button></>}>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field htmlFor="ed-name" label="Name" required><Input id="ed-name" value={f.name} onChange={set("name")} maxLength={120} /></Field>

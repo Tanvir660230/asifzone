@@ -24,12 +24,15 @@ import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
 import * as purchasingApi from "@/lib/api/purchasing";
 import type { PurchaseReturn } from "@/lib/api/purchasing";
-import { formatBookDate, formatPrice } from "@/lib/format";
+import { formatBookDate, formatPrice, upperFirst } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 /** Supplier returns (docs/FINANCE_PHASE_4D.md): goods sent back. Shipping one takes the units out of stock at their average
  * cost; the supplier's credit, replacement or refund follows on the invoice side. */
 export default function SupplierReturnsPage() {
+  const say = useUiWords();
   const { can, ready } = useCapabilities();
   const queryClient = useQueryClient();
   const allowed = can("purchasing.view");
@@ -62,12 +65,12 @@ export default function SupplierReturnsPage() {
       action={can("purchasing.manage") && <Button size="sm" onClick={() => setCreating(true)} data-testid="new-return"><Plus className="h-4 w-4" /> New return</Button>}
       className="space-y-6 max-sm:space-y-4"
     >
-      <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="w-full sm:w-44">
-        <option value="">Every status</option>
-        {(Object.keys(RETURN_STATUS_LABEL) as Array<keyof typeof RETURN_STATUS_LABEL>).map((s) => <option key={s} value={s}>{RETURN_STATUS_LABEL[s]}</option>)}
+      <Select aria-label={say("Status")} value={status} onChange={(e) => setStatus(e.target.value)} className="w-full sm:w-44">
+        <option value=""><UiText>Every status</UiText></option>
+        {(Object.keys(RETURN_STATUS_LABEL) as Array<keyof typeof RETURN_STATUS_LABEL>).map((s) => <option key={s} value={s}>{upperFirst(say(RETURN_STATUS_LABEL[s]))}</option>)}
       </Select>
       {list.isLoading && <Skeleton className="h-40 w-full" />}
-      {list.isError && <Alert variant="danger" title="Returns couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
+      {list.isError && <Alert variant="danger" loadFailed title="Returns couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
       {list.data?.purchaseReturns.length === 0 && (
         <EmptyState
           icon={Undo2}
@@ -87,7 +90,7 @@ export default function SupplierReturnsPage() {
                 <TableHeaderCell>Date</TableHeaderCell>
                 <TableHeaderCell align="right">Value</TableHeaderCell>
                 <TableHeaderCell>Status</TableHeaderCell>
-                <TableHeaderCell align="right"><span className="sr-only">Actions</span></TableHeaderCell>
+                <TableHeaderCell align="right"><span className="sr-only"><UiText>Actions</UiText></span></TableHeaderCell>
               </tr>
             </TableHead>
             <tbody>
@@ -100,18 +103,18 @@ export default function SupplierReturnsPage() {
                         {r.lines.map((l) => (
                           <li key={l.id}>
                             {l.sku} <span className="text-fg">{l.name}</span>
-                            {l.goodsReceipt ? <> · from {l.goodsReceipt.number}</> : null}
+                            {l.goodsReceipt ? <> · {fill(say("from {name}"), { name: l.goodsReceipt.number })}</> : null}
                             <span className="tabular-nums"> · {l.quantity}{l.value !== null ? ` · ${formatPrice(l.value)}` : ""}</span>
                           </li>
                         ))}
                       </ul>
-                      {r.cancelledReason && <p className="mt-0.5 text-xs text-fg-muted">Cancelled: {r.cancelledReason}</p>}
+                      {r.cancelledReason && <p className="mt-0.5 text-xs text-fg-muted"><UiText>Cancelled</UiText>: {r.cancelledReason}</p>}
                     </div>
                   </TableCell>
                   <TableCell data-label="Supplier">{r.supplier.displayName}</TableCell>
                   <TableCell data-label="Date" className="whitespace-nowrap text-fg-muted">{formatBookDate(r.returnDate)}</TableCell>
                   <TableCell data-label="Value" align="right" className="whitespace-nowrap font-medium">{r.total !== null ? formatPrice(r.total) : <span className="font-normal text-fg-subtle">—</span>}</TableCell>
-                  <TableCell data-cell="badge"><Badge variant={RETURN_STATUS_BADGE[r.status]} className="capitalize">{RETURN_STATUS_LABEL[r.status]}</Badge></TableCell>
+                  <TableCell data-cell="badge"><Badge variant={RETURN_STATUS_BADGE[r.status]} className="capitalize">{say(RETURN_STATUS_LABEL[r.status])}</Badge></TableCell>
                   <TableCell data-cell="action" align="right">
                     <div className="flex justify-end gap-2">
                       {r.status === "DRAFT" && can("purchasing.approve") && <Button size="sm" loading={act.isPending} onClick={() => act.mutate({ id: r.id, action: "approve" })}>Approve</Button>}
@@ -127,13 +130,14 @@ export default function SupplierReturnsPage() {
         </TableContainer>
       )}
       {creating && <ReturnModal onClose={() => setCreating(false)} onDone={() => { refresh(); setCreating(false); }} />}
-      {cancelling && <ReasonModal title={`Cancel ${cancelling.number}`} loading={act.isPending} onClose={() => setCancelling(null)} onConfirm={(reason) => act.mutate({ id: cancelling.id, action: "cancel", reason })} />}
+      {cancelling && <ReasonModal title={fill(say("Cancel {number}"), { number: cancelling.number })} loading={act.isPending} onClose={() => setCancelling(null)} onConfirm={(reason) => act.mutate({ id: cancelling.id, action: "cancel", reason })} />}
     </ListPage>
   );
 }
 
 /** A return lists units from the supplier's posted receipts — so it can never return more than was received. */
 function ReturnModal({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const say = useUiWords();
   const [supplierId, setSupplierId] = useState("");
   const [reason, setReason] = useState("");
   const [picked, setPicked] = useState<Array<{ goodsReceiptLineId: string; label: string; max: number; quantity: string }>>([]);
@@ -143,7 +147,7 @@ function ReturnModal({ onClose, onDone }: { onClose: () => void; onDone: () => v
   const valid = supplierId && reason.trim().length >= 3 && picked.length > 0 && picked.every((p) => Number.isInteger(Number(p.quantity)) && Number(p.quantity) >= 1 && Number(p.quantity) <= p.max);
   const save = useMutation({
     mutationFn: () => purchasingApi.createPurchaseReturn({ supplierId, reason: reason.trim(), lines: picked.map((p) => ({ goodsReceiptLineId: p.goodsReceiptLineId, quantity: Number(p.quantity) })) }),
-    onSuccess: (r) => { toast.success(`${r.number} saved as a draft`); onDone(); },
+    onSuccess: (r) => { toast.success(fill(say("{number} saved as a draft"), { number: r.number })); onDone(); },
     onError: (err) => toast.error(getErrorMessage(err, "The return couldn't be saved")),
   });
   return (
@@ -151,23 +155,23 @@ function ReturnModal({ onClose, onDone }: { onClose: () => void; onDone: () => v
       <div className="space-y-4">
         <Field htmlFor="rt-supplier" label="Supplier" required>
           <Select id="rt-supplier" value={supplierId} onChange={(e) => { setSupplierId(e.target.value); setPicked([]); }}>
-            <option value="">Choose…</option>
+            <option value=""><UiText>Choose…</UiText></option>
             {suppliers.data?.suppliers.map((s) => <option key={s.id} value={s.id}>{s.displayName} ({s.code})</option>)}
           </Select>
         </Field>
         {supplierId && (
           <Field htmlFor="rt-add" label="Add units from a receipt">
             <Select id="rt-add" value="" onChange={(e) => { const a = available.find((x) => x.id === e.target.value); if (a && !picked.some((p) => p.goodsReceiptLineId === a.id)) setPicked((ps) => [...ps, { goodsReceiptLineId: a.id, label: a.label, max: a.max, quantity: "1" }]); }}>
-              <option value="">{receipts.isLoading ? "Loading receipts…" : available.length ? "Choose a received line…" : "No posted receipts from this supplier"}</option>
-              {available.map((a) => <option key={a.id} value={a.id}>{a.label} ({a.max} accepted)</option>)}
+              <option value=""><UiText>{receipts.isLoading ? "Loading receipts…" : available.length ? "Choose a received line…" : "No posted receipts from this supplier"}</UiText></option>
+              {available.map((a) => <option key={a.id} value={a.id}>{a.label} ({say(`${a.max} accepted`)})</option>)}
             </Select>
           </Field>
         )}
         {picked.map((p) => (
           <div key={p.goodsReceiptLineId} className="flex items-end gap-3">
             <p className="min-w-0 flex-1 truncate pb-2 text-sm">{p.label}</p>
-            <Field htmlFor={`rq-${p.goodsReceiptLineId}`} label={`Units (max ${p.max})`} className="w-28"><Input id={`rq-${p.goodsReceiptLineId}`} inputMode="numeric" value={p.quantity} onChange={(e) => setPicked((ps) => ps.map((x) => (x.goodsReceiptLineId === p.goodsReceiptLineId ? { ...x, quantity: e.target.value } : x)))} /></Field>
-            <IconButton aria-label="Remove" onClick={() => setPicked((ps) => ps.filter((x) => x.goodsReceiptLineId !== p.goodsReceiptLineId))}><Trash2 className="h-4 w-4" /></IconButton>
+            <Field htmlFor={`rq-${p.goodsReceiptLineId}`} label={say(`Units (max ${p.max})`)} className="w-28"><Input id={`rq-${p.goodsReceiptLineId}`} inputMode="numeric" value={p.quantity} onChange={(e) => setPicked((ps) => ps.map((x) => (x.goodsReceiptLineId === p.goodsReceiptLineId ? { ...x, quantity: e.target.value } : x)))} /></Field>
+            <IconButton aria-label={say("Remove")} onClick={() => setPicked((ps) => ps.filter((x) => x.goodsReceiptLineId !== p.goodsReceiptLineId))}><Trash2 className="h-4 w-4" /></IconButton>
           </div>
         ))}
         <Field htmlFor="rt-reason" label="Why is it going back?" required><Textarea id="rt-reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={2} /></Field>

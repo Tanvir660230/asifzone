@@ -14,7 +14,7 @@ import { toast } from "@/components/ui/toast";
 import { ApiError, getErrorMessage } from "@/lib/api-client";
 import { getOrderExceptions, getOrderStats } from "@/lib/api/admin-orders";
 import * as scansApi from "@/lib/api/parcel-scans";
-import { formatCount, formatPrice, formatStoreDate } from "@/lib/format";
+import { formatCount, formatPrice, formatStoreDate, orderStatusLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CameInsteadPicker } from "./came-instead-picker";
 import { CameraScanner } from "./camera-scanner";
@@ -25,6 +25,7 @@ import { Stepper, NotDeliveredPanel, MoneyPanel, UnknownCode, CorrectionDialog }
 import { ScannerBar } from "./scanner-bar";
 import { useScannerSound, useScannerVoice, type ScannerTone } from "./scanner-sound";
 import { useWedgeScanner } from "./use-wedge-scanner";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * Returns in — receive and inspect, one parcel at a time (docs/ORDER_OPERATIONS.md "Receive and inspect"). Scan any code
@@ -339,7 +340,7 @@ export function ReceiveStation() {
           className="flex gap-2"
         >
           <label className="relative block min-w-0 flex-1">
-            <span className="sr-only">Scan any code on the parcel, or type an order number or phone</span>
+            <span className="sr-only"><UiText>Scan any code on the parcel, or type an order number or phone</UiText></span>
             <ScanLine size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" aria-hidden="true" />
             <Input
               ref={inputRef}
@@ -368,7 +369,7 @@ export function ReceiveStation() {
             }}
           >
             <Camera size={18} />
-            <span>Camera</span>
+            <span><UiText>Camera</UiText></span>
           </Button>
         </form>
         <div
@@ -388,11 +389,11 @@ export function ReceiveStation() {
           {feedback?.tone === "ok" && <CheckCircle2 size={16} aria-hidden="true" />}
           {feedback?.tone === "warn" && <AlertTriangle size={16} aria-hidden="true" />}
           {feedback?.tone === "error" && <XCircle size={16} aria-hidden="true" />}
-          <span>{feedback?.text ?? "Scan any code on the returned parcel. Nothing changes until you confirm what came back."}</span>
+          <span><UiText>{feedback?.text ?? "Scan any code on the returned parcel. Nothing changes until you confirm what came back."}</UiText></span>
         </div>
         {!online && (
           <p className="mt-2 flex items-center gap-2 text-xs text-info-fg">
-            <CloudOff size={13} aria-hidden="true" /> Offline — a receipt is saved only when the server confirms it.
+            <CloudOff size={13} aria-hidden="true" /> <UiText>Offline — a receipt is saved only when the server confirms it.</UiText>
           </p>
         )}
         {held && parcel && (
@@ -452,12 +453,12 @@ export function ReceiveStation() {
           {summary && (
             <Link href="/admin/orders/returns-history" className="rounded-full bg-surface px-3 py-1.5 text-fg-muted ring-1 ring-line-subtle hover:text-fg hover:ring-line-strong" data-testid="receive-today-summary">
               Today: {formatCount(summary.receivedBackToday)} received back · {formatCount(summary.handedOverToday)} handed over
-              <span className="ml-1.5 font-medium text-fg">History →</span>
+              <span className="ml-1.5 font-medium text-fg"><UiText>History →</UiText></span>
             </Link>
           )}
           {queues.map((q) => (
             <Link key={q.id} href={q.href} className="rounded-full bg-surface px-3 py-1.5 text-fg ring-1 ring-line-subtle hover:ring-line-strong">
-              {q.label} <span className="tabular-nums text-fg-subtle">{formatCount(q.n)}</span>
+              <UiText>{q.label}</UiText> <span className="tabular-nums text-fg-subtle">{formatCount(q.n)}</span>
             </Link>
           ))}
         </div>
@@ -470,7 +471,7 @@ export function ReceiveStation() {
           <h2 className="ui-subheading">
             {view.result.product ? `${view.result.product.name} (${view.result.product.sku})` : SCAN_MATCH_LABELS[view.result.matchedBy ?? "PHONE"]} — which parcel is in your hand?
           </h2>
-          <p className="mt-0.5 text-xs text-fg-muted">Check the name and area on the label. Nothing is chosen for you.</p>
+          <p className="mt-0.5 text-xs text-fg-muted"><UiText>Check the name and area on the label. Nothing is chosen for you.</UiText></p>
           <ul className="mt-3 divide-y divide-line-subtle">
             {view.result.candidates.map((c) => (
               <li key={c.orderId} className="flex flex-wrap items-center gap-3 py-2.5">
@@ -479,7 +480,7 @@ export function ReceiveStation() {
                     {c.orderNumber} <span className="font-normal text-fg-muted">· {c.customerName}</span>
                   </p>
                   <p className="text-xs text-fg-muted">
-                    {c.area} · {formatPrice(c.total)} · {formatStoreDate(c.createdAt)} · {c.status.toLowerCase().replace(/_/g, " ")}
+                    {c.area} · {formatPrice(c.total)} · {formatStoreDate(c.createdAt)} · {orderStatusLabel(c.status).toLowerCase()}
                   </p>
                 </div>
                 <Button size="sm" variant="outline" onClick={() => void pick(c.orderId)} data-testid="candidate-pick">
@@ -496,8 +497,8 @@ export function ReceiveStation() {
       {view.kind === "idle" && (
         <div className="flex flex-col items-center rounded-2xl border border-dashed border-line px-6 py-10 text-center max-sm:px-4">
           <PackageOpen size={28} className="text-fg-subtle" aria-hidden="true" />
-          <p className="mt-2 text-sm font-medium text-fg">Ready for the next parcel</p>
-          <p className="mt-1 max-w-sm text-xs text-fg-muted">The Steadfast slip barcode, its QR, our label, the order number or the customer&apos;s phone all work. No return request is needed.</p>
+          <p className="mt-2 text-sm font-medium text-fg"><UiText>Ready for the next parcel</UiText></p>
+          <p className="mt-1 max-w-sm text-xs text-fg-muted"><UiText>The Steadfast slip barcode, its QR, our label, the order number or the customer&apos;s phone all work. No return request is needed.</UiText></p>
         </div>
       )}
 
@@ -546,7 +547,7 @@ export function ReceiveStation() {
 
           {parcel.receive.mode === "DECIDE_OUTCOME" && (
             <fieldset>
-              <legend className="text-sm font-semibold text-fg">Did the customer keep anything?</legend>
+              <legend className="text-sm font-semibold text-fg"><UiText>Did the customer keep anything?</UiText></legend>
               <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {(
                   [
@@ -572,14 +573,14 @@ export function ReceiveStation() {
 
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="ui-subheading">What&apos;s in the parcel</h3>
+              <h3 className="ui-subheading"><UiText>What&apos;s in the parcel</UiText></h3>
               {parcel.receive.mode !== "NOTHING" && (
                 <Button size="sm" variant="ghost" onClick={() => setForm((f) => ({ ...f, lines: Object.fromEntries(parcel.lines.map((l) => { const c = f.lines[l.orderItemId] ?? EMPTY; return [l.orderItemId, { ...EMPTY, kept: c.kept, note: c.note, good: capOf(l, c, parcel) }]; })) }))} data-testid="all-good">
                   All came back good
                 </Button>
               )}
             </div>
-            <p className="text-xs text-fg-muted">Only good units go back on sale. Scanning an item&apos;s own barcode counts it good.</p>
+            <p className="text-xs text-fg-muted"><UiText>Only good units go back on sale. Scanning an item&apos;s own barcode counts it good.</UiText></p>
             <ul className="mt-2 divide-y divide-line-subtle">
               {parcel.lines.map((l) => {
                 const c = form.lines[l.orderItemId] ?? EMPTY;
@@ -627,7 +628,7 @@ export function ReceiveStation() {
                               data-testid="expand-line-issues"
                             >
                               <Plus size={13} aria-hidden="true" />
-                              Report issue (damaged / missing / wrong)
+                              <UiText>Report issue (damaged / missing / wrong)</UiText>
                             </button>
                           )}
                           {c.wrong > 0 && <CameInsteadPicker wrong={c.wrong} itemName={l.name} value={c.instead} onChange={(instead) => setLine(l.orderItemId, { instead })} />}
@@ -676,14 +677,14 @@ export function ReceiveStation() {
                 {/* Phones: one row — Cancel shrinks to its icon. */}
                 <Button className="min-h-[48px] shrink-0 px-3 sm:px-4" variant="outline" aria-label="Cancel" onClick={() => { setView({ kind: "idle" }); setHeld(null); }}>
                   <X size={18} aria-hidden="true" className="sm:hidden" />
-                  <span className="hidden sm:inline">Cancel</span>
+                  <span className="hidden sm:inline"><UiText>Cancel</UiText></span>
                 </Button>
               </div>
             </>
           )}
 
           <details className="ui-inset px-3.5 py-2.5">
-            <summary className="cursor-pointer text-sm font-medium text-fg">History of this parcel</summary>
+            <summary className="cursor-pointer text-sm font-medium text-fg"><UiText>History of this parcel</UiText></summary>
             <div className="mt-2">
               <ParcelHistory parcel={parcel} onCorrect={(id) => setCorrecting(id)} />
             </div>

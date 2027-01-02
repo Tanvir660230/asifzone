@@ -17,9 +17,12 @@ import { ListPage } from "@/components/admin/patterns/list-page";
 import { useCanManageCatalog } from "@/hooks/use-can-manage-catalog";
 import * as catalogApi from "@/lib/api/catalog";
 import { describeApiError } from "@/lib/api-client";
+import { countLabel } from "@/lib/format";
 import { cn, ICON_BUTTON_HIT } from "@/lib/utils";
 import { FitProfileEditor } from "@/components/admin/fit-profile-editor";
 import type { FitProfile } from "@clothing-brand/shared";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 interface Draft {
   name: string;
@@ -63,6 +66,7 @@ function ChartTable({ columns, rows }: { columns: string[]; rows: string[][] }) 
 }
 
 export default function SizeGuidesPage() {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const canManage = useCanManageCatalog();
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
@@ -121,7 +125,7 @@ export default function SizeGuidesPage() {
   }
 
   async function handleDelete(g: catalogApi.SizeGuideRow) {
-    if (!(await confirm(`Delete the "${g.name}" size guide? This cannot be undone.`))) return;
+    if (!(await confirm(fill(say("Delete “{name}”? This cannot be undone."), { name: g.name })))) return;
     await run(() => catalogApi.deleteSizeGuide(g.id), "Size guide deleted");
   }
 
@@ -141,12 +145,12 @@ export default function SizeGuidesPage() {
     >
 
       <p className="mb-4 text-sm text-fg-muted">
-        Reusable size charts — a cap chart, a shoe chart, an apparel chart. Each can have its own columns. Attach one to a template so
-        every product of that type shows it; a single product can still override it with its own table.
+        <UiText>Reusable size charts — a cap chart, a shoe chart, an apparel chart. Each can have its own columns. Attach one to a template so
+        every product of that type shows it; a single product can still override it with its own table.</UiText>
       </p>
 
-      {isLoading && <p className="text-fg-subtle">Loading…</p>}
-      {!isLoading && guides.length === 0 && <EmptyState icon={Ruler} title="No size guides yet" description="Create one, then attach it to a template." />}
+      {isLoading && <p className="text-fg-subtle"><UiText>Loading…</UiText></p>}
+      {data && guides.length === 0 && <EmptyState icon={Ruler} title="No size guides yet" description="Create one, then attach it to a template." />}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {guides.map((g) => (
@@ -154,43 +158,43 @@ export default function SizeGuidesPage() {
             <div className="mb-3 flex items-start justify-between gap-2">
               <div>
                 <h3 className="font-medium text-fg">
-                  {g.name} {g.isArchived && <Badge>Archived</Badge>}
+                  {g.name} {g.isArchived && <Badge><UiText>Archived</UiText></Badge>}
                 </h3>
                 <p className="text-xs text-fg-subtle">
                   {g.unit ? `${g.unit} · ` : ""}
-                  {g.rows.length} rows{g.fit?.enabled ? " · Find my size on" : ""} · used by {g.templateCount} template{g.templateCount === 1 ? "" : "s"}
+                  <UiText>{countLabel(g.rows.length, "row")}{g.fit?.enabled ? " · Find my size on" : ""} · used by {g.templateCount} template{g.templateCount === 1 ? "" : "s"}</UiText>
                 </p>
               </div>
               {canManage && (
                 <div className="flex shrink-0 items-center gap-4 pr-2">
-                  <button onClick={() => openEditor(g)} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg")} aria-label={`Edit ${g.name}`}>
+                  <button onClick={() => openEditor(g)} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg")} aria-label={fill(say("Edit {name}"), { name: g.name })}>
                     <Pencil size={16} />
                   </button>
-                  <button onClick={() => run(() => catalogApi.duplicateSizeGuide(g.id), "Size guide duplicated")} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg")} aria-label={`Duplicate ${g.name}`}>
+                  <button onClick={() => run(() => catalogApi.duplicateSizeGuide(g.id), "Size guide duplicated")} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg")} aria-label={fill(say("Duplicate {name}"), { name: g.name })}>
                     <Copy size={16} />
                   </button>
                   <button
                     onClick={() => run(() => catalogApi.archiveSizeGuide(g.id, !g.isArchived), g.isArchived ? "Size guide restored" : "Size guide archived")}
                     className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg")}
-                    aria-label={g.isArchived ? `Restore ${g.name}` : `Archive ${g.name}`}
+                    aria-label={g.isArchived ? fill(say("Restore {name}"), { name: g.name }) : fill(say("Archive {name}"), { name: g.name })}
                   >
                     {g.isArchived ? <ArchiveRestore size={16} /> : <Archive size={16} />}
                   </button>
-                  <button onClick={() => handleDelete(g)} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-danger-fg")} aria-label={`Delete ${g.name}`}>
+                  <button onClick={() => handleDelete(g)} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-danger-fg")} aria-label={fill(say("Delete {name}"), { name: g.name })}>
                     <Trash2 size={16} />
                   </button>
                 </div>
               )}
             </div>
             <ChartTable columns={g.columns} rows={g.rows.slice(0, 6)} />
-            {g.rows.length > 6 && <p className="mt-1 text-xs text-fg-subtle">+ {g.rows.length - 6} more rows</p>}
+            {g.rows.length > 6 && <p className="mt-1 text-xs text-fg-subtle"><UiText>+ {g.rows.length - 6} more rows</UiText></p>}
           </div>
         ))}
       </div>
-      {!canManage && <p className="mt-3 text-xs text-fg-subtle">Only the store owner can change catalog setup.</p>}
+      {!canManage && <p className="mt-3 text-xs text-fg-subtle"><UiText>Only the store owner can change catalog setup.</UiText></p>}
 
-      <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Add size guide" : `Edit ${editing ? editing.name : ""}`} widthClassName="max-w-3xl">
-        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
+      <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Add size guide" : fill(say("Edit {name}"), { name: editing?.name ?? "" })} widthClassName="max-w-3xl">
+        {error && <p className="mb-3 text-sm text-danger-fg"><UiText>{error}</UiText></p>}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -233,9 +237,9 @@ export default function SizeGuidesPage() {
                     {draft.columns.map((col, c) => (
                       <th key={c} className="border-b border-line-subtle p-1.5">
                         <div className="flex items-center gap-1">
-                          <Input value={col} className="h-8 text-xs font-semibold" aria-label={`Column ${c + 1} heading`} onChange={(e) => setDraft((d) => ({ ...d, columns: d.columns.map((x, i) => (i === c ? e.target.value : x)) }))} />
+                          <Input value={col} className="h-8 text-xs font-semibold" aria-label={say(`Column ${c + 1} heading`)} onChange={(e) => setDraft((d) => ({ ...d, columns: d.columns.map((x, i) => (i === c ? e.target.value : x)) }))} />
                           {draft.columns.length > 1 && (
-                            <button type="button" className="px-1 text-xs text-danger-fg" aria-label={`Remove column ${col}`} onClick={() => setDraft((d) => ({ ...d, columns: d.columns.filter((_, i) => i !== c), rows: d.rows.map((r) => r.filter((_, i) => i !== c)) }))}>
+                            <button type="button" className="px-1 text-xs text-danger-fg" aria-label={fill(say("Remove column {name}"), { name: col })} onClick={() => setDraft((d) => ({ ...d, columns: d.columns.filter((_, i) => i !== c), rows: d.rows.map((r) => r.filter((_, i) => i !== c)) }))}>
                               ×
                             </button>
                           )}
@@ -250,12 +254,12 @@ export default function SizeGuidesPage() {
                     <tr key={r}>
                       {row.map((cell, c) => (
                         <td key={c} className="border-b border-surface-muted p-1.5">
-                          <Input value={cell} className="h-8 text-xs" aria-label={`Row ${r + 1}, ${draft.columns[c]}`} onChange={(e) => setCell(r, c, e.target.value)} />
+                          <Input value={cell} className="h-8 text-xs" aria-label={`${say(`Row ${r + 1}`)}, ${draft.columns[c]}`} onChange={(e) => setCell(r, c, e.target.value)} />
                         </td>
                       ))}
                       <td className="border-b border-surface-muted text-center">
                         {draft.rows.length > 1 && (
-                          <button type="button" className="text-xs font-bold text-danger-fg" aria-label={`Remove row ${r + 1}`} onClick={() => setDraft((d) => ({ ...d, rows: d.rows.filter((_, i) => i !== r) }))}>
+                          <button type="button" className="text-xs font-bold text-danger-fg" aria-label={say(`Remove row ${r + 1}`)} onClick={() => setDraft((d) => ({ ...d, rows: d.rows.filter((_, i) => i !== r) }))}>
                             ×
                           </button>
                         )}

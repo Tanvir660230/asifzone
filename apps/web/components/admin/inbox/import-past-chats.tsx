@@ -8,6 +8,7 @@ import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
 import { describeApiError } from "@/lib/api-client";
 import * as settingsApi from "@/lib/api/settings";
+import { UiText } from "@/components/ui/ui-text";
 
 const RANGES = [7, 30, 90] as const;
 
@@ -22,16 +23,16 @@ export function ImportPastChats() {
   });
   return (
     <div className="space-y-2 rounded-lg bg-surface-muted p-3 text-xs text-fg-muted">
-      <p className="font-medium text-fg">Bring in past chats</p>
-      <p>Copies recent Messenger and Instagram conversations into the Inbox — the latest 20 messages of each, as Meta allows. The AI doesn&apos;t answer old messages.</p>
+      <p className="font-medium text-fg"><UiText>Bring in past chats</UiText></p>
+      <p><UiText>Copies recent Messenger and Instagram conversations into the Inbox — the latest 20 messages of each, as Meta allows. The AI doesn&apos;t answer old messages.</UiText></p>
       <div className="flex flex-wrap items-center gap-2">
         <label htmlFor="import-days" className="sr-only">
-          How far back
+          <UiText>How far back</UiText>
         </label>
         <Select id="import-days" className="h-8 w-auto py-0 text-sm" value={days} onChange={(e) => setDays(Number(e.target.value) as (typeof RANGES)[number])}>
           {RANGES.map((d) => (
             <option key={d} value={d}>
-              Last {d} days
+              <UiText>Last {d} days</UiText>
             </option>
           ))}
         </Select>

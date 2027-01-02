@@ -21,12 +21,15 @@ import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import { formatPrice, formatBookDate } from "@/lib/format";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { RECONCILIATION_STATUS } from "@/lib/admin/finance-words";
 
 const STATUS_BADGE = { IN_PROGRESS: "warning", COMPLETED: "success", ABANDONED: "neutral" } as const;
 
 /** Bank reconciliation history and a new run (docs/FINANCE_PHASE_2.md §6). Every run is kept — completed and abandoned
  * runs are history and never change. */
 export default function ReconciliationPage() {
+  const say = useUiWords();
   const { can, ready } = useCapabilities();
   const router = useRouter();
   const allowed = can("finance.view");
@@ -56,11 +59,11 @@ export default function ReconciliationPage() {
     <ListPage title="Bank reconciliation" description="Compare a statement period with the books. Differences are matched, left outstanding with a reason, or resolved by an explicit adjustment — the books are never overwritten." className="space-y-6 max-sm:space-y-4">
       {can("finance.reconcile") && (
         <Card className="p-4">
-          <h2 className="ui-group-label mb-3">Start a reconciliation</h2>
+          <h2 className="ui-group-label mb-3"><UiText>Start a reconciliation</UiText></h2>
           <div className="grid gap-3 sm:grid-cols-5">
             <Field htmlFor="rc-account" label="Account" required>
               <Select id="rc-account" value={form.financialAccountId} onChange={set("financialAccountId")}>
-                <option value="">Choose…</option>
+                <option value=""><UiText>Choose…</UiText></option>
                 {(accounts.data?.financialAccounts ?? []).filter((a) => a.isActive).map((a) => (
                   <option key={a.id} value={a.id}>{a.name}</option>
                 ))}
@@ -69,7 +72,7 @@ export default function ReconciliationPage() {
             <Field htmlFor="rc-start" label="Statement from" required>
               <Input id="rc-start" type="date" value={form.periodStart} onChange={set("periodStart")} />
             </Field>
-            <Field htmlFor="rc-end" label="to" required>
+            <Field htmlFor="rc-end" label="Statement to" required>
               <Input id="rc-end" type="date" value={form.periodEnd} onChange={set("periodEnd")} />
             </Field>
             <Field htmlFor="rc-open" label="Opening balance" required>
@@ -103,14 +106,14 @@ export default function ReconciliationPage() {
               {runs.data?.reconciliations.map((r) => (
                 <TableRow key={r.id} data-testid="reconciliation-row">
                   <TableCell>
-                    <Link href={`/admin/finance/reconciliation/${r.id}`} className="font-medium text-fg hover:underline">{byId.get(r.financialAccountId)?.name ?? "Account"}</Link>
+                    <Link href={`/admin/finance/reconciliation/${r.id}`} className="font-medium text-fg hover:underline">{byId.get(r.financialAccountId)?.name ?? say("Account")}</Link>
                   </TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums">{formatBookDate(r.periodStart)} → {formatBookDate(r.periodEnd)}</TableCell>
                   <TableCell align="right" className="tabular-nums">{formatPrice(r.closingStatementBalance)}</TableCell>
                   <TableCell align="right" className="tabular-nums">{r.ledgerBalance === null ? "—" : formatPrice(r.ledgerBalance)}</TableCell>
                   <TableCell align="right" className="tabular-nums">{r.difference === null ? "—" : formatPrice(r.difference)}</TableCell>
                   <TableCell align="right" className="tabular-nums">{r.matchedCount} / {r.unmatchedCount} / {r.adjustmentCount}</TableCell>
-                  <TableCell><Badge variant={STATUS_BADGE[r.status]}>{r.status.replace("_", " ").toLowerCase()}</Badge></TableCell>
+                  <TableCell><Badge variant={STATUS_BADGE[r.status]}><UiText>{RECONCILIATION_STATUS[r.status]}</UiText></Badge></TableCell>
                 </TableRow>
               ))}
             </tbody>

@@ -470,6 +470,8 @@ export const financeAuditQuerySchema = z.object({
   entityId: id.optional(),
   /** Words to find, in any order: each must appear in who did it, what was done, the kind of record or the reason. */
   q: z.string().trim().max(120).optional(),
+  /** The same search in the codes rows are stored with ("ad_campaign.|ad_spend. .import"): a row found by either is listed. */
+  codes: z.string().trim().max(600).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(200).default(50),
 });

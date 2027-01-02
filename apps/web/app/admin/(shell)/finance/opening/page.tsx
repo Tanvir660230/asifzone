@@ -26,6 +26,8 @@ import type { ChartAccount, FinancialAccount, FinancialAccountKind, OpeningBalan
 import { formatBookDate, formatPrice, countLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { PermissionState } from "@/components/admin/permission-state";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 /** Which opening category a money account's balance belongs to (the API checks the account's kind against it). */
@@ -85,7 +87,7 @@ export default function StartTheBooksPage() {
       {loading ? (
         <Skeleton className="h-96 w-full" />
       ) : error || !business.data || !opening.data ? (
-        <Alert variant="danger" title="The opening balances couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => { void business.refetch(); void opening.refetch(); }}>Retry</Button>}>
+        <Alert variant="danger" loadFailed title="The opening balances couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => { void business.refetch(); void opening.refetch(); }}>Retry</Button>}>
           {getErrorMessage(error, "")}
         </Alert>
       ) : posted ? (
@@ -96,7 +98,7 @@ export default function StartTheBooksPage() {
           {business.data.business.openingDate ? (
             <BalancesSteps openingDate={business.data.business.openingDate} batch={opening.data.batch} />
           ) : (
-            <Card variant="muted" className="p-5 text-sm text-fg-muted">Choose the start date first — the balances below are what you had on that day.</Card>
+            <Card variant="muted" className="p-5 text-sm text-fg-muted"><UiText>Choose the start date first — the balances below are what you had on that day.</UiText></Card>
           )}
         </>
       )}
@@ -111,7 +113,7 @@ function StepHeading({ n, title, detail, done }: { n: number; title: string; det
         {done ? <CheckCircle2 className="h-4 w-4" /> : n}
       </span>
       <div className="min-w-0">
-        <h2 className="ui-heading">{title}</h2>
+        <h2 className="ui-heading"><UiText>{title}</UiText></h2>
         {detail && <p className="mt-0.5 text-sm text-fg-muted">{detail}</p>}
       </div>
     </div>
@@ -119,6 +121,7 @@ function StepHeading({ n, title, detail, done }: { n: number; title: string; det
 }
 
 function DateStep({ business }: { business: financeApi.BusinessSettings }) {
+  const say = useUiWords();
   const { can } = useCapabilities();
   const queryClient = useQueryClient();
   const current = business.business.openingDate;
@@ -145,22 +148,23 @@ function DateStep({ business }: { business: financeApi.BusinessSettings }) {
         </Field>
         <Field htmlFor="fy-month" label="Financial year starts in" hint="July in Bangladesh (July–June).">
           <Select id="fy-month" value={String(fyMonth)} disabled={!can("finance.configure") || business.postedJournals > 0} onChange={(e) => setFyMonth(Number(e.target.value))}>
-            {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
+            {MONTHS.map((m, i) => <option key={m} value={i + 1}>{say(m)}</option>)}
           </Select>
         </Field>
       </div>
       {editable && (
         <div className="mt-4 flex items-center gap-3">
           <Button size="sm" disabled={!dirty || !date} loading={save.isPending} onClick={() => save.mutate()} data-testid="save-opening-date">{current ? "Save changes" : "Set start date"}</Button>
-          {current && <span className="text-sm text-fg-muted">Currently {formatBookDate(current)}</span>}
+          {current && <span className="text-sm text-fg-muted"><UiText>Currently {formatBookDate(current)}</UiText></span>}
         </div>
       )}
-      {!can("finance.configure") && <p className="mt-3 text-sm text-fg-muted">Only the owner can change the start date.</p>}
+      {!can("finance.configure") && <p className="mt-3 text-sm text-fg-muted"><UiText>Only the owner can change the start date.</UiText></p>}
     </Card>
   );
 }
 
 function BalancesSteps({ openingDate, batch }: { openingDate: string; batch: financeApi.OpeningBatch | null }) {
+  const say = useUiWords();
   const { can } = useCapabilities();
   const queryClient = useQueryClient();
   const { confirm, dialog } = useConfirmDialog();
@@ -211,7 +215,7 @@ function BalancesSteps({ openingDate, batch }: { openingDate: string; batch: fin
   });
   const prefill = useMutation({
     mutationFn: financeApi.prefillOpeningInventory,
-    onSuccess: (b) => { refresh(); toast.success(`${countLabel(b.inventoryItems.length, "item")} filled from your stock records`); },
+    onSuccess: (b) => { refresh(); toast.success(say(`${countLabel(b.inventoryItems.length, "item")} filled from your stock records`)); },
     onError: (err) => toast.error(getErrorMessage(err, "Couldn't fill the stock count")),
   });
   const saveItems = useMutation({
@@ -225,7 +229,7 @@ function BalancesSteps({ openingDate, batch }: { openingDate: string; batch: fin
   });
   const post = useMutation({
     mutationFn: financeApi.postOpeningBalances,
-    onSuccess: (r) => { refresh(); toast.success(r.journal ? `The books have started — opening journal #${r.journal.number ?? ""} posted` : "The books have started, with nothing held on the start date"); },
+    onSuccess: (r) => { refresh(); toast.success(r.journal ? fill(say("The books have started — opening journal #{number} posted"), { number: r.journal.number ?? "" }) : "The books have started, with nothing held on the start date"); },
     onError: (err) => toast.error(getErrorMessage(err, "The opening balances couldn't be posted")),
   });
 
@@ -238,11 +242,11 @@ function BalancesSteps({ openingDate, batch }: { openingDate: string; batch: fin
   const nothingHeld = Boolean(batch) && batch!.lines.length === 0 && (s?.inventory.valuedTotal ?? 0) === 0;
 
   async function confirmPost() {
-    const ok = await confirm(nothingHeld ? `Start the books on ${formatBookDate(openingDate)} with nothing held?` : `Post the opening balances dated ${formatBookDate(openingDate)}?`, {
+    const ok = await confirm(nothingHeld ? say(`Start the books on ${formatBookDate(openingDate)} with nothing held?`) : say(`Post the opening balances dated ${formatBookDate(openingDate)}?`), {
       title: "Start the books",
       confirmLabel: "Post and start",
       tone: "default",
-      details: <p className="text-sm text-fg-muted">{nothingHeld ? "For a business that started after this date: no money, stock or debts on it. Everything after is entered on its own day." : "After this the start date and these balances are fixed. A later correction is a journal entry."}</p>,
+      details: <p className="text-sm text-fg-muted"><UiText>{nothingHeld ? "For a business that started after this date: no money, stock or debts on it. Everything after is entered on its own day." : "After this the start date and these balances are fixed. A later correction is a journal entry."}</UiText></p>,
     });
     if (ok) post.mutate({ nothingHeld });
   }
@@ -256,7 +260,7 @@ function BalancesSteps({ openingDate, batch }: { openingDate: string; batch: fin
           <Skeleton className="h-24 w-full" />
         ) : money.length === 0 ? (
           <Alert variant="info" title="No money accounts yet">
-            Add your cash box, bank and bKash / Nagad first in <Link href="/admin/finance/accounts?new=account" className="font-medium text-accent hover:underline">Money accounts</Link>, then come back.
+            <UiText>Add your cash box, bank and bKash / Nagad first in <Link href="/admin/finance/accounts?new=account" className="font-medium text-accent hover:underline"><UiText>Money accounts</UiText></Link>, then come back.</UiText>
           </Alert>
         ) : (
           <ul className="divide-y divide-line-subtle lg:max-w-2xl">
@@ -265,12 +269,12 @@ function BalancesSteps({ openingDate, batch }: { openingDate: string; batch: fin
                 <label htmlFor={`money-${a.id}`} className="min-w-0 flex-1 text-sm text-fg">
                   {a.name}
                   {CLEARING_HINT[a.kind] && <span className="block text-xs text-fg-muted">{CLEARING_HINT[a.kind]}</span>}
-                  {a.openingBalance > 0 && <span className="block text-xs text-warning-fg">Already has an opening balance of {formatPrice(a.openingBalance)} — leave this empty so it isn&apos;t counted twice.</span>}
+                  {a.openingBalance > 0 && <span className="block text-xs text-warning-fg"><UiText>Already has an opening balance of {formatPrice(a.openingBalance)} — leave this empty so it isn&apos;t counted twice.</UiText></span>}
                 </label>
                 <Input id={`money-${a.id}`} inputMode="decimal" placeholder="0" disabled={!canEdit} className="w-full text-right tabular-nums sm:w-40" value={moneyAmounts[a.id] ?? ""} aria-invalid={!amountOk(moneyAmounts[a.id] ?? "")} onChange={(e) => setMoneyAmounts((m) => ({ ...m, [a.id]: e.target.value }))} />
               </li>
             ))}
-            <li className="flex justify-between py-3 text-sm font-medium text-fg"><span>Total money</span><span className="tabular-nums">{formatPrice(moneyTotal)}</span></li>
+            <li className="flex justify-between py-3 text-sm font-medium text-fg"><span><UiText>Total money</UiText></span><span className="tabular-nums">{formatPrice(moneyTotal)}</span></li>
           </ul>
         )}
       </Card>
@@ -287,12 +291,12 @@ function BalancesSteps({ openingDate, batch }: { openingDate: string; batch: fin
                 <div key={r.key} className="ui-inset grid gap-2 p-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1.2fr)_minmax(0,1fr)_8rem_auto] sm:items-end" data-testid="opening-other-row">
                   <Field htmlFor={`oc-${r.key}`} label="What" hint={meta.hint}>
                     <Select id={`oc-${r.key}`} value={r.category} disabled={!canEdit} onChange={(e) => { const category = e.target.value as OpeningBalanceCategory; setOthers((rows) => rows.map((x, i) => (i === idx ? { ...x, category, accountId: category === "PAYABLE" && payablesAccountId ? payablesAccountId : "", supplierId: "" } : x))); }}>
-                      {OTHER.map((o) => <option key={o.category} value={o.category}>{o.label}</option>)}
+                      {OTHER.map((o) => <option key={o.category} value={o.category}>{say(o.label)}</option>)}
                     </Select>
                   </Field>
                   <Field htmlFor={`oa-${r.key}`} label="Account in the books">
                     <Select id={`oa-${r.key}`} value={r.accountId} disabled={!canEdit} onChange={(e) => setOthers((rows) => rows.map((x, i) => (i === idx ? { ...x, accountId: e.target.value } : x)))}>
-                      <option value="">Choose…</option>
+                      <option value=""><UiText>Choose…</UiText></option>
                       {choices.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}
                     </Select>
                   </Field>
@@ -302,17 +306,17 @@ function BalancesSteps({ openingDate, batch }: { openingDate: string; batch: fin
                   <Field htmlFor={`ov-${r.key}`} label="Amount" error={amountOk(r.amount) ? undefined : "Check the amount"}>
                     <Input id={`ov-${r.key}`} inputMode="decimal" className="text-right tabular-nums" value={r.amount} disabled={!canEdit} onChange={(e) => setOthers((rows) => rows.map((x, i) => (i === idx ? { ...x, amount: e.target.value } : x)))} />
                   </Field>
-                  {canEdit && <IconButton aria-label="Remove this line" variant="ghost" className="max-sm:order-last" onClick={() => setOthers((rows) => rows.filter((_, i) => i !== idx))}><Trash2 className="h-4 w-4" /></IconButton>}
+                  {canEdit && <IconButton aria-label={say("Remove this line")} variant="ghost" className="max-sm:order-last" onClick={() => setOthers((rows) => rows.filter((_, i) => i !== idx))}><Trash2 className="h-4 w-4" /></IconButton>}
                   {needsSupplier(r) && (
                     <div className="sm:col-span-full sm:max-w-md">
                       <Field htmlFor={`os-${r.key}`} label="Supplier" hint="Paying them later settles this first." error={Number(r.amount) > 0 && !r.supplierId ? "Choose the supplier you owed" : undefined}>
                         {suppliers.isError ? (
-                          <Alert variant="danger" title="Suppliers couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => suppliers.refetch()}>Retry</Button>} />
+                          <Alert variant="danger" loadFailed title="Suppliers couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => suppliers.refetch()}>Retry</Button>} />
                         ) : !suppliers.isLoading && !suppliers.data?.suppliers.length ? (
-                          <p className="text-sm text-fg-muted">No suppliers yet — <Link href="/admin/finance/suppliers" className="text-accent hover:underline">add them</Link>, then come back.</p>
+                          <p className="text-sm text-fg-muted"><UiText>No suppliers yet — <Link href="/admin/finance/suppliers" className="text-accent hover:underline"><UiText>add them</UiText></Link>, then come back.</UiText></p>
                         ) : (
                           <Select id={`os-${r.key}`} value={r.supplierId} disabled={!canEdit || suppliers.isLoading} onChange={(e) => setOthers((rows) => rows.map((x, i) => (i === idx ? { ...x, supplierId: e.target.value } : x)))} data-testid="opening-supplier">
-                            <option value="">{suppliers.isLoading ? "Loading…" : "Choose…"}</option>
+                            <option value=""><UiText>{suppliers.isLoading ? "Loading…" : "Choose…"}</UiText></option>
                             {(suppliers.data?.suppliers ?? []).map((s) => <option key={s.id} value={s.id}>{s.displayName}</option>)}
                           </Select>
                         )}
@@ -328,7 +332,7 @@ function BalancesSteps({ openingDate, batch }: { openingDate: string; batch: fin
         {canEdit && (
           <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line-subtle pt-4">
             <Button size="sm" disabled={!linesDirty || linesInvalid} loading={saveLines.isPending} onClick={() => saveLines.mutate()} data-testid="save-opening-lines">Save money and balances</Button>
-            <span className="text-sm text-fg-muted">{linesDirty ? "Steps 2 and 3 have unsaved changes." : "Saved."}</span>
+            <span className="text-sm text-fg-muted"><UiText>{linesDirty ? "Steps 2 and 3 have unsaved changes." : "Saved."}</UiText></span>
           </div>
         )}
       </Card>
@@ -338,23 +342,23 @@ function BalancesSteps({ openingDate, batch }: { openingDate: string; batch: fin
         <StepHeading n={4} title="Stock on hand" detail={`Count of every item you owned at the start of ${formatBookDate(openingDate)} and what each cost you — including items on orders not yet delivered. Start from your stock records for that day and the cost prices in your catalog, then correct anything that's off.`} done={items.length > 0} />
         <div className="mb-4 flex flex-wrap items-center gap-3">
           {canEdit && (
-            <Button size="sm" variant={items.length ? "outline" : "primary"} loading={prefill.isPending} onClick={async () => { if (!items.length || (await confirm(`Replace the current count with your stock records for ${formatBookDate(openingDate)} and catalog costs?`, { confirmLabel: "Replace", tone: "default", title: "Fill from stock records" }))) prefill.mutate(); }} data-testid="prefill-opening-stock">
+            <Button size="sm" variant={items.length ? "outline" : "primary"} loading={prefill.isPending} onClick={async () => { if (!items.length || (await confirm(say(`Replace the current count with your stock records for ${formatBookDate(openingDate)} and catalog costs?`), { confirmLabel: "Replace", tone: "default", title: "Fill from stock records" }))) prefill.mutate(); }} data-testid="prefill-opening-stock">
               {items.length ? "Refill from stock records" : "Fill from stock records"}
             </Button>
           )}
           {items.length > 0 && (
             <p className="text-sm text-fg-muted">
-              {items.length} items · valued at <span className="font-medium tabular-nums text-fg">{formatPrice(stockValue)}</span>
-              {missing.length > 0 && <> · <span className="text-warning-fg">{missing.length} without a cost</span></>}
+              <UiText>{items.length} items</UiText> · <UiText>valued at</UiText> <span className="font-medium tabular-nums text-fg">{formatPrice(stockValue)}</span>
+              {missing.length > 0 && <> · <span className="text-warning-fg"><UiText>{missing.length} without a cost</UiText></span></>}
             </p>
           )}
         </div>
         {items.length > 0 && <OpeningStockEditor items={items} onChange={setItems} readOnly={!canEdit} />}
-        {missing.length > 0 && <p className="mt-3 text-xs text-fg-muted">Items without a cost count as zero for now. You can fix their cost later in <Link href="/admin/finance/inventory-cutover" className="text-accent hover:underline">Opening stock value</Link>.</p>}
+        {missing.length > 0 && <p className="mt-3 text-xs text-fg-muted"><UiText>Items without a cost count as zero for now. You can fix their cost later in <Link href="/admin/finance/inventory-cutover" className="text-accent hover:underline"><UiText>Opening stock value</UiText></Link>.</UiText></p>}
         {canEdit && items.length > 0 && (
           <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line-subtle pt-4">
             <Button size="sm" disabled={!itemsDirty} loading={saveItems.isPending} onClick={() => saveItems.mutate()} data-testid="save-opening-stock">Save stock count</Button>
-            <span className="text-sm text-fg-muted">{itemsDirty ? "The stock count has unsaved changes." : "Saved."}</span>
+            <span className="text-sm text-fg-muted"><UiText>{itemsDirty ? "The stock count has unsaved changes." : "Saved."}</UiText></span>
           </div>
         )}
       </Card>
@@ -363,7 +367,7 @@ function BalancesSteps({ openingDate, batch }: { openingDate: string; batch: fin
       <Card className="p-5 sm:p-6" data-testid="opening-review-step">
         <StepHeading n={5} title="Check and start" detail="The difference between what you had and what you owed becomes the owners' opening equity, so the books always balance." />
         {!s ? (
-          <p className="text-sm text-fg-muted">Save the balances or the stock count to see the totals.</p>
+          <p className="text-sm text-fg-muted"><UiText>Save the balances or the stock count to see the totals.</UiText></p>
         ) : (
           <dl className="divide-y divide-line-subtle text-sm lg:max-w-xl" data-testid="opening-summary">
             <SummaryRow label="Money and things you own" value={s.lineDebits} />
@@ -372,14 +376,14 @@ function BalancesSteps({ openingDate, batch }: { openingDate: string; batch: fin
             <SummaryRow label={s.openingBalanceEquity.side === "CREDIT" ? "Owners' opening equity (the difference)" : "Opening shortfall (the difference)"} value={s.openingBalanceEquity.amount} strong />
           </dl>
         )}
-        {(linesDirty || itemsDirty) && <Alert variant="warning" title="Save your changes first" className="mt-4">The totals and posting use what&apos;s saved.</Alert>}
+        {(linesDirty || itemsDirty) && <Alert variant="warning" title="Save your changes first" className="mt-4"><UiText>The totals and posting use what&apos;s saved.</UiText></Alert>}
         {can("finance.post") ? (
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <Button disabled={(!s && !nothingHeld) || linesDirty || itemsDirty} loading={post.isPending} onClick={confirmPost} data-testid="post-opening"><CalendarCheck className="h-4 w-4" /> {nothingHeld ? "Start with nothing held" : "Post and start the books"}</Button>
-            <span className="text-sm text-fg-muted">This can&apos;t be undone; later corrections are journal entries.</span>
+            <span className="text-sm text-fg-muted"><UiText>This can&apos;t be undone; later corrections are journal entries.</UiText></span>
           </div>
         ) : (
-          <p className="mt-4 text-sm text-fg-muted">Only the owner can post the opening balances.</p>
+          <p className="mt-4 text-sm text-fg-muted"><UiText>Only the owner can post the opening balances.</UiText></p>
         )}
       </Card>
       {dialog}
@@ -400,6 +404,7 @@ function SummaryRow({ label, value, hint, strong }: { label: string; value: numb
 }
 
 function PostedSummary({ business, batch }: { business: financeApi.BusinessSettings; batch: financeApi.OpeningBatch }) {
+  const say = useUiWords();
   const s = batch.summary;
   return (
     <>
@@ -407,10 +412,10 @@ function PostedSummary({ business, batch }: { business: financeApi.BusinessSetti
         <div className="flex items-start gap-3">
           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success-fg" aria-hidden />
           <div className="min-w-0">
-            <h2 className="ui-heading">Your books started on {formatBookDate(batch.openingDate)}</h2>
+            <h2 className="ui-heading"><UiText>Your books started on {formatBookDate(batch.openingDate)}</UiText></h2>
             <p className="mt-1 text-sm text-fg-muted">
-              The opening balances are posted and fixed. Financial year starts in {MONTHS[business.business.fiscalYearStartMonth - 1]}. To correct an opening figure, add a correcting entry in{" "}
-              <Link href="/admin/finance/journals" className="text-accent hover:underline">Journals</Link>.
+              <UiText>The opening balances are posted and fixed.</UiText> {fill(say("Financial year starts in {month}."), { month: say(MONTHS[business.business.fiscalYearStartMonth - 1] ?? "") })} <UiText>To correct an opening figure, add a correcting entry in{" "}
+              <Link href="/admin/finance/journals" className="text-accent hover:underline"><UiText>Journals</UiText></Link>.</UiText>
             </p>
           </div>
         </div>
@@ -422,13 +427,13 @@ function PostedSummary({ business, batch }: { business: financeApi.BusinessSetti
         </dl>
       </Card>
       <Card className="p-5 sm:p-6">
-        <h2 className="ui-heading mb-3">What comes next</h2>
+        <h2 className="ui-heading mb-3"><UiText>What comes next</UiText></h2>
         <ul className="space-y-2 text-sm">
           {!business.inventoryCostingActivatedAt && (
-            <li><Badge variant="warning" className="mr-2">Next</Badge><Link href="/admin/finance/inventory-cutover" className="text-accent hover:underline">Confirm the value of your stock</Link> so every sale&apos;s profit uses real costs.</li>
+            <li><Badge variant="warning" className="mr-2"><UiText>Next</UiText></Badge><Link href="/admin/finance/inventory-cutover" className="text-accent hover:underline"><UiText>Confirm the value of your stock</UiText></Link> <UiText>so every sale&apos;s profit uses real costs.</UiText></li>
           )}
-          <li><Link href="/admin/finance/sales" className="text-accent hover:underline">Sales accounting</Link> — orders from the start date are recorded automatically.</li>
-          <li><Link href="/admin/finance/checks" className="text-accent hover:underline">Books health check</Link> — confirm the books match the dashboard.</li>
+          <li><Link href="/admin/finance/sales" className="text-accent hover:underline"><UiText>Sales accounting</UiText></Link> — <UiText>orders from the start date are recorded automatically.</UiText></li>
+          <li><Link href="/admin/finance/checks" className="text-accent hover:underline"><UiText>Books health check</UiText></Link> — <UiText>confirm the books match the dashboard.</UiText></li>
         </ul>
       </Card>
     </>

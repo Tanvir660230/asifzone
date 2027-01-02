@@ -9,6 +9,8 @@ import { Table, TableCell, TableHead, TableHeaderCell, TableRow } from "@/compon
 import { Button } from "@/components/ui/button";
 import type { OpeningInventoryItem, ValuationStatus } from "@/lib/api/finance";
 import { formatPrice } from "@/lib/format";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const PAGE = 25;
 const STATUS_LABEL: Record<ValuationStatus, string> = { KNOWN: "Known (from a bill)", ESTIMATED: "Estimate", MISSING: "No cost yet" };
@@ -26,6 +28,7 @@ export function itemValue(i: OpeningInventoryItem): number {
  * the page saves the whole count.
  */
 export function OpeningStockEditor({ items, onChange, readOnly }: { items: OpeningInventoryItem[]; onChange: (items: OpeningInventoryItem[]) => void; readOnly?: boolean }) {
+  const say = useUiWords();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const filtered = useMemo(() => {
@@ -84,7 +87,7 @@ export function OpeningStockEditor({ items, onChange, readOnly }: { items: Openi
                       <span className="tabular-nums">{i.quantity}</span>
                     ) : (
                       <Input
-                        aria-label={`Quantity of ${i.sku}`}
+                        aria-label={fill(say("Quantity of {sku}"), { sku: i.sku })}
                         inputMode="numeric"
                         className="ml-auto h-8 w-20 text-right tabular-nums"
                         value={String(i.quantity)}
@@ -98,7 +101,7 @@ export function OpeningStockEditor({ items, onChange, readOnly }: { items: Openi
                     ) : (
                       <Input
                         key={`${i.sku}:${i.unitCost ?? ""}`}
-                        aria-label={`Unit cost of ${i.sku}`}
+                        aria-label={fill(say("Unit cost of {sku}"), { sku: i.sku })}
                         inputMode="decimal"
                         placeholder="—"
                         className="ml-auto h-8 w-24 text-right tabular-nums"
@@ -111,24 +114,24 @@ export function OpeningStockEditor({ items, onChange, readOnly }: { items: Openi
                     {readOnly ? (
                       STATUS_LABEL[i.valuationStatus]
                     ) : (
-                      <Select aria-label={`How sure the cost of ${i.sku} is`} className="h-8 min-w-[150px] text-sm" value={i.valuationStatus} onChange={(e) => setStatus(i, e.target.value as ValuationStatus)}>
+                      <Select aria-label={fill(say("How sure the cost of {sku} is"), { sku: i.sku })} className="h-8 min-w-[150px] text-sm" value={i.valuationStatus} onChange={(e) => setStatus(i, e.target.value as ValuationStatus)}>
                         {(Object.keys(STATUS_LABEL) as ValuationStatus[]).map((s) => (
                           <option key={s} value={s} disabled={s !== "MISSING" && i.unitCost == null && i.valuationAmount == null}>{STATUS_LABEL[s]}</option>
                         ))}
                       </Select>
                     )}
                   </TableCell>
-                  <TableCell align="right" className="whitespace-nowrap tabular-nums">{i.valuationStatus === "MISSING" ? <span className="text-fg-subtle">not valued</span> : formatPrice(itemValue(i))}</TableCell>
+                  <TableCell align="right" className="whitespace-nowrap tabular-nums">{i.valuationStatus === "MISSING" ? <span className="text-fg-subtle"><UiText>not valued</UiText></span> : formatPrice(itemValue(i))}</TableCell>
                 </TableRow>
               ))}
             </tbody>
           </Table>
         </HScrollShadow>
-        {shown.length === 0 && <p className="p-6 text-center text-sm text-fg-muted max-sm:px-4 max-sm:py-5">{items.length === 0 ? "No stock counted yet." : "No item matches that search."}</p>}
+        {shown.length === 0 && <p className="p-6 text-center text-sm text-fg-muted max-sm:px-4 max-sm:py-5"><UiText>{items.length === 0 ? "No stock counted yet." : "No item matches that search."}</UiText></p>}
       </div>
       {pages > 1 && (
         <div className="flex items-center justify-between gap-3 text-sm text-fg-muted">
-          <span>{filtered.length} items · page {page + 1} of {pages}</span>
+          <span><UiText>{filtered.length} items · page {page + 1} of {pages}</UiText></span>
           <div className="flex gap-2">
             <Button size="sm" variant="outline" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Previous</Button>
             <Button size="sm" variant="outline" disabled={page >= pages - 1} onClick={() => setPage((p) => p + 1)}>Next</Button>
