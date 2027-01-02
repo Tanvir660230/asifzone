@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sentenceFor, wordFor } from "./ui-words";
+import { partsFor, sentenceFor, wordFor } from "./ui-words";
 
 const W = { Save: "সেভ করুন", "Don't approve": "অনুমোদন নয়" };
 
@@ -48,5 +48,19 @@ describe("sentenceFor", () => {
     expect(sentenceFor(S, [" loss from ", bold, " in sales "])).toEqual([" ", bold, " বিক্রি থেকে লোকসান "]);
     expect(sentenceFor(S, ["profit from ", bold])).toBeNull();
     expect(sentenceFor(null, ["loss from ", bold, " in sales"])).toBeNull();
+  });
+});
+
+describe("partsFor", () => {
+  const P = { "New stock": "নতুন স্টক", "{n} pcs": "{n} পিস", "{a} runs out first": "আগে শেষ হবে {a}" };
+  const el = { el: 1 };
+  it("reads the text beside an icon as the whole phrase, every part of it", () => {
+    expect(partsFor(P, [el, " ", "New stock · 152 pcs"])).toEqual([el, " ", "নতুন স্টক · 152 পিস"]);
+  });
+  it("keeps a name in a sentence where the other language wants it", () => {
+    expect(partsFor(P, [el, " runs out first"])).toEqual(["আগে শেষ হবে ", el]);
+  });
+  it("leaves half a sentence alone", () => {
+    expect(partsFor(P, ["New stock", el, " of Tee"])).toEqual(["New stock", el, " of Tee"]);
   });
 });

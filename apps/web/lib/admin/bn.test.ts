@@ -14,7 +14,7 @@ const files = (dir: string): string[] =>
     e.isDirectory() ? files(join(dir, e.name)) : /\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name) && e.name !== "bn.ts" ? [join(dir, e.name)] : [],
   );
 /** One spelling for what JSX wraps over lines or writes as an entity. */
-const plain = (s: string) => s.replace(/\s+/g, " ").replace(/&apos;|&rsquo;|’/g, "'").replace(/&amp;/g, "&");
+const plain = (s: string) => s.replace(/\s+/g, " ").replace(/&apos;|&rsquo;|’/g, "'").replace(/&amp;/g, "&").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&quot;/g, "\"");
 /** Names that are the same in both languages. */
 const SAME = new Set(["SKUs", "COD"]);
 const missing = (words: Array<string | null | undefined>) => [...new Set(words)].filter((w): w is string => !!w && !SAME.has(w) && !Object.hasOwn(BN, w));
@@ -37,7 +37,7 @@ describe("the console in Bangla", () => {
     }
   });
   it("keeps no phrase the code no longer says", () => {
-    const code = plain([join(WEB, "app", "admin"), join(WEB, "components"), join(WEB, "lib"), join(WEB, "..", "..", "packages", "shared", "src"), join(WEB, "..", "api", "src")].flatMap(files).map((f) => readFileSync(f, "utf8")).join("\n"));
+    const code = plain([join(WEB, "app", "admin"), join(WEB, "components"), join(WEB, "lib"), join(WEB, "..", "..", "packages", "shared", "src"), join(WEB, "..", "api", "src")].flatMap(files).map((f) => readFileSync(f, "utf8")).join("\n")).replace(/\\"/g, '"');
     // A sentence with figures is put together in code (`${plural(n, "item")} waiting`), so only its words can be looked for.
     const has = (w: string) => code.includes(w) || (w.endsWith("s") && code.includes(w.slice(0, -1)));
     const said = (k: string) => (/\{(?:n\d*|[a-z])\}/.test(k) ? k.replace(/\{(?:n\d*|[a-z])\}/g, " ").split(/[\s,:]+/).every(has) : code.includes(k));

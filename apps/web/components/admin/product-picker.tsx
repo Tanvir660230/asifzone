@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import * as productsApi from "@/lib/api/products";
 import { formatPrice } from "@/lib/format";
+import { UiText } from "@/components/ui/ui-text";
 
 interface ProductPickerProps {
   selected: Array<{ id: string; name: string }>;
@@ -88,7 +89,7 @@ export function ProductPicker({ selected, onChange, onPick }: ProductPickerProps
           ))}
         </div>
       ) : (
-        <p className="mt-2 text-xs text-fg-subtle">No products selected yet — search above to add some.</p>
+        <p className="mt-2 text-xs text-fg-subtle"><UiText>No products selected yet — search above to add some.</UiText></p>
       )}
     </div>
   );

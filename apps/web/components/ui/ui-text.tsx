@@ -1,7 +1,7 @@
 "use client";
 
 import { Children, createContext, useCallback, useContext, type ReactNode } from "react";
-import { sentenceFor, wordFor, type UiWords } from "@/lib/ui-words";
+import { partsFor, wordFor, type UiWords } from "@/lib/ui-words";
 
 /** The words of another language for the interface's own phrases. Only the Store Console sets it, for a person who picked
  * one (components/admin/admin-language.tsx); everywhere else nothing changes. */
@@ -30,9 +30,5 @@ export function UiText({ children }: { children?: ReactNode }) {
   if (children.every((c) => typeof c === "string" || typeof c === "number")) return <>{wordFor(words, children.join(""))}</>;
   // A bold figure or a link inside the sentence: "from {a} in sales".
   const parts = (children as ReactNode[]).filter((c) => c !== null && c !== undefined && typeof c !== "boolean").map((c) => (typeof c === "object" ? c : String(c)));
-  const sentence = sentenceFor<Exclude<ReactNode, string | number | bigint | boolean | null | undefined>>(words, parts);
-  if (sentence) return <>{Children.toArray(sentence)}</>;
-  const isText = (c: ReactNode) => typeof c === "number" || (typeof c === "string" && c.trim() !== "");
-  if (children.filter(isText).length !== 1) return <>{children}</>;
-  return <>{Children.map(children as ReactNode[], (c) => (typeof c === "string" ? wordFor(words, c) : c))}</>;
+  return <>{Children.toArray(partsFor<Exclude<ReactNode, string | number | bigint | boolean | null | undefined>>(words, parts))}</>;
 }

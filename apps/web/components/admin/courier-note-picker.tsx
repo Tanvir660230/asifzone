@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import * as catalogApi from "@/lib/api/catalog";
+import { UiText } from "@/components/ui/ui-text";
 
 /** Ticks the store's courier notes (Catalog → Courier notes) on a product or a category. Notes the product already
  * gets from its category show ticked and locked; discount notes are listed as automatic. */
@@ -35,9 +36,9 @@ export function CourierNotePicker({
   if (isError || !data) {
     return (
       <p className="text-sm text-danger-fg">
-        Couldn&rsquo;t load courier notes.{" "}
+        <UiText>Couldn&rsquo;t load courier notes.</UiText>{" "}
         <button type="button" className="underline" onClick={() => refetch()}>
-          Try again
+          <UiText>Try again</UiText>
         </button>
       </p>
     );
@@ -51,11 +52,11 @@ export function CourierNotePicker({
   if (!productRules.length && !discountRules.length) {
     return (
       <p className="text-sm text-fg-muted">
-        No courier notes yet.{" "}
+        <UiText>No courier notes yet.</UiText>{" "}
         <Link href="/admin/catalog/courier-notes" className="font-medium text-fg underline">
-          Create one
+          <UiText>Create one</UiText>
         </Link>{" "}
-        (e.g. &ldquo;পারফিউম — প্যাকেট খোলা যাবে না&rdquo;) and tick it here.
+        <UiText>(e.g. &ldquo;পারফিউম — প্যাকেট খোলা যাবে না&rdquo;) and tick it here.</UiText>
       </p>
     );
   }
@@ -81,14 +82,14 @@ export function CourierNotePicker({
                   />
                   <span className="min-w-0">
                     <span className="font-medium text-fg">{rule.name}</span>
-                    {fromCategory && <span className="ml-1.5 text-xs text-fg-muted">from {inheritedFrom}</span>}
+                    {fromCategory && <span className="ml-1.5 text-xs text-fg-muted"><UiText>from {inheritedFrom}</UiText></span>}
                     {!rule.isActive && (
                       <Badge className="ml-1.5" variant="neutral">
-                        Off
+                        <UiText>Off</UiText>
                       </Badge>
                     )}
                     <span className="block text-xs text-fg-muted" lang="bn">
-                      Courier sees: {rule.text}
+                      <UiText>Courier sees: {rule.text}</UiText>
                     </span>
                   </span>
                 </label>
@@ -110,9 +111,9 @@ export function CourierNotePicker({
         </p>
       )}
       <p className="text-xs text-fg-muted">
-        Sent to the courier when an order is booked.{" "}
+        <UiText>Sent to the courier when an order is booked.</UiText>{" "}
         <Link href="/admin/catalog/courier-notes" className="underline">
-          Manage courier notes
+          <UiText>Manage courier notes</UiText>
         </Link>
       </p>
     </div>

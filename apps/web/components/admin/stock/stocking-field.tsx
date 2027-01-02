@@ -76,7 +76,7 @@ export function StockingField({ productId }: { productId: string }) {
               )}
             >
               <span className="text-sm font-medium text-fg"><UiText>{m.label}</UiText>{current && <span className="sr-only"> <UiText>(current)</UiText></span>}</span>
-              <span className="text-xs text-fg-muted">{blocked ?? m.detail}</span>
+              <span className="text-xs text-fg-muted"><UiText>{blocked ?? m.detail}</UiText></span>
             </button>
           );
         })}
