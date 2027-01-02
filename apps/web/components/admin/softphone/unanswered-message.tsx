@@ -6,6 +6,7 @@ import { toBdInternationalDigits } from "@clothing-brand/shared";
 import { orderKeys } from "@/components/admin/orders/order-domain";
 import { buttonVariants } from "@/components/ui/button";
 import { getConfirmation } from "@/lib/api/admin-orders";
+import { useUiWords } from "@/components/ui/ui-text";
 
 /** For a call with no order waiting to be confirmed. */
 const GENERAL_TEXT = "আসসালামু আলাইকুম, আমরা আপনাকে কল করেছিলাম। সুবিধামতো সময়ে কল ব্যাক করবেন বা এখানে রিপ্লাই দিবেন। ধন্যবাদ।";
@@ -13,11 +14,12 @@ const GENERAL_TEXT = "আসসালামু আলাইকুম, আমর�
 /** Nobody picked up: a message they can answer, already written. With an order waiting for confirmation it names the
  * order and carries the link where the customer confirms it, so the next call may not be needed. */
 export function UnansweredMessage({ number, orderId }: { number: string; orderId?: string | null }) {
+  const t = useUiWords();
   const { data, isLoading } = useQuery({ queryKey: orderKeys.confirmation(orderId ?? ""), queryFn: () => getConfirmation(orderId!), enabled: Boolean(orderId) });
   if (isLoading) return <div className="mt-3 h-[4.25rem] rounded-xl ui-skeleton" aria-hidden="true" />;
   const message = data?.unansweredMessage ?? null;
   const button = buttonVariants({ variant: "outline", className: "min-h-[44px] flex-1 justify-center" });
-  const title = message?.hasLink ? "Send the link to confirm" : "Send a message";
+  const title = t(message?.hasLink ? "Send the link to confirm" : "Send a message");
   return (
     <div className="mt-3" role="group" aria-label={title} data-testid="unanswered-message">
       <p className="text-sm text-fg-muted">{title}</p>

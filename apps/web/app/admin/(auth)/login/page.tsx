@@ -13,6 +13,7 @@ import { OrDivider } from "@/components/account/or-divider";
 import { loginAdmin, loginAdminTwoStep, loginAdminWithGoogle, needsTwoStep, type SignInResponse } from "@/lib/auth";
 import { ApiError } from "@/lib/api-client";
 import { publicRuntimeConfig } from "@/lib/runtime-config";
+import { useHydrated } from "@/hooks/use-hydrated";
 
 export default function LoginPage() {
   return (
@@ -23,6 +24,7 @@ export default function LoginPage() {
 }
 
 function LoginForm() {
+  const hydrated = useHydrated();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -97,7 +99,7 @@ function LoginForm() {
 
         {serverError && <p className="text-sm text-danger-fg">{serverError}</p>}
 
-        <Button type="submit" variant="primary" size="lg" className="w-full" disabled={isSubmitting}>
+        <Button type="submit" variant="primary" size="lg" className="w-full" disabled={!hydrated || isSubmitting}>
           {isSubmitting ? "Signing in…" : "Sign in"}
         </Button>
       </form>

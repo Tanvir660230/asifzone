@@ -51,7 +51,7 @@ export default function PrepaidPage() {
       className="space-y-6 max-sm:space-y-4"
     >
       {list.isLoading && <Skeleton className="h-40 w-full" />}
-      {list.isError && <Alert variant="danger" title="Prepaid costs couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
+      {list.isError && <Alert variant="danger" loadFailed title="Prepaid costs couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
       {d && (d.prepaid.length === 0 ? (
         <EmptyState icon={CalendarClock} title="Nothing prepaid yet" description="Add hosting, the domain or advance rent with the dates it covers." />
       ) : (

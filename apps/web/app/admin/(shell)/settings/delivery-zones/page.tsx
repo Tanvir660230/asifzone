@@ -20,6 +20,7 @@ import { describeApiError } from "@/lib/api-client";
 import * as settingsApi from "@/lib/api/settings";
 import { formatPrice, storeCurrencyCode } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 const zonesKey = ["shipping-zones"] as const;
 
@@ -121,12 +122,12 @@ function ZoneEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
       </Field>
 
       {d.isDefault ? (
-        <p className="rounded-lg bg-accent/[0.03] px-3 py-2.5 text-sm text-fg-muted">This is the default zone: it covers every address that no other zone covers, so it has no rules.</p>
+        <p className="rounded-lg bg-accent/[0.03] px-3 py-2.5 text-sm text-fg-muted"><UiText>This is the default zone: it covers every address that no other zone covers, so it has no rules.</UiText></p>
       ) : (
         <fieldset className="space-y-3">
-          <legend className="text-sm font-medium text-fg">Covers</legend>
+          <legend className="text-sm font-medium text-fg"><UiText>Covers</UiText></legend>
           <div>
-            <p className="mb-1.5 text-sm text-fg-muted">Districts</p>
+            <p className="mb-1.5 text-sm text-fg-muted"><UiText>Districts</UiText></p>
             <div className="flex flex-wrap items-center gap-1.5">
               {d.districts.map((name) => (
                 <span key={name} className="flex items-center gap-1 rounded-full bg-accent/[0.06] py-1 pl-2.5 pr-1 text-sm">
@@ -150,7 +151,7 @@ function ZoneEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
             </div>
           </div>
           <div>
-            <p className="mb-1.5 text-sm text-fg-muted">Whole divisions</p>
+            <p className="mb-1.5 text-sm text-fg-muted"><UiText>Whole divisions</UiText></p>
             <div className="flex flex-wrap gap-1.5">
               {BD_DIVISIONS.map((name) => {
                 const on = d.divisions.includes(name);
@@ -189,10 +190,10 @@ function ZoneEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
             <Input id="zone-priority" type="number" min={0} max={1000} value={d.priority} onChange={(e) => set({ priority: e.target.value })} />
           </Field>
           <div>
-            <p className="mb-2 text-sm font-medium text-fg">Active</p>
+            <p className="mb-2 text-sm font-medium text-fg"><UiText>Active</UiText></p>
             <div className="flex items-center gap-2 text-sm text-fg-muted">
               <Switch checked={d.isActive} onChange={(checked) => set({ isActive: checked })} aria-label="Zone active" />
-              {d.isActive ? "Used at checkout" : "Off — not used"}
+              <UiText>{d.isActive ? "Used at checkout" : "Off — not used"}</UiText>
             </div>
           </div>
         </div>
@@ -254,14 +255,14 @@ export default function DeliveryZonesPage() {
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-medium text-fg">
                     {zone.name}
-                    {zone.isDefault && <Badge>Default</Badge>}
-                    {!zone.isActive && <Badge variant="warning">Off</Badge>}
+                    {zone.isDefault && <Badge><UiText>Default</UiText></Badge>}
+                    {!zone.isActive && <Badge variant="warning"><UiText>Off</UiText></Badge>}
                   </p>
                   <p className="mt-0.5 text-sm text-fg-muted sm:truncate">{coverage(zone)}</p>
                 </div>
                 <div className="shrink-0 text-right">
                   <p className="text-base font-semibold tabular-nums text-fg">{formatPrice(zone.fee)}</p>
-                  <p className="text-xs text-fg-muted">{zone.freeOverAmount === null ? "No free delivery" : `Free over ${formatPrice(zone.freeOverAmount)}`}</p>
+                  <p className="text-xs text-fg-muted"><UiText>{zone.freeOverAmount === null ? "No free delivery" : `Free over ${formatPrice(zone.freeOverAmount)}`}</UiText></p>
                 </div>
                 <ChevronRight size={16} className="shrink-0 text-fg-subtle" aria-hidden="true" />
               </button>
@@ -269,7 +270,7 @@ export default function DeliveryZonesPage() {
           ))}
         </ul>
       )}
-      <p className="mt-4 text-sm text-fg-muted">A coupon with free shipping, or a cart of only free-delivery products, still makes delivery free.</p>
+      <p className="mt-4 text-sm text-fg-muted"><UiText>A coupon with free shipping, or a cart of only free-delivery products, still makes delivery free.</UiText></p>
       {data && <ZoneHistory zones={zones} />}
 
       <Drawer open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? editing.name || "Zone" : "New delivery zone"}>

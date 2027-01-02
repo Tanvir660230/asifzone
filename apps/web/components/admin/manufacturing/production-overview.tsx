@@ -40,7 +40,7 @@ export function ProductionOverview() {
         <Link href="/admin/manufacturing/production-orders"><Button size="sm" variant="outline">All production runs</Button></Link>
       </div>
       {q.isLoading && <Skeleton className="h-64 w-full" />}
-      {q.isError && <Alert variant="danger" title="The production overview couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
+      {q.isError && <Alert variant="danger" loadFailed title="The production overview couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
       {d && (
         <>
           <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">

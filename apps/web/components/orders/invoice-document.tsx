@@ -1,23 +1,37 @@
-import { formatVariantSuffix } from "@clothing-brand/shared";
-import type { Order, StoreSettings } from "@clothing-brand/shared";
+import { formatVariantSuffix, readPaperDesigns, type Order, type PaperDesign, type StoreSettings } from "@clothing-brand/shared";
 import { formatPrice, formatStoreDate, paymentStatusLabel } from "@/lib/format";
 import { orderShippingCharged } from "@/lib/order-shipping";
 
+/** What an invoice prints of an order. */
+export type InvoiceOrder = Pick<
+  Order,
+  "orderNumber" | "createdAt" | "customerName" | "customerPhone" | "customerEmail" | "shippingAddressLine" | "shippingArea" | "shippingDistrict" | "shippingDivision" | "subtotal" | "discount" | "shippingFee" | "total" | "paymentMethod" | "paymentStatus"
+> & { invoiceFields?: Order["invoiceFields"]; shippingWaived?: boolean | null; items: Array<Pick<Order["items"][number], "id" | "productNameSnapshot" | "sizeSnapshot" | "colorSnapshot" | "skuSnapshot" | "quantity" | "priceSnapshot">> };
+
+/** The store's address on one line. */
+export const storeAddress = (s: StoreSettings | undefined) => [s?.addressLine, s?.addressCity, s?.addressPostalCode].filter(Boolean).join(", ");
+
 interface InvoiceDocumentProps {
-  order: Order;
+  order: InvoiceOrder;
   store: StoreSettings | undefined;
+  /** A look not saved yet (Settings › Papers); otherwise the store's own. */
+  design?: PaperDesign;
 }
 
 /** The printable invoice paper itself — shared by the admin order invoice page and the
  * customer-facing account invoice page, which differ only in the surrounding back/print chrome. */
-export function InvoiceDocument({ order, store }: InvoiceDocumentProps) {
+export function InvoiceDocument({ order, store, design = readPaperDesigns(store?.paperDesign).invoice }: InvoiceDocumentProps) {
+  const address = storeAddress(store);
   return (
     <div className="border border-ink-200 p-8">
       <div className="mb-8 flex items-start justify-between border-b border-ink-100 pb-6 print:break-inside-avoid">
         <div>
+          {/* eslint-disable-next-line @next/next/no-img-element -- a printed paper: the store's own logo, as uploaded */}
+          {design.logo && store?.logoUrl && <img src={store.logoUrl} alt="" className="mb-2 h-10 w-auto object-contain" />}
           <h1 className="font-display text-2xl text-ink-900">{store?.storeName ?? "Store"}</h1>
-          {store?.contactEmail && <p className="text-sm text-ink-500">{store.contactEmail}</p>}
-          {store?.contactPhone && <p className="text-sm text-ink-500">{store.contactPhone}</p>}
+          {design.address && address && <p className="text-sm text-ink-500">{address}</p>}
+          {design.contact && store?.contactEmail && <p className="text-sm text-ink-500">{store.contactEmail}</p>}
+          {design.contact && store?.contactPhone && <p className="text-sm text-ink-500">{store.contactPhone}</p>}
         </div>
         <div className="text-right">
           <h2 className="font-display text-xl text-ink-900">Invoice</h2>
@@ -42,12 +56,23 @@ export function InvoiceDocument({ order, store }: InvoiceDocumentProps) {
         </div>
       </div>
 
+      {order.invoiceFields && order.invoiceFields.length > 0 && (
+        <dl className="mb-6 grid grid-cols-2 gap-x-6 gap-y-2 text-sm" data-testid="invoice-fields">
+          {order.invoiceFields.map((f) => (
+            <div key={f.name} className="min-w-0 print:break-inside-avoid">
+              <dt className="text-xs text-ink-500">{f.name}</dt>
+              <dd className="whitespace-pre-wrap break-words text-ink-900">{f.text}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
       <div className="mb-6 overflow-x-auto">
         <table className="w-full min-w-[480px] text-sm">
           <thead className="border-b border-ink-200 text-left text-xs uppercase tracking-wide text-ink-500">
             <tr>
               <th className="pb-2">Item</th>
-              <th className="pb-2">SKU</th>
+              {design.codes && <th className="pb-2">SKU</th>}
               <th className="pb-2 text-right">Qty</th>
               <th className="pb-2 text-right">Price</th>
               <th className="pb-2 text-right">Total</th>
@@ -63,7 +88,7 @@ export function InvoiceDocument({ order, store }: InvoiceDocumentProps) {
                 <td className="py-2">
                   {item.productNameSnapshot}{formatVariantSuffix(item.sizeSnapshot, item.colorSnapshot)}
                 </td>
-                <td className="py-2 text-ink-500">{item.skuSnapshot}</td>
+                {design.codes && <td className="py-2 text-ink-500">{item.skuSnapshot}</td>}
                 <td className="py-2 text-right">{item.quantity}</td>
                 <td className="py-2 text-right">{formatPrice(item.priceSnapshot)}</td>
                 <td className="py-2 text-right">{formatPrice(Number(item.priceSnapshot) * item.quantity)}</td>
@@ -97,6 +122,7 @@ export function InvoiceDocument({ order, store }: InvoiceDocumentProps) {
       <p className="mt-8 border-t border-ink-100 pt-4 text-xs text-ink-400">
         Payment method: {order.paymentMethod === "COD" ? "Cash on Delivery" : "Paid online"} · Payment status: {paymentStatusLabel(order.paymentStatus)}
       </p>
+      {design.note && <p className="mt-3 whitespace-pre-wrap break-words text-sm text-ink-600" data-testid="document-note">{design.note}</p>}
     </div>
   );
 }

@@ -2,9 +2,9 @@
 
 import { forwardRef, useRef, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { CalendarClock, Camera, ChevronDown, Download, Plus, SlidersHorizontal, Users, X } from "lucide-react";
+import { CalendarClock, Camera, ChevronDown, Download, Plus, SlidersHorizontal, X } from "lucide-react";
 import {
+  offeredOwnTags,
   BD_DISTRICTS_BY_DIVISION,
   BD_DIVISIONS,
   COURIER_DELIVERY_STATUSES,
@@ -30,11 +30,13 @@ import { chipBase, chipOff, chipOn } from "@/components/admin/filters/chip-style
 import { PageSizeSelect } from "@/components/admin/page-size-select";
 import { CameraScanner, type CameraFeedback } from "@/components/admin/parcel-scans/camera-scanner";
 import { resolveCode } from "@/lib/api/parcel-scans";
-import { SaveViewButton, applyQuery, currentViewQuery, useSavedViews } from "@/components/admin/filters";
+import { SavedViews } from "@/components/admin/filters";
 import type { OrderStats } from "@/lib/api/admin-orders";
 import { courierStatusLabel, formatCount, orderStatusShortLabel, paymentStatusLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { OwnFieldFilter } from "@/components/admin/own-fields/own-field-filter";
+import { useOwnTags } from "@/hooks/use-own-tags";
 import { ORDER_STATUSES } from "./order-domain";
 import { type OrdersListState } from "./use-orders-list-state";
 import { OrdersDisplayMenu } from "./orders-display-menu";
@@ -42,6 +44,7 @@ import { useStickyToolbarHeight } from "./use-sticky-toolbar";
 import { ALL_BD_DISTRICTS, ORDER_QUEUE_LABELS, paymentMethodLabel } from "./order-filters";
 import { DATE_PRESETS, activeDatePreset, datePresetRange } from "./date-presets";
 import { todayLocal } from "@/lib/datetime-local";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 const FIRST_OUTCOME_STATUS: OrderStatus = "DELIVERED";
 /** Queues that mean "a person has to act" — the rest (COD, cancelled/returned) are only slices of the list. */
 const QUEUE_NEEDS_PERSON = new Set<string>(["needsAction", "callNow", "confirmEscalated", "inspectionPending", "scanDiscrepancy", "stuckInTransit", "returnOverdue", "deliveredUnpaid", "followUpDue", "codPendingStale", "readyToBook", "toPack", "handoverPending", "courierIssue", "cancelledButPaid", "refundDue"]);
@@ -100,14 +103,12 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
     };
     const barRef = useStickyToolbarHeight<HTMLDivElement>();
     const [viewsOpen, setViewsOpen] = useState(false);
+    const t = useUiWords();
     const viewsRef = useRef<HTMLButtonElement>(null);
-    // Saved views (DR-18): a named Orders URL. `view` (active/trash) is part of what a view saves here.
-    const searchParams = useSearchParams();
-    const saved = useSavedViews("orders");
-    const currentQuery = currentViewQuery(searchParams.toString(), { keepView: true });
-    const matchingSaved = saved.views.find((v) => currentViewQuery(v.query, { keepView: true }) === currentQuery);
     const moreRef = useRef<HTMLButtonElement>(null);
     const { more } = state;
+    const ownTags = useOwnTags();
+    const tagOptions = ownTags.filter((t) => t.id === more.ownTag || offeredOwnTags([t], "orders").length > 0);
     // Scheduled orders are counted on their own pill (not in Pending / Confirmed), so All adds them back.
     const scheduledCount = stats?.queueCounts?.onHold;
     const statusTotal = stats ? Object.values(stats.statusCounts).reduce((sum, n) => sum + n, 0) + (scheduledCount ?? 0) : undefined;
@@ -133,7 +134,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
         onClick={state.clearStatuses}
         className={cn(tabBase, state.statuses.length === 0 && !state.queue ? tabOn : tabOff)}
       >
-        All <CountBadge value={statusTotal} />
+        <UiText>All</UiText> <CountBadge value={statusTotal} />
       </button>
     );
     const statusPills = (
@@ -149,7 +150,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
                 onClick={() => state.toggleStatus(s)}
                 className={cn(tabBase, on ? tabOn : tabOff)}
               >
-                {orderStatusShortLabel(s)}
+                <UiText>{orderStatusShortLabel(s)}</UiText>
                 <CountBadge value={stats?.statusCounts[s]} />
               </button>
               {/* Scheduled (owner 2026-12-02): orders the customer wants on a later day, a step of their own. */}
@@ -162,7 +163,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
                   className={cn(tabBase, scheduledOn ? tabOn : tabOff)}
                 >
                   <CalendarClock size={14} aria-hidden="true" className={scheduledOn ? "text-fg" : "text-fg-subtle"} />
-                  Scheduled
+                  <UiText>Scheduled</UiText>
                   <CountBadge value={scheduledCount} />
                 </button>
               )}
@@ -173,7 +174,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
     );
     const viewPills = (
       <>
-        <span className="mr-1 shrink-0 text-sm font-medium text-fg-muted max-sm:hidden">Views</span>
+        <span className="mr-1 shrink-0 text-sm font-medium text-fg-muted max-sm:hidden"><UiText>Views</UiText></span>
         {/* Which queues have work is only known once the counts load — hold the row's place until then. */}
         {!stats && <span className="ui-skeleton h-8 w-32 shrink-0 rounded-full" aria-hidden="true" />}
         {shownQueues.map((id) => {
@@ -182,7 +183,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
           return (
             <button key={id} type="button" aria-pressed={on} onClick={() => state.selectQueue(id)} className={cn(viewBase, on ? viewOn : viewOff)}>
               {!on && QUEUE_NEEDS_PERSON.has(id) && (count ?? 0) > 0 && <span className="h-1.5 w-1.5 rounded-full bg-warning-solid" aria-hidden="true" />}
-              {ORDER_QUEUE_LABELS[id]}
+              <UiText>{ORDER_QUEUE_LABELS[id]}</UiText>
               <CountBadge value={count} inverted={on} />
             </button>
           );
@@ -190,7 +191,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
         {returnsPending > 0 && (
           <Link href="/admin/return-requests" className={cn(viewBase, viewOff)}>
             <span className="h-1.5 w-1.5 rounded-full bg-warning-solid" aria-hidden="true" />
-            Returns to review
+            <UiText>Returns to review</UiText>
             <CountBadge value={returnsPending} />
           </Link>
         )}
@@ -204,7 +205,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
               aria-expanded={viewsOpen}
               className={cn(viewBase, viewOff, "text-fg-muted")}
             >
-              More views <ChevronDown size={13} aria-hidden="true" />
+              <UiText>More views</UiText> <ChevronDown size={13} aria-hidden="true" />
             </button>
             <Popover open={viewsOpen} onClose={() => setViewsOpen(false)} anchorRef={viewsRef} align="start" role="menu" aria-label="More views" className="w-64 p-1.5">
               {moreQueues.map((id) => (
@@ -218,49 +219,20 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
                   }}
                   className="ui-menu-item justify-between"
                 >
-                  {ORDER_QUEUE_LABELS[id]}
+                  <UiText>{ORDER_QUEUE_LABELS[id]}</UiText>
                   <span className="tabular-nums opacity-70">{formatCount(queueCount(id) ?? 0)}</span>
                 </button>
               ))}
               {returnsPending === 0 && (
                 <Link href="/admin/return-requests" role="menuitem" className="ui-menu-item justify-between">
-                  Returns to review
+                  <UiText>Returns to review</UiText>
                   <span className="tabular-nums opacity-70">0</span>
                 </Link>
               )}
             </Popover>
           </>
         )}
-        {saved.views.map((v) => {
-          const on = matchingSaved?.id === v.id;
-          return (
-            <span key={v.id} className="flex shrink-0 items-center">
-              <button
-                type="button"
-                aria-pressed={on}
-                title={v.shared && !v.mine && v.createdBy ? `Shared by ${v.createdBy}` : undefined}
-                onClick={() => applyQuery(on ? "" : v.query)}
-                className={cn(viewBase, on ? viewOn : viewOff)}
-              >
-                {v.shared && <Users size={12} aria-label="Shared" />}
-                {v.label}
-              </button>
-              {v.mine && (
-                <button
-                  type="button"
-                  onClick={() => saved.remove(v.id)}
-                  aria-label={`Delete view ${v.label}`}
-                  className="ml-0.5 rounded-full p-1 text-fg-subtle transition-colors duration-fast hover:bg-accent/[0.06] hover:text-fg"
-                >
-                  <X size={12} aria-hidden="true" />
-                </button>
-              )}
-            </span>
-          );
-        })}
-        {currentQuery && !matchingSaved && (
-          <SaveViewButton saving={saved.saving} onSave={(label, shared) => saved.save(label, currentQuery, shared)} />
-        )}
+        <SavedViews listKey="orders" keepView />
       </>
     );
 
@@ -286,7 +258,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
           <SearchInput
             ref={searchRef}
             wrapperClassName="min-w-0 flex-1 sm:w-52 sm:flex-none lg:w-72"
-            placeholder="Order, phone or tracking code"
+            placeholder={t("Order, phone or tracking code")}
             aria-label="Search orders"
             value={state.search}
             onChange={state.setSearch}
@@ -314,9 +286,9 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
             aria-haspopup="dialog"
             className="max-sm:px-2.5"
           >
-            <SlidersHorizontal size={14} /> <span className="max-sm:sr-only">Filters</span>
+            <SlidersHorizontal size={14} /> <span className="max-sm:sr-only"><UiText>Filters</UiText></span>
             {more.count > 0 && <span className="rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-fg">{more.count}</span>}
-            {!active && <span className="text-xs font-semibold text-accent sm:hidden">Trash</span>}
+            {!active && <span className="text-xs font-semibold text-accent sm:hidden"><UiText>Trash</UiText></span>}
           </Button>
           {/* Phones: the page title is in the top bar, so Create order sits here, still one tap away. */}
           {canCreate && (
@@ -357,7 +329,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Payment status" htmlFor="f-payment-status">
                 <Select id="f-payment-status" value={more.paymentStatus} onChange={(e) => more.setPaymentStatus(e.target.value as PaymentStatus | "")}>
-                  <option value="">Any</option>
+                  <option value=""><UiText>Any</UiText></option>
                   {paymentStatusEnum.options.map((s) => (
                     <option key={s} value={s}>
                       {paymentStatusLabel(s)}
@@ -367,7 +339,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
               </Field>
               <Field label="Payment method" htmlFor="f-payment-method">
                 <Select id="f-payment-method" value={more.paymentMethod} onChange={(e) => more.setPaymentMethod(e.target.value as PaymentMethod | "")}>
-                  <option value="">Any</option>
+                  <option value=""><UiText>Any</UiText></option>
                   {paymentMethodEnum.options.map((m) => (
                     <option key={m} value={m}>
                       {paymentMethodLabel(m)}
@@ -375,16 +347,27 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
                   ))}
                 </Select>
               </Field>
+              {tagOptions.length > 0 && (
+                <Field label="Tag" htmlFor="f-own-tag">
+                  <Select id="f-own-tag" value={more.ownTag} onChange={(e) => more.setOwnTag(e.target.value)}>
+                    <option value=""><UiText>Any</UiText></option>
+                    {tagOptions.map((t) => (
+                      <option key={t.id} value={t.id}>{t.name}</option>
+                    ))}
+                  </Select>
+                </Field>
+              )}
+              <OwnFieldFilter place="orders" idPrefix="f" value={more.ownField} onChange={more.setOwnField} wrap={(label, id, control) => <Field label={label} htmlFor={id}>{control}</Field>} />
               <Field label="Courier" htmlFor="f-courier-booked">
                 <Select id="f-courier-booked" value={more.courierBooked} onChange={(e) => more.setCourierBooked(e.target.value as "" | "true" | "false")}>
-                  <option value="">Any</option>
-                  <option value="false">Not booked</option>
-                  <option value="true">Booked</option>
+                  <option value=""><UiText>Any</UiText></option>
+                  <option value="false"><UiText>Not booked</UiText></option>
+                  <option value="true"><UiText>Booked</UiText></option>
                 </Select>
               </Field>
               <Field label="Delivery status" htmlFor="f-courier-status">
                 <Select id="f-courier-status" value={more.courierStatus} onChange={(e) => more.setCourierStatus(e.target.value)}>
-                  <option value="">Any</option>
+                  <option value=""><UiText>Any</UiText></option>
                   {COURIER_DELIVERY_STATUSES.map((s) => (
                     <option key={s} value={s}>
                       {courierStatusLabel(s)}
@@ -394,7 +377,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
               </Field>
               <Field label="Division" htmlFor="f-division">
                 <Select id="f-division" value={more.division} onChange={(e) => more.setDivision(e.target.value as BdDivision | "")}>
-                  <option value="">Any</option>
+                  <option value=""><UiText>Any</UiText></option>
                   {BD_DIVISIONS.map((d) => (
                     <option key={d} value={d}>
                       {d}
@@ -408,12 +391,12 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
                   value={more.district}
                   onChange={more.setDistrict}
                   options={more.division ? BD_DISTRICTS_BY_DIVISION[more.division] : ALL_BD_DISTRICTS}
-                  placeholder="Any district"
+                  placeholder={t("Any district")}
                 />
               </Field>
               {/* One tap for the ranges asked about every day; the two dates below stay for any other range. */}
               <div className="sm:col-span-2">
-                <p className="ui-label">Placed</p>
+                <p className="ui-label"><UiText>Placed</UiText></p>
                 <div role="group" aria-label="Placed — quick ranges" className="flex flex-wrap gap-1.5" data-testid="orders-date-presets">
                   {DATE_PRESETS.map((p) => {
                     const today = todayLocal();
@@ -430,7 +413,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
                         }}
                         className={cn(tabBase, on ? tabOn : tabOff)}
                       >
-                        {p.label}
+                        <UiText>{p.label}</UiText>
                       </button>
                     );
                   })}
@@ -484,12 +467,12 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
                 aria-label={`Remove filter ${chip.label}`}
                 className="flex min-h-[28px] items-center gap-1 rounded-full bg-surface-hover py-1 pl-2.5 pr-1.5 text-xs font-medium text-fg transition-colors duration-fast ease-smooth hover:bg-line"
               >
-                {chip.label}
+                <UiText>{chip.label}</UiText>
                 <X size={12} className="text-fg-subtle" aria-hidden="true" />
               </button>
             ))}
             <button type="button" onClick={state.clearAll} className="px-1 text-xs font-medium text-fg-muted underline-offset-2 hover:text-fg hover:underline">
-              Clear all
+              <UiText>Clear all</UiText>
             </button>
           </div>
         )}

@@ -5,6 +5,7 @@ import { ChartFrame, type ChartTableData } from "@/components/admin/chart-frame"
 import { formatBusinessDate, formatPrice, storeCurrencySymbol } from "@/lib/format";
 import type { Grain, ProfitBucket } from "@/lib/profit-period";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 export type ProfitMetric = "profit" | "sales" | "ads" | "orders";
 export const METRIC_LABEL: Record<ProfitMetric, string> = { profit: "Profit", sales: "Sales", ads: "Ad spend", orders: "Orders" };
@@ -145,7 +146,7 @@ export function ProfitChart({ buckets, grain, metric, highlight }: { buckets: Pr
           )}
         </svg>
 
-        {empty && <p className="pointer-events-none absolute inset-x-0 top-1/3 text-center text-sm text-fg-muted">Nothing in the books for these days yet.</p>}
+        {empty && <p className="pointer-events-none absolute inset-x-0 top-1/3 text-center text-sm text-fg-muted"><UiText>Nothing in the books for these days yet.</UiText></p>}
 
         {hovered && (
           <div
@@ -154,7 +155,7 @@ export function ProfitChart({ buckets, grain, metric, highlight }: { buckets: Pr
           >
             <p className="text-xs font-medium text-fg-muted">{bucketLabel(hovered, grain, true)}</p>
             <p className={cn("mt-0.5 text-lg font-semibold tabular-nums tracking-tight", hovered.salesProfit < 0 ? "text-danger-fg" : "text-fg")}>
-              {hovered.salesProfit < 0 ? `${money(-hovered.salesProfit)} loss` : `${money(hovered.salesProfit)} profit`}
+              <UiText>{hovered.salesProfit < 0 ? `${money(-hovered.salesProfit)} loss` : `${money(hovered.salesProfit)} profit`}</UiText>
             </p>
             <dl className="mt-2 space-y-1 text-xs">
               <Row label={`Sales · ${hovered.orders} order${hovered.orders === 1 ? "" : "s"}`} value={money(hovered.sales)} strong />
@@ -165,7 +166,7 @@ export function ProfitChart({ buckets, grain, metric, highlight }: { buckets: Pr
             </dl>
             {hovered.stockCorrections !== 0 && (
               <p className="mt-2 border-t border-line-subtle pt-2 text-xs text-fg-muted">
-                Stock correction {money(-hovered.stockCorrections)} — a count fix or cost correction, not in the bar
+                <UiText>Stock correction {money(-hovered.stockCorrections)} — a count fix or cost correction, not in the bar</UiText>
               </p>
             )}
           </div>
@@ -178,7 +179,7 @@ export function ProfitChart({ buckets, grain, metric, highlight }: { buckets: Pr
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <dt className="text-fg-muted">{label}</dt>
+      <dt className="text-fg-muted"><UiText>{label}</UiText></dt>
       <dd className={cn("tabular-nums", strong ? "font-medium text-fg" : "text-fg-muted")}>{value}</dd>
     </div>
   );

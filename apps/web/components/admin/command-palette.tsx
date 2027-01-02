@@ -19,6 +19,7 @@ import { createCommands, moduleOf, searchableNodes, type NavCommand, type NavNod
 import { paletteKeys } from "@/lib/query-keys";
 import { formatPrice, orderStatusShortLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 import { NAV_ICONS } from "./nav-icons";
 
 /**
@@ -134,27 +135,29 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   });
   const loading = searching && (orders.isFetching || customers.isFetching || products.isFetching || suppliers.isFetching || purchaseOrders.isFetching || bills.isFetching);
 
+  const t = useUiWords();
   const entries = useMemo<{ pages: Entry[]; create: Entry[] }>(() => {
     const pages = searchableNodes(access).map(({ node, href, group }) => ({
       id: node.id,
-      label: node.label,
-      hint: group === "Pages" && node.parent ? moduleOf(node).label : undefined,
+      label: t(node.label),
+      hint: group === "Pages" && node.parent ? t(moduleOf(node).label) : undefined,
       href,
       icon: iconFor(node, group),
-      keywords: (node.keywords ?? []).join(" "),
+      // The English name still finds it in another language.
+      keywords: [node.label, ...(node.keywords ?? [])].join(" "),
       group,
     }));
     const create = createCommands(access).map((c) => ({
       id: c.id,
-      label: c.label,
+      label: t(c.label),
       hint: c.hint,
       href: c.route,
       icon: Plus,
-      keywords: (c.keywords ?? []).join(" "),
+      keywords: [c.label, ...(c.keywords ?? [])].join(" "),
       group: "Create" as const,
     }));
     return { pages, create };
-  }, [access]);
+  }, [access, t]);
 
   const rows = useMemo<ResultRow[]>(() => {
     const q = query.trim();
@@ -166,7 +169,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           id: `o-${o.id}`,
           group: "Orders",
           label: `#${o.orderNumber} · ${o.customerName}`,
-          meta: `${formatPrice(o.total)} · ${orderStatusShortLabel(o.status)}`,
+          meta: `${formatPrice(o.total)} · ${t(orderStatusShortLabel(o.status))}`,
           href: `/admin/orders/${o.id}`,
           icon: ClipboardList,
         });
@@ -207,7 +210,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       out.push({ id: "ask", group: "Ask", label: `Ask the assistant: "${query.trim()}"`, href: `/admin/ai-assistant?ask=${encodeURIComponent(query.trim())}`, icon: Sparkles });
     }
     return out;
-  }, [query, searching, orders.data, customers.data, products.data, suppliers.data, purchaseOrders.data, bills.data, can, canAsk, entries]);
+  }, [query, searching, orders.data, customers.data, products.data, suppliers.data, purchaseOrders.data, bills.data, can, canAsk, entries, t]);
 
   useEffect(() => setActive(0), [query]);
   useEffect(() => {
@@ -254,7 +257,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Search orders, customers, products — or jump to a page"
+            placeholder={t("Search orders, customers, products — or jump to a page")}
             className="h-14 min-w-0 flex-1 bg-transparent text-base text-fg placeholder:text-fg-subtle focus:outline-none"
             role="combobox"
             aria-expanded="true"
@@ -275,7 +278,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               const Icon = row.icon;
               return (
                 <li key={`${row.group}-${row.id}`} role="presentation">
-                  {showGroup && <p className="px-4 pb-1 pt-3 text-xs font-semibold text-fg-subtle first:pt-1">{row.group}</p>}
+                  {showGroup && <p className="px-4 pb-1 pt-3 text-xs font-semibold text-fg-subtle first:pt-1"><UiText>{row.group}</UiText></p>}
                   <button
                     id={`cp-${row.id}`}
                     data-index={i}
@@ -310,7 +313,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           <span>
             <kbd className="font-sans">?</kbd> shortcuts
           </span>
-          <span className="ml-auto">Search by order #, name or phone</span>
+          <span className="ml-auto"><UiText>Search by order #, name or phone</UiText></span>
         </div>
       </div>
     </div>

@@ -8,6 +8,7 @@ import type { StockGlanceDay } from "@/lib/api/stock-smart";
 import { formatBookDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { num } from "./stock-shared";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * What moved each day (owner: "what came in yesterday, how many went?"). Came in − sold + back ± counts takes one night's
@@ -27,26 +28,26 @@ export function StockDays({ days, today }: { days: StockGlanceDay[]; today: stri
   return (
     <section aria-labelledby="stock-days" className="space-y-3" data-testid="stock-days">
       <div>
-        <h2 id="stock-days" className="ui-heading">Day by day</h2>
-        <p className="text-sm text-fg-muted">Pieces in and out, and how many were free to sell that night.</p>
+        <h2 id="stock-days" className="ui-heading"><UiText>Day by day</UiText></h2>
+        <p className="text-sm text-fg-muted"><UiText>Pieces in and out, and how many were free to sell that night.</UiText></p>
       </div>
       <div className="ui-card p-3" data-no-stack>
         <Table>
           <thead>
             <tr>
-              <th scope="col" className={cn(head, "text-left")}>Day</th>
-              <th scope="col" className={head}>In</th>
-              <th scope="col" className={head}>Sold</th>
+              <th scope="col" className={cn(head, "text-left")}><UiText>Day</UiText></th>
+              <th scope="col" className={head}><UiText>In</UiText></th>
+              <th scope="col" className={head}><UiText>Sold</UiText></th>
               <th scope="col" className={head}>Back</th>
-              {other && <th scope="col" className={head} title="Counts, damage and other corrections">Count</th>}
-              <th scope="col" className={head} title="Left with the courier that day">Sent</th>
-              <th scope="col" className={head}>Left</th>
+              {other && <th scope="col" className={head} title="Counts, damage and other corrections"><UiText>Count</UiText></th>}
+              <th scope="col" className={head} title="Left with the courier that day"><UiText>Sent</UiText></th>
+              <th scope="col" className={head}><UiText>Left</UiText></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line-subtle border-t border-line-subtle">
             {shown.map((d) => (
               <tr key={d.date} data-testid="stock-day">
-                <th scope="row" className="whitespace-nowrap py-2.5 pr-1 text-left text-sm font-medium text-fg">{name(d.date)}</th>
+                <th scope="row" className="whitespace-nowrap py-2.5 pr-1 text-left text-sm font-medium text-fg"><UiText>{name(d.date)}</UiText></th>
                 <td className={cn(cell, d.cameIn > 0 ? "text-success-fg" : "text-fg-subtle")}>{signed(d.cameIn)}</td>
                 <td className={cn(cell, d.sold ? "text-fg" : "text-fg-subtle")}>{signed(-d.sold)}</td>
                 <td className={cn(cell, d.back > 0 ? "text-success-fg" : "text-fg-subtle")}>{signed(d.back)}</td>

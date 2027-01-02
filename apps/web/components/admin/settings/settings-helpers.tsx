@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
+import { UiText } from "@/components/ui/ui-text";
 
 /** wa.me and api.whatsapp.com/send?phone= are the two URL shapes admins tend to paste (or that this
  * form itself writes) — read whichever one is there back out to a plain number for editing. */
@@ -86,13 +87,13 @@ export function WhatsAppQuickConfig() {
     <div className="mt-3 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Badge variant={active ? "success" : "neutral"}>{active ? "Visible on store" : "Hidden"}</Badge>
+          <Badge variant={active ? "success" : "neutral"}><UiText>{active ? "Visible on store" : "Hidden"}</UiText></Badge>
           <Link href="/admin/social-links" className="text-xs text-fg-muted underline underline-offset-2 hover:text-fg">
-            All social links
+            <UiText>All social links</UiText>
           </Link>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-xs text-fg-muted">Show on storefront</span>
+          <span className="text-xs text-fg-muted"><UiText>Show on storefront</UiText></span>
           <Switch aria-label="Show WhatsApp on storefront" checked={active} onChange={toggleEnabled} disabled={saving} />
         </div>
       </div>
@@ -122,9 +123,9 @@ export function WhatsAppQuickConfig() {
 export function IntegrationsHint() {
   return (
     <p className="mt-1 text-xs text-warning-fg">
-      Not connected yet —{" "}
+      <UiText>Not connected yet</UiText> —{" "}
       <Link href="/admin/settings?pane=integrations" className="underline underline-offset-2">
-        add its keys in Integrations
+        <UiText>add its keys in Integrations</UiText>
       </Link>
       .
     </p>

@@ -19,6 +19,7 @@ import { SoftphoneDock } from "./softphone-dock";
 import { orderToConfirmAfterCall } from "@/lib/admin/caller-order";
 import { askForCallAlerts, useIncomingAlert } from "./use-incoming-alert";
 import { watchCallQuality, type CallQuality } from "./call-quality";
+import { FRAME_QUERY } from "@/lib/admin/load-failures";
 
 /**
  * The admin's browser softphone (Settings › Integrations › IP Call BD, or the admin's own line from Team). A Call button
@@ -184,7 +185,7 @@ export function SoftphoneProvider({ children }: { children: ReactNode }) {
   const connectRef = useRef<() => void>(() => {});
   const { can, ready } = useCapabilities();
   const mayCall = ready && can("orders.view");
-  const presence = useQuery({ queryKey: callPresenceKey, queryFn: getCallPresence, enabled: mayCall, staleTime: 30_000, refetchInterval: 60_000, retry: false });
+  const presence = useQuery({ queryKey: callPresenceKey, queryFn: getCallPresence, enabled: mayCall, staleTime: 30_000, refetchInterval: 60_000, retry: false, meta: FRAME_QUERY });
   const available = presence.data?.me.available ?? true;
   availableRef.current = available;
 

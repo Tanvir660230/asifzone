@@ -13,6 +13,7 @@ import { attentionKeys } from "@/lib/query-keys";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 const ICON_BY_TYPE: Record<string, typeof ShoppingBag> = {
   "order.created": ShoppingBag,
@@ -181,7 +182,7 @@ export function NotificationBell() {
                     {/* Important items (the brief, parcels needing a look) are read here, so they get their lines; the
                         routine stream stays one line each. */}
                     {n.body && <p className={cn("mt-0.5 text-xs text-fg-muted", view === "important" ? "line-clamp-4 whitespace-pre-line" : "truncate")}>{n.body}</p>}
-                    <p className="mt-0.5 text-xs text-fg-subtle">{timeAgo(n.createdAt)}</p>
+                    <p className="mt-0.5 text-xs text-fg-subtle"><UiText>{timeAgo(n.createdAt)}</UiText></p>
                   </div>
                   {unreadIds.length > 0 && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brass-400" />}
                 </div>

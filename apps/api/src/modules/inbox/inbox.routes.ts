@@ -3,6 +3,7 @@ import { conversationListQuerySchema, conversationReplySchema, updateConversatio
 import { requireAdmin, requirePermission } from "../../middlewares/require-admin";
 import { validate } from "../../middlewares/validate";
 import { asyncHandler } from "../../lib/async-handler";
+import { readyAnswers } from "../social-inbox/answers/saved-answers.service";
 import { listTemplates } from "../social-inbox/templates.service";
 import { z } from "zod";
 import { chatConversion, deleteConversation, discardDraft, getConversation, listConversations, replyToConversation, updateConversation } from "./inbox.service";
@@ -38,6 +39,14 @@ inboxRouter.get(
     res.json(await getConversation(req.params.id!));
   }),
 );
+/** The saved answers, filled in for this customer, to put in a reply. */
+inboxRouter.get(
+  "/:id/answers", requirePermission("customers.message"),
+  asyncHandler(async (req, res) => {
+    res.json({ answers: await readyAnswers(req.params.id!) });
+  }),
+);
+
 inboxRouter.patch(
   "/:id", requirePermission("content.manage"), validate(updateConversationSchema),
   asyncHandler(async (req, res) => {

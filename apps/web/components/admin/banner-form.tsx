@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/select";
 import * as bannersApi from "@/lib/api/admin-banners";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
 import { toDatetimeLocalValue } from "@/lib/datetime-local";
+import { UiText } from "@/components/ui/ui-text";
 
 interface BannerFormProps {
   banner?: Banner | null;
@@ -81,8 +82,8 @@ export function BannerForm({ banner, submitLabel, onSubmit, onCancel }: BannerFo
       <div>
         <Label htmlFor="placement">Placement</Label>
         <Select id="placement" {...register("placement")}>
-          <option value="HERO_CAROUSEL">Homepage hero</option>
-          <option value="PROMO_STRIP">Promo strip</option>
+          <option value="HERO_CAROUSEL"><UiText>Homepage hero</UiText></option>
+          <option value="PROMO_STRIP"><UiText>Promo strip</UiText></option>
         </Select>
       </div>
       <div className="grid grid-cols-2 gap-4">
@@ -102,7 +103,7 @@ export function BannerForm({ banner, submitLabel, onSubmit, onCancel }: BannerFo
       <div>
         <Label htmlFor="altText">Image alt text (optional)</Label>
         <p className="mb-1 text-xs text-fg-subtle">
-          Describes the image for screen readers and image search — falls back to the title above if left blank.
+          <UiText>Describes the image for screen readers and image search — falls back to the title above if left blank.</UiText>
         </p>
         <Input id="altText" placeholder="Model wearing a navy panjabi against a beige backdrop" {...register("altText")} />
       </div>

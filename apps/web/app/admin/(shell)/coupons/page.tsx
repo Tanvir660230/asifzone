@@ -18,6 +18,8 @@ import { formatPrice, formatStoreDate } from "@/lib/format";
 import { ApiError } from "@/lib/api-client";
 import { useCapability } from "@/hooks/use-capability";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 function statusOf(c: Coupon): { label: string; variant: "neutral" | "success" | "info" | "warning" | "danger" | "accent" } {
   if (!c.isActive) return { label: "Inactive", variant: "neutral" };
@@ -59,6 +61,7 @@ function UsageCell({ used, limit }: { used: number; limit: number | null }) {
 type FormMode = "create" | "edit";
 
 export default function CouponsPage() {
+  const t = useUiWords();
   const queryClient = useQueryClient();
   const canPurge = useCapability("promotions.purge"); // PD-10.1: permanent delete is OWNER-only
   const [tab, setTab] = useState<"active" | "trash">("active");
@@ -145,16 +148,16 @@ export default function CouponsPage() {
 
   async function handleCopyCode(code: string) {
     await navigator.clipboard.writeText(code);
-    toast.success(`Copied "${code}"`);
+    toast.success(fill(t("Copied {code}"), { code }));
   }
 
   async function handleDelete(coupon: Coupon) {
-    if (!(await confirm(`Move coupon "${coupon.code}" to Trash?`))) return;
+    if (!(await confirm(fill(t("Move coupon {code} to Trash?"), { code: coupon.code })))) return;
     await deleteMutation.mutateAsync(coupon.id);
   }
 
   async function handlePermanentDelete(coupon: Coupon) {
-    if (!(await confirm(`Permanently delete coupon "${coupon.code}"? This cannot be undone.`))) return;
+    if (!(await confirm(fill(t("Permanently delete coupon {code}? This cannot be undone."), { code: coupon.code })))) return;
     try {
       await permanentDeleteMutation.mutateAsync(coupon.id);
     } catch (err) {
@@ -176,22 +179,22 @@ export default function CouponsPage() {
             <span className="flex items-center gap-2">
               <span className="font-medium text-fg">{c.code}</span>
               <span className="md:hidden">
-                <Badge variant={status.variant}>{status.label}</Badge>
+                <Badge variant={status.variant}><UiText>{status.label}</UiText></Badge>
               </span>
             </span>
             <span className="mt-0.5 block text-sm text-fg-muted md:hidden">
-              {discountLabel(c)}
-              {c.type === "FREE_SHIPPING" ? "" : " off"} · {targetLabel(c)}
+              <UiText>{discountLabel(c)}
+              {c.type === "FREE_SHIPPING" ? "" : " off"} · {targetLabel(c)}</UiText>
             </span>
             <span className="block text-xs tabular-nums text-fg-subtle md:hidden">
-              {c.usageLimit === null ? `Used ${c.usedCount}` : `Used ${c.usedCount} of ${c.usageLimit}`} · {c.expiresAt ? `Ends ${formatStoreDate(c.expiresAt)}` : "No end date"}
+              <UiText>{c.usageLimit === null ? `Used ${c.usedCount}` : `Used ${c.usedCount} of ${c.usageLimit}`} · {c.expiresAt ? `Ends ${formatStoreDate(c.expiresAt)}` : "No end date"}</UiText>
             </span>
           </span>
         );
       },
     },
-    { id: "discount", header: "Discount", card: "hidden", cell: (c) => discountLabel(c) },
-    { id: "target", header: "Applies to", card: "hidden", cell: (c) => <span className="text-fg-muted">{targetLabel(c)}</span> },
+    { id: "discount", header: "Discount", card: "hidden", cell: (c) => t(discountLabel(c)) },
+    { id: "target", header: "Applies to", card: "hidden", cell: (c) => <span className="text-fg-muted"><UiText>{targetLabel(c)}</UiText></span> },
     { id: "usage", header: "Usage", card: "hidden", cell: (c) => <UsageCell used={c.usedCount} limit={c.usageLimit} /> },
     { id: "expires", header: "Expires", card: "hidden", cell: (c) => <span className="text-fg-muted">{c.expiresAt ? formatStoreDate(c.expiresAt) : "—"}</span> },
     {
@@ -200,7 +203,7 @@ export default function CouponsPage() {
       card: "hidden",
       cell: (c) => {
         const status = statusOf(c);
-        return <Badge variant={status.variant}>{status.label}</Badge>;
+        return <Badge variant={status.variant}><UiText>{status.label}</UiText></Badge>;
       },
     },
   ];
@@ -229,7 +232,7 @@ export default function CouponsPage() {
       }
       filters={
         <SegmentedControl
-          aria-label="Coupons or Trash"
+          aria-label={t("Coupons or Trash")}
           value={tab}
           onChange={setTab}
           options={[
@@ -240,7 +243,7 @@ export default function CouponsPage() {
       }
     >
       <DataTable<Coupon>
-        caption="Coupons"
+        caption={t("Coupons")}
         columns={columns}
         rows={isLoading ? undefined : data?.items}
         getRowId={(row) => row.id}

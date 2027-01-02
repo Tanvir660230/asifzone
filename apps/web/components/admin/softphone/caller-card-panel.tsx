@@ -24,12 +24,15 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatPriceWhole, timeAgo } from "@/lib/format";
+import { courierStatusLabel, formatPriceWhole, timeAgo } from "@/lib/format";
 import { TAG_META } from "@/lib/customer-tags";
 import { cn } from "@/lib/utils";
 import { itemsInShort } from "@/lib/admin/call-items";
 import { CustomerHistoryButton } from "./customer-timeline";
 import { CourierTrustBadge } from "@/components/admin/orders/courier-record";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
+import { courierReason } from "@/lib/admin/sentence-words";
 
 const CONTACT_LABEL = {
   STAFF: "Staff",
@@ -47,6 +50,7 @@ const channelLabel = (c: string) =>
 
 /** A reason that points at an order shows that order's number; the rest are a plain hint. */
 function ReasonLine({ card }: { card: CallerCard }) {
+  const t = useUiWords();
   const order = card.reason.orderId
     ? [...card.openOrders, ...card.recentOrders].find(
         (o) => o.id === card.reason.orderId,
@@ -60,7 +64,7 @@ function ReasonLine({ card }: { card: CallerCard }) {
     >
       <Info size={14} className="shrink-0 text-fg-subtle" aria-hidden="true" />
       <span className="min-w-0 truncate">
-        Likely: {CALLER_REASON_LABELS[card.reason.kind]}
+        {fill(t("Likely: {reason}"), { reason: t(CALLER_REASON_LABELS[card.reason.kind]) })}
         {order && (
           <span className="font-normal text-fg-muted">
             {" "}
@@ -73,6 +77,7 @@ function ReasonLine({ card }: { card: CallerCard }) {
 }
 
 function OrderRow({ order }: { order: CallerOrderSummary }) {
+  const t = useUiWords();
   return (
     <li>
       <Link
@@ -89,11 +94,9 @@ function OrderRow({ order }: { order: CallerOrderSummary }) {
           </span>
           {order.items.length > 0 && <span className="block truncate text-xs text-fg">{itemsInShort(order.items)}</span>}
           <span className="block truncate text-xs text-fg-muted">
-            {timeAgo(order.createdAt)}
-            {order.courierStatus
-              ? ` · courier: ${order.courierStatus.replace(/_/g, " ")}`
-              : ""}
-            {order.viaAltPhone ? " · on their other number" : ""}
+            {t(timeAgo(order.createdAt))}
+            {order.courierStatus ? ` · ${fill(t("courier: {status}"), { status: t(courierStatusLabel(order.courierStatus)) })}` : ""}
+            {order.viaAltPhone ? ` · ${t("on their other number")}` : ""}
           </span>
         </span>
         <StatusBadge domain="order" value={order.status} short />
@@ -113,7 +116,7 @@ function Stat({
 }) {
   return (
     <div className="min-w-0">
-      <dt className="truncate text-caption text-fg-muted">{label}</dt>
+      <dt className="truncate text-caption text-fg-muted"><UiText>{label}</UiText></dt>
       <dd
         className={cn("text-sm font-semibold tabular-nums", tone ?? "text-fg")}
       >
@@ -124,11 +127,12 @@ function Stat({
 }
 
 export function CallerCardSkeleton() {
+  const t = useUiWords();
   return (
     <div
       className="mt-3 space-y-2"
       aria-busy="true"
-      aria-label="Looking up the caller"
+      aria-label={t("Looking up the caller")}
     >
       <Skeleton className="h-4 w-2/3" />
       <Skeleton className="h-10 w-full" />
@@ -152,6 +156,7 @@ export function CallerCardPanel({
   /** The order already shown at the top of the call: not repeated below. */
   aboutId?: string;
 }) {
+  const t = useUiWords();
   const [more, setMore] = useState(false);
 
   if (card === null) {
@@ -160,8 +165,8 @@ export function CallerCardPanel({
         className="mt-3 flex items-center gap-1.5 rounded-lg bg-accent/[0.04] px-3 py-2 text-sm text-fg-muted"
         role="status"
       >
-        <AlertTriangle size={14} className="shrink-0" aria-hidden="true" />{" "}
-        Couldn&apos;t load this caller&apos;s history.
+        <AlertTriangle size={14} className="shrink-0" aria-hidden="true" />
+        <UiText>Couldn&apos;t load this caller&apos;s history.</UiText>
       </p>
     );
   }
@@ -170,7 +175,7 @@ export function CallerCardPanel({
   const openOrders = card.openOrders.filter((o) => o.id !== aboutId);
   const earlierOrders = card.recentOrders.filter((o) => o.id !== aboutId);
   const risky = card.tags.some(
-    (t) => t === "SUSPICIOUS" || t === "COD_RISK" || t === "BLOCKED",
+    (tag) => tag === "SUSPICIOUS" || tag === "COD_RISK" || tag === "BLOCKED",
   );
   const otherNames = card.names.filter((n) => n !== card.customerName);
   // Anything below the fold on a phone? A brand-new number has nothing more to show.
@@ -194,7 +199,7 @@ export function CallerCardPanel({
         <p className="flex items-center gap-1.5 rounded-lg bg-info-soft px-3 py-2 text-info-fg">
           <UserRound size={14} className="shrink-0" aria-hidden="true" />
           <span className="min-w-0 truncate">
-            {CONTACT_LABEL[card.contact.kind]}:{" "}
+            <UiText>{CONTACT_LABEL[card.contact.kind]}</UiText>:{" "}
             <span className="font-medium">{card.contact.name}</span>
           </span>
         </p>
@@ -204,19 +209,19 @@ export function CallerCardPanel({
         <ReasonLine card={card} />
         {(card.tags.length > 0 || card.operator) && (
           <div className="flex flex-wrap items-center gap-1.5">
-            {card.tags.map((t) => {
-              const meta = TAG_META[t as CustomerTag];
+            {card.tags.map((tag) => {
+              const meta = TAG_META[tag as CustomerTag];
               if (!meta) return null;
               const Icon = meta.icon;
               return (
                 <span
-                  key={t}
+                  key={tag}
                   className={cn(
                     "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium",
                     meta.className,
                   )}
                 >
-                  <Icon size={11} aria-hidden="true" /> {meta.label}
+                  <Icon size={11} aria-hidden="true" /> <UiText>{meta.label}</UiText>
                 </span>
               );
             })}
@@ -229,7 +234,7 @@ export function CallerCardPanel({
         )}
         {risky && card.riskSignals.length > 0 && (
           <p className="text-xs text-danger-fg">
-            {card.riskSignals.join(" · ")}
+            {card.riskSignals.map((r) => courierReason(t, r)).join(" · ")}
           </p>
         )}
       </div>
@@ -251,20 +256,20 @@ export function CallerCardPanel({
         </dl>
       ) : (
         <div className="flex items-center justify-between gap-2 rounded-lg bg-accent/[0.04] px-3 py-2">
-          <span className="text-fg-muted">No orders with this number yet</span>
+          <span className="text-fg-muted"><UiText>No orders with this number yet</UiText></span>
           <Link
             href={newOrderHref}
             className="inline-flex shrink-0 items-center gap-1 font-medium text-accent underline-offset-2 hover:underline"
           >
-            <Plus size={14} aria-hidden="true" /> New order
+            <Plus size={14} aria-hidden="true" /> <UiText>New order</UiText>
           </Link>
         </div>
       )}
 
       {openOrders.length > 0 && (
-        <section aria-label="Open orders">
+        <section aria-label={t("Open orders")}>
           <h3 className="mb-0.5 px-2 text-caption font-medium text-fg-subtle">
-            {aboutId ? "Also open" : "Open"}
+            <UiText>{aboutId ? "Also open" : "Open"}</UiText>
           </h3>
           <ul>
             {openOrders.map((o) => (
@@ -281,7 +286,7 @@ export function CallerCardPanel({
           aria-expanded={more}
           className="flex w-full items-center justify-center gap-1 rounded-md py-1 text-xs font-medium text-fg-muted transition-colors hover:text-fg lg:hidden"
         >
-          {more ? "Less" : "More"}{" "}
+          <UiText>{more ? "Show less" : "More"}</UiText>
           <ChevronDown
             size={14}
             className={cn("transition-transform", more && "rotate-180")}
@@ -292,9 +297,9 @@ export function CallerCardPanel({
 
       <div className={cn("space-y-3", !more && "hidden lg:block")}>
         {earlierOrders.length > 0 && (
-          <section aria-label="Earlier orders">
+          <section aria-label={t("Earlier orders")}>
             <h3 className="mb-0.5 px-2 text-caption font-medium text-fg-subtle">
-              Earlier
+              <UiText>Earlier</UiText>
             </h3>
             <ul>
               {earlierOrders.map((o) => (
@@ -313,8 +318,7 @@ export function CallerCardPanel({
                 aria-hidden="true"
               />
               <span>
-                Also ordered as {otherNames.slice(0, 3).join(", ")} — ask who is
-                calling.
+                {fill(t("Also ordered as {names} — ask who is calling."), { names: otherNames.slice(0, 3).join(", ") })}
               </span>
             </li>
           )}
@@ -322,14 +326,14 @@ export function CallerCardPanel({
             <li className="flex gap-1.5">
               <Truck size={13} className="mt-px shrink-0" aria-hidden="true" />
               <span>
-                Last sent to {card.lastPlace.area}, {card.lastPlace.district}
+                {fill(t("Last sent to {place}"), { place: `${card.lastPlace.area}, ${card.lastPlace.district}` })}
               </span>
             </li>
           )}
           {card.courierScore && (
             <li className="flex items-center gap-1.5">
               <Truck size={13} className="shrink-0" aria-hidden="true" />
-              <span>Courier record</span>
+              <span><UiText>Courier record</UiText></span>
               {/* The same verdict as the order page (courierTrust): Steadfast + this store's own record with the number. */}
               <CourierTrustBadge score={card.courierScore} history={{ delivered: card.stats.delivered, refused: card.stats.returned }} />
             </li>
@@ -337,7 +341,7 @@ export function CallerCardPanel({
           {card.storeCredit > 0 && (
             <li className="flex gap-1.5">
               <Wallet size={13} className="mt-px shrink-0" aria-hidden="true" />
-              <span>Store credit {formatPriceWhole(card.storeCredit)}</span>
+              <span><UiText>Store credit {formatPriceWhole(card.storeCredit)}</UiText></span>
             </li>
           )}
           {card.lead && (
@@ -348,13 +352,12 @@ export function CallerCardPanel({
                 aria-hidden="true"
               />
               <span>
-                Stopped at checkout ({formatPriceWhole(card.lead.value)},{" "}
-                {timeAgo(card.lead.lastActivityAt)}) ·{" "}
+                <UiText>Stopped at checkout</UiText> ({formatPriceWhole(card.lead.value)}, {t(timeAgo(card.lead.lastActivityAt))}) ·{" "}
                 <Link
                   href={`/admin/orders/new?lead=${card.lead.id}`}
                   className="font-medium text-accent underline-offset-2 hover:underline"
                 >
-                  Finish order
+                  <UiText>Finish order</UiText>
                 </Link>
               </span>
             </li>
@@ -367,16 +370,16 @@ export function CallerCardPanel({
                 aria-hidden="true"
               />
               <span>
-                Chat on {channelLabel(card.conversation.channel)}
+                {fill(t("Chat on {channel}"), { channel: channelLabel(card.conversation.channel) })}
                 {card.conversation.lastMessageAt
-                  ? `, ${timeAgo(card.conversation.lastMessageAt)}`
+                  ? `, ${t(timeAgo(card.conversation.lastMessageAt))}`
                   : ""}{" "}
                 ·{" "}
                 <Link
                   href={`/admin/feedback?open=${card.conversation.id}`}
                   className="font-medium text-accent underline-offset-2 hover:underline"
                 >
-                  Open chat
+                  <UiText>Open chat</UiText>
                 </Link>
               </span>
             </li>
@@ -385,11 +388,12 @@ export function CallerCardPanel({
             <li className="flex gap-1.5" data-testid="caller-last-call">
               <Info size={13} className="mt-px shrink-0" aria-hidden="true" />
               <span>
-                Last call {timeAgo(card.lastCall.startedAt)}:{" "}
-                {card.lastCall.direction === "IN" ? "they called" : "we called"}
-                , {PHONE_CALL_RESULT_LABELS[card.lastCall.result].toLowerCase()}
+                {fill(card.lastCall.direction === "IN" ? t("They last called {when}: {result}") : t("We last called {when}: {result}"), {
+                  when: t(timeAgo(card.lastCall.startedAt)),
+                  result: t(PHONE_CALL_RESULT_LABELS[card.lastCall.result]).toLowerCase(),
+                })}
                 {card.lastCall.adminName ? ` (${card.lastCall.adminName})` : ""}
-                {card.callsToday > 1 ? ` · ${card.callsToday} calls today` : ""}
+                {card.callsToday > 1 ? ` · ${t(`${card.callsToday} calls today`)}` : ""}
               </span>
             </li>
           )}
@@ -421,7 +425,7 @@ export function CallerCardPanel({
               href={`/admin/customers/${card.customerId}`}
               className="inline-block text-xs font-medium text-accent underline-offset-2 hover:underline"
             >
-              Customer profile
+              <UiText>Customer profile</UiText>
             </Link>
           )}
         </div>

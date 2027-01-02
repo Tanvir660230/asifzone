@@ -21,11 +21,14 @@ import { ApiError } from "@/lib/api-client";
 import { resolveImageUrl } from "@/lib/image-url";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/empty-state";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const QUERY_KEY = ["admin-payment-methods"];
 const SETTINGS_QUERY_KEY = ["settings"];
 
 export default function PaymentMethodsPage() {
+  const t = useUiWords();
   const queryClient = useQueryClient();
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: QUERY_KEY, queryFn: paymentMethodsApi.listPaymentMethods });
   const { data: settingsData } = useQuery({ queryKey: SETTINGS_QUERY_KEY, queryFn: settingsApi.getSettings });
@@ -100,7 +103,7 @@ export default function PaymentMethodsPage() {
   }
 
   async function handleDelete(method: PaymentMethodOption) {
-    if (!(await confirm(`Remove "${method.name}"?`))) return;
+    if (!(await confirm(fill(t("Remove {name}?"), { name: method.name })))) return;
     await deleteMutation.mutateAsync(method.id);
   }
 
@@ -129,15 +132,15 @@ export default function PaymentMethodsPage() {
       }
     >
       <p data-page-intro="" className="mb-6 text-sm text-fg-muted">
-        Show payment logos two ways: upload one combined image with everything already laid out, or add each logo
-        separately below for individual control (reordering, toggling one on/off).
+        <UiText>Show payment logos two ways: upload one combined image with everything already laid out, or add each logo
+        separately below for individual control (reordering, toggling one on/off).</UiText>
       </p>
 
       <div className="ui-card mb-6 p-5">
-        <h2 className="mb-1 text-sm font-medium text-fg">Combined image</h2>
+        <h2 className="mb-1 text-sm font-medium text-fg"><UiText>Combined image</UiText></h2>
         <p className="mb-4 text-xs text-fg-muted">
-          One image with all your payment logos already arranged — quicker than uploading each logo one by one. When
-          set, this replaces the list below everywhere on the site.
+          <UiText>One image with all your payment logos already arranged — quicker than uploading each logo one by one. When
+          set, this replaces the list below everywhere on the site.</UiText>
         </p>
         <ImageUploadField
           label="Image"
@@ -147,13 +150,13 @@ export default function PaymentMethodsPage() {
           frame="logo"
           uploadLabel="Upload combined image"
         />
-        {combinedImageError && <p className="mt-2 text-xs text-danger-fg">{combinedImageError}</p>}
+        {combinedImageError && <p className="mt-2 text-xs text-danger-fg"><UiText>{combinedImageError}</UiText></p>}
       </div>
 
-      <h2 className="mb-1 text-sm font-medium text-fg">Individual logos</h2>
+      <h2 className="mb-1 text-sm font-medium text-fg"><UiText>Individual logos</UiText></h2>
       <p className="mb-4 text-xs text-fg-muted">
-        Ignored while a combined image (above) is set. Only active methods appear on the site — keep logos roughly
-        the same aspect ratio, since they&rsquo;re all displayed at a fixed height.
+        <UiText>Ignored while a combined image (above) is set. Only active methods appear on the site — keep logos roughly
+        the same aspect ratio, since they&rsquo;re all displayed at a fixed height.</UiText>
       </p>
 
       <div className="ui-card overflow-hidden">
@@ -166,7 +169,7 @@ export default function PaymentMethodsPage() {
         )}
         {isError && <ErrorState title="Payment methods couldn't be loaded" onRetry={() => void refetch()} />}
         {!isLoading && !isError && methods.length === 0 && (
-          <p className="p-6 text-sm text-fg-subtle max-sm:px-4 max-sm:py-5">No payment methods yet — add one to show its logo on the site.</p>
+          <p className="p-6 text-sm text-fg-subtle max-sm:px-4 max-sm:py-5"><UiText>No payment methods yet — add one to show its logo on the site.</UiText></p>
         )}
         {methods.length > 0 && (
           <ul className="divide-y divide-line-subtle">
@@ -188,8 +191,8 @@ export default function PaymentMethodsPage() {
                     onClick={() => move(index, -1)}
                     disabled={index === 0 || reorderMutation.isPending}
                     className="rounded p-1.5 text-fg-subtle transition-colors hover:bg-surface-hover hover:text-fg disabled:pointer-events-none disabled:opacity-30"
-                    aria-label="Move up"
-                    title="Move up"
+                    aria-label={t("Move up")}
+                    title={t("Move up")}
                   >
                     <ArrowUp size={14} />
                   </button>
@@ -197,8 +200,8 @@ export default function PaymentMethodsPage() {
                     onClick={() => move(index, 1)}
                     disabled={index === methods.length - 1 || reorderMutation.isPending}
                     className="rounded p-1.5 text-fg-subtle transition-colors hover:bg-surface-hover hover:text-fg disabled:pointer-events-none disabled:opacity-30"
-                    aria-label="Move down"
-                    title="Move down"
+                    aria-label={t("Move down")}
+                    title={t("Move down")}
                   >
                     <ArrowDown size={14} />
                   </button>
@@ -208,13 +211,13 @@ export default function PaymentMethodsPage() {
                     checked={method.isActive}
                     onChange={(e) => updateMutation.mutate({ id: method.id, isActive: e.target.checked })}
                   />
-                  Active
+                  <UiText>Active</UiText>
                 </label>
                 <button
                   onClick={() => handleDelete(method)}
                   className="shrink-0 text-fg-subtle hover:text-danger-fg"
-                  aria-label="Delete"
-                  title="Delete"
+                  aria-label={t("Delete")}
+                  title={t("Delete")}
                 >
                   <Trash2 size={14} />
                 </button>
@@ -225,12 +228,12 @@ export default function PaymentMethodsPage() {
       </div>
 
       <Modal open={showCreate} onClose={() => setShowCreate(false)} title="Add payment method">
-        {formError && <p className="mb-3 text-sm text-danger-fg">{formError}</p>}
+        {formError && <p className="mb-3 text-sm text-danger-fg"><UiText>{formError}</UiText></p>}
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div>
             <Label htmlFor="name">Name</Label>
             <Input id="name" placeholder="e.g. bKash" {...register("name")} />
-            {errors.name && <p className="ui-field-error">{errors.name.message}</p>}
+            {errors.name && <p className="ui-field-error"><UiText>{errors.name.message}</UiText></p>}
           </div>
 
           <input type="hidden" {...register("logoUrl")} />
@@ -245,7 +248,7 @@ export default function PaymentMethodsPage() {
 
           <label className="flex items-center gap-2 text-sm text-fg">
             <Checkbox {...register("isActive")} defaultChecked />
-            Show on storefront
+            <UiText>Show on storefront</UiText>
           </label>
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={() => setShowCreate(false)}>

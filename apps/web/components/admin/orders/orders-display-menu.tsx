@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Popover } from "@/components/ui/popover";
 import { SegmentedControl } from "@/components/ui/tabs";
 import { ORDER_OPTIONAL_COLUMNS, type OrdersListState } from "./use-orders-list-state";
+import { UiText } from "@/components/ui/ui-text";
 
 const DENSITY_OPTIONS: { value: ListDensity; label: string }[] = [
   { value: "compact", label: "Compact" },
@@ -27,7 +28,7 @@ export function OrdersDisplayMenu({ state }: { state: OrdersListState }) {
       </Button>
       <Popover open={open} onClose={() => setOpen(false)} anchorRef={ref} align="end" aria-label="Table display" className="w-80 p-4">
         <p className="mb-2 text-xs font-medium text-fg-muted" aria-hidden="true">
-          Order by
+          <UiText>Order by</UiText>
         </p>
         <SegmentedControl
           aria-label="Order by"
@@ -40,15 +41,15 @@ export function OrdersDisplayMenu({ state }: { state: OrdersListState }) {
         />
         <p className="mt-1.5 text-xs text-fg-subtle">Latest activity brings an order back to the top when it is confirmed, booked or shipped.</p>
         <p className="mb-2 mt-4 border-t border-line-subtle pt-3 text-xs font-medium text-fg-muted" aria-hidden="true">
-          Row height
+          <UiText>Row height</UiText>
         </p>
         <SegmentedControl aria-label="Row height" value={state.density} onChange={state.setDensity} options={DENSITY_OPTIONS} />
         <fieldset className="mt-4 border-t border-line-subtle pt-3">
-          <legend className="mb-1 text-xs font-medium text-fg-muted">Columns</legend>
+          <legend className="mb-1 text-xs font-medium text-fg-muted"><UiText>Columns</UiText></legend>
           {ORDER_OPTIONAL_COLUMNS.map((c) => (
             <label key={c.id} className="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-sm text-fg">
               <Checkbox checked={!state.hiddenColumns.has(c.id)} onChange={() => state.toggleColumn(c.id)} />
-              {c.label}
+              <UiText>{c.label}</UiText>
             </label>
           ))}
           <p className="mt-1 text-xs text-fg-subtle">Order, customer and status always show.</p>

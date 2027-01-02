@@ -2,6 +2,7 @@
 
 import { forwardRef, type InputHTMLAttributes, type ReactNode } from "react";
 import { Search, XCircle } from "lucide-react";
+import { useUiWords } from "@/components/ui/ui-text";
 import { cn } from "@/lib/utils";
 
 interface SearchInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type"> {
@@ -17,7 +18,9 @@ interface SearchInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "
 
 /** Search field for lists and filters: leading icon, clear button, shared control styling. */
 export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
-  ({ value, onChange, onClear, emptyAdornment, wrapperClassName, className, "aria-label": ariaLabel, placeholder, ...props }, ref) => (
+  ({ value, onChange, onClear, emptyAdornment, wrapperClassName, className, "aria-label": ariaLabel, placeholder, ...props }, ref) => {
+    const words = useUiWords();
+    return (
     <div className={cn("relative", wrapperClassName)}>
       <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" aria-hidden="true" />
       <input
@@ -25,7 +28,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
+        placeholder={placeholder === undefined ? undefined : words(placeholder)}
         aria-label={ariaLabel ?? (typeof placeholder === "string" ? placeholder : "Search")}
         className={cn("ui-control pl-9 pr-8 [&::-webkit-search-cancel-button]:hidden", className)}
         {...props}
@@ -43,6 +46,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
         emptyAdornment && <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2">{emptyAdornment}</span>
       )}
     </div>
-  ),
+    );
+  },
 );
 SearchInput.displayName = "SearchInput";
