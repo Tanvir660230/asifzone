@@ -14,6 +14,7 @@ import { useNavAccess, useNavBadges } from "@/hooks/use-nav-access";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { StoreLogoImage } from "@/components/store-logo-image";
 import { NAV_ICONS } from "./nav-icons";
+import { FRAME_QUERY } from "@/lib/admin/load-failures";
 
 /**
  * The admin sidebar — rendered entirely from the navigation manifest (lib/admin/navigation.ts): modules grouped by
@@ -43,7 +44,7 @@ function formatBadge(count: number) {
 
 /** The store this console belongs to (Blueprint V2 §E): its logo and name from settings, never a fixed product name. */
 export function StoreIdentity({ collapse }: { collapse: boolean }) {
-  const { data } = useQuery({ queryKey: ["settings"], queryFn: settingsApi.getSettings, staleTime: 5 * 60 * 1000 });
+  const { data } = useQuery({ queryKey: ["settings"], queryFn: settingsApi.getSettings, staleTime: 5 * 60 * 1000, meta: FRAME_QUERY });
   const settings = data?.settings;
   const name = settings?.storeName ?? "Store";
   const monogram = (

@@ -54,7 +54,7 @@ export function ProductPicker({ selected, onChange, onPick }: ProductPickerProps
 
   return (
     <div>
-      <Input placeholder="Search products by name…" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <Input aria-label="Search products by name" placeholder="Search products by name…" value={query} onChange={(e) => setQuery(e.target.value)} />
       {results.length > 0 && (
         <div className="mt-1 max-h-56 overflow-y-auto rounded-lg border border-line-subtle bg-surface shadow-float">
           {results.map((p) => (

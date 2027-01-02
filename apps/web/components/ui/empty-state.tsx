@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { AlertTriangle, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ErrorPanelMark } from "./error-panel-mark";
 import { UiText } from "@/components/ui/ui-text";
 import { Button } from "./button";
 
@@ -63,6 +64,7 @@ export function ErrorState({
 }: ErrorStateProps) {
   return (
     <div role="alert">
+      <ErrorPanelMark />
       <EmptyState
         icon={AlertTriangle}
         tone="danger"

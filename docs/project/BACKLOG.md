@@ -63,7 +63,7 @@ Walk each page with its real task first, count the taps, then remove steps.
 | B3 | Inbox (**in review**) | Order, stock and saved answers beside the chat | M |
 | B4 | Stock and New purchase (**in review**) | One way in for goods. Asks for "Units on the bill" even when the lines already add up: is it needed? | M |
 | B5 | Money | Plain words instead of accounting words; one "what do I owe, what am I owed" view | L | **In review** |
-| B6 | Every page | Loading, empty and error states, 375 px, keyboard, one look for buttons and filters | M |
+| B6 | Every page | Loading, empty and error states, 375 px, keyboard, one look for buttons and filters | M | **In review** (every page measured; failures, false "nothing here", field names and the sign-in button. One look for filters is left) |
 
 Suggested order: A1, B1, A2, A3, B2, A4, A6, B4, A5, B3, A8, A7, A9, B5, A11, A10, A12, A13, B6.
 
@@ -277,3 +277,12 @@ Suggested order: A1, B1, A2, A3, B2, A4, A6, B4, A5, B3, A8, A7, A9, B5, A11, A1
   they see, and a phone notification where the phone already gets call alerts. Both are free.
 - A report that follows the dates at the top of the page has no period of its own, so it can't be sent until one is chosen.
 - Left out: SMS (a cost per message, and the morning brief already has one), email, sending to others, choosing the hour.
+
+### B6 Every page
+
+- Read (search summaries): [Primer](https://primer.style/ui-patterns/degraded-experiences): never show an empty state for something that failed. [Galaxus](https://www.galaxus.ch/designsystem/patterns/error-handling-design): keep the menu and say it where the content would be.
+- Measured: all 132 menu pages at 375 px, once normally and once with their data failing. None was wider than the phone. 22 said nothing when their data failed, or hadn't yet after the wait, and Categories and Customers said there were none.
+- Found too: on Reports the notice also counted the menu's badges, so it could say seven parts failed when no report had.
+- Chosen: one notice in the admin frame instead of one per page, which leaves the frame's own requests out and stays away when the page already says it.
+- Sign in, register, reset and checkout: the button waits until the page is ready. Pressed earlier, the browser sent the form itself and emptied it.
+- Left: one look for filters across lists, and the same measuring for pages about one record (an order, a product), which the menu doesn't list.

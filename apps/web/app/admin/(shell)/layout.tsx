@@ -27,6 +27,7 @@ import { UiText } from "@/components/ui/ui-text";
 import { Toaster } from "@/components/ui/toast";
 import { PageViewBeacon } from "@/components/admin/page-view-beacon";
 import { ModuleOffNotice } from "@/components/admin/module-off-notice";
+import { QueryErrorNotice } from "@/components/admin/query-error-notice";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavAccess } from "@/hooks/use-nav-access";
 import { useCurrentAdmin } from "@/hooks/use-current-admin";
@@ -250,6 +251,7 @@ function Shell({ children }: { children: ReactNode }) {
                 alignment). The 2400px ceiling only matters on ultra-wide monitors, where a row would be too long to follow. */}
             <div className={cn("w-full", PAGE_WIDTH_CLASS[pageWidthFor(pathname)])}>
               {!inSettings && <ModuleOffNotice />}
+              <QueryErrorNotice className="mb-4 print:hidden" />
               {inSettings ? <SettingsFrame>{children}</SettingsFrame> : children}
             </div>
           </main>

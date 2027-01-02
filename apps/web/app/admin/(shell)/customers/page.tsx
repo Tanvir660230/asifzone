@@ -641,7 +641,7 @@ export default function CustomersPage() {
             </TableHead>
             <tbody>
               {isLoading && <TableSkeleton rows={6} cols={10} />}
-              {!isLoading && items.length === 0 && (
+              {data && items.length === 0 && (
                 <tr>
                   <td colSpan={10} className="p-0">
                     {hasActiveFilters ? (
@@ -720,7 +720,7 @@ export default function CustomersPage() {
           gets awkwardly clipped mid-scroll) as the Orders admin page. */}
       <div className="ui-card mt-3 overflow-hidden lg:hidden group-data-[split]/split:block">
         {isLoading && Array.from({ length: 4 }).map((_, i) => <CustomerCardSkeleton key={i} first={i === 0} />)}
-        {!isLoading && items.length === 0 && (
+        {data && items.length === 0 && (
           hasActiveFilters ? (
             <EmptyState
               icon={UserX}
