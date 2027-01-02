@@ -5,6 +5,7 @@ import type { LowStockVariant } from "@/lib/api/admin-analytics";
 import { cn } from "@/lib/utils";
 import { productEditHref } from "@/lib/admin-routes";
 import { Thumbnail } from "@/components/admin/thumbnail";
+import { UiText } from "@/components/ui/ui-text";
 
 // Matches the API's default low-stock query threshold (`getLowStockVariants(threshold = 5)`) —
 // used only to size the stock bar, not to decide which variants show up here.
@@ -26,7 +27,7 @@ export function LowStockTable({ variants }: { variants: LowStockVariant[] }) {
     return (
       <div className="flex flex-col items-center gap-2 py-10 text-center">
         <CheckCircle2 size={22} className="text-success-fg" />
-        <p className="text-sm text-fg-muted">Nothing running low right now.</p>
+        <p className="text-sm text-fg-muted"><UiText>Nothing running low right now.</UiText></p>
       </div>
     );
   }
@@ -83,9 +84,9 @@ export function LowStockTable({ variants }: { variants: LowStockVariant[] }) {
                 )}
               >
                 {v.stock === 0 && <AlertTriangle size={11} />}
-                {label}
+                <UiText>{label}</UiText>
               </span>
-              <span className="text-xs text-fg-subtle">{v.stock} left</span>
+              <span className="text-xs text-fg-subtle"><UiText>{v.stock} left</UiText></span>
             </div>
 
             <Link

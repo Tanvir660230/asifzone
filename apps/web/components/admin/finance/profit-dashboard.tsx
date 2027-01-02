@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { ArrowDownRight, ArrowUpRight, ChevronRight, Megaphone } from "lucide-react";
+import { ErrorPanelMark } from "@/components/ui/error-panel-mark";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ import { formatBookDate, formatPrice } from "@/lib/format";
 import { addDays, bucketDays, daysBetween, defaultGrain, PRESET_LABEL, PROFIT_PRESETS, priorLabel, type Grain, type ProfitPreset } from "@/lib/profit-period";
 import { cn } from "@/lib/utils";
 import { METRIC_LABEL, money, ProfitChart, type ProfitMetric } from "./profit-chart";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 export interface ProfitPeriod { preset: ProfitPreset; from: string; to: string; grain: Grain | "" }
 
@@ -49,22 +51,22 @@ export function ProfitDashboard({ period, onChange }: { period: ProfitPeriod; on
     <div className="space-y-6 max-sm:space-y-4" data-testid="profit-dashboard">
       <PeriodBar period={period} onChange={onChange} bad={bad} tooLong={tooLong} />
 
-      {q.isError && <Alert variant="danger" title="Profit couldn't be worked out" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "Try again in a moment.")}</Alert>}
+      {q.isError && <Alert variant="danger" loadFailed title="Profit couldn't be worked out" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "Try again in a moment.")}</Alert>}
       {!d && !q.isError && !bad && !tooLong && <DashboardSkeleton />}
 
       {d && (
         <div className={cn("space-y-6 transition-opacity duration-fast max-sm:space-y-4", q.isPlaceholderData && "opacity-60")} aria-busy={q.isFetching}>
           {!d.booksStartedOn && (
             <Alert variant="info" title="The books haven't started yet">
-              Profit appears here once the books are started — <Link href="/admin/finance/opening" className="font-medium text-accent underline underline-offset-2">start the books</Link>.
+              <UiText>Profit appears here once the books are started — <Link href="/admin/finance/opening" className="font-medium text-accent underline underline-offset-2"><UiText>start the books</UiText></Link>.</UiText>
             </Alert>
           )}
           {d.booksStartedOn && from < d.booksStartedOn && (
-            <p className="text-sm text-fg-muted">The books start on {formatBookDate(d.booksStartedOn)} — days before that show nothing here (see the estimate further down).</p>
+            <p className="text-sm text-fg-muted"><UiText>The books start on {formatBookDate(d.booksStartedOn)} — days before that show nothing here (see the estimate further down).</UiText></p>
           )}
           {d.totals.sales > 0 && d.totals.goods === 0 && (
             <Alert variant="warning" title="The cost of the goods isn't known yet">
-              Profit here is too high until each product has its cost — confirm your stock&apos;s value in <Link href="/admin/finance/inventory-cutover" className="text-accent hover:underline">Valuation cutover</Link>.
+              <UiText>Profit here is too high until each product has its cost — confirm your stock&apos;s value in <Link href="/admin/finance/inventory-cutover" className="text-accent hover:underline"><UiText>Valuation cutover</UiText></Link>.</UiText>
             </Alert>
           )}
 
@@ -135,6 +137,7 @@ function PeriodBar({ period, onChange, bad, tooLong }: { period: ProfitPeriod; o
 // ── the headline ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 function Hero({ totals, prior, compareWith, label }: { totals: ProfitTotals; prior: ProfitTotals | null; compareWith: string; label: string }) {
+  const words = useUiWords();
   const loss = totals.profit < 0;
   const diff = prior ? Math.round(totals.profit - prior.profit) : null;
   const margin = totals.marginPct;
@@ -159,31 +162,31 @@ function Hero({ totals, prior, compareWith, label }: { totals: ProfitTotals; pri
   return (
     <div className="liquid-pass p-5 sm:p-7" data-testid="profit-hero">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-fg-muted">{label}</p>
+        <p className="text-sm text-fg-muted"><UiText>{label}</UiText></p>
         <Badge variant={health.variant} dot data-testid="profit-health-badge">
-          {health.text}
+          <UiText>{health.text}</UiText>
         </Badge>
       </div>
       <p className={cn("mt-1.5 text-figure-md font-semibold leading-tight tracking-tight tabular-nums sm:text-figure-lg", loss ? "text-danger-fg" : "text-fg")}>
-        {loss ? `${money(-totals.profit)} loss` : `${money(totals.profit)} profit`}
+        <UiText>{loss ? `${money(-totals.profit)} loss` : `${money(totals.profit)} profit`}</UiText>
       </p>
       <p className="mt-1 text-base text-fg-muted">
-        from <span className="font-medium tabular-nums text-fg">{money(totals.sales)}</span> in sales
-        {margin !== null && totals.sales > 0 && <> · you keep <span className="font-medium tabular-nums text-fg">{money(Math.max(0, margin))}</span> of every {formatPrice(100)}</>}
+        <UiText>from <span className="font-medium tabular-nums text-fg">{money(totals.sales)}</span> in sales</UiText>
+        {margin !== null && totals.sales > 0 && <> <UiText>· you keep <span className="font-medium tabular-nums text-fg">{money(Math.max(0, margin))}</span> of every {formatPrice(100)}</UiText></>}
       </p>
       {topCost && (
         <p className="mt-1.5 text-xs text-fg-muted">
-          Biggest cost: <span className="font-medium text-fg">{topCost.label}</span> ({topCost.pct}% of sales · {money(topCost.amount)})
+          <UiText>Biggest cost: <span className="font-medium text-fg"><UiText>{topCost.label}</UiText></span> ({topCost.pct}% of sales · {money(topCost.amount)})</UiText>
         </p>
       )}
       {Math.round(totals.stockCorrections) !== 0 && (
         <p className="mt-2 text-sm text-fg-muted" data-testid="profit-corrections">
-          Includes stock corrections of <span className="font-medium tabular-nums text-fg">{money(-totals.stockCorrections)}</span> (damaged or lost stock, count fixes, cost corrections) — from selling alone,{" "}
-          <span className={cn("font-medium tabular-nums", totals.salesProfit < 0 ? "text-danger-fg" : "text-fg")}>{totals.salesProfit < 0 ? `${money(-totals.salesProfit)} loss` : `${money(totals.salesProfit)} profit`}</span>.
+          <UiText>Includes stock corrections of <span className="font-medium tabular-nums text-fg">{money(-totals.stockCorrections)}</span> (damaged or lost stock, count fixes, cost corrections) — from selling alone,{" "}
+          <span className={cn("font-medium tabular-nums", totals.salesProfit < 0 ? "text-danger-fg" : "text-fg")}><UiText>{totals.salesProfit < 0 ? `${money(-totals.salesProfit)} loss` : `${money(totals.salesProfit)} profit`}</UiText></span>.</UiText>
         </p>
       )}
-      {diff !== null && diff !== 0 && <Delta className="mt-3" diff={diff} good="up" text={`${diff > 0 ? "more" : "less"} than ${compareWith}`} />}
-      {diff === 0 && <p className="mt-3 text-sm text-fg-muted">The same as {compareWith}.</p>}
+      {diff !== null && diff !== 0 && <Delta className="mt-3" diff={diff} good="up" text={words(`${diff > 0 ? "more" : "less"} than ${compareWith}`)} />}
+      {diff === 0 && <p className="mt-3 text-sm text-fg-muted"><UiText>The same as {compareWith}.</UiText></p>}
     </div>
   );
 }
@@ -213,12 +216,12 @@ function Kpi({ label, value, prior, good, note, href }: { label: string; value: 
       href={href}
       detail={
         <>
-          {note}
+          <UiText>{note}</UiText>
           {prior !== null && diff !== 0 && (
             <span className={cn("ml-2 inline-flex items-center gap-0.5 font-semibold tabular-nums", better ? "text-success-fg" : "text-danger-fg")}>
               {diff > 0 ? <ArrowUpRight className="h-3.5 w-3.5" aria-hidden /> : <ArrowDownRight className="h-3.5 w-3.5" aria-hidden />}
               {money(Math.abs(diff))}
-              <span className="font-normal text-fg-muted">&nbsp;vs before</span>
+              <span className="font-normal text-fg-muted"><UiText>&nbsp;vs before</UiText></span>
             </span>
           )}
         </>
@@ -239,8 +242,8 @@ function ChartCard({ data, period, onChange, highlight }: { data: booksApi.Profi
     <Card className="p-4 sm:p-6" data-testid="profit-chart">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="ui-heading">{METRIC_LABEL[metric]} by {grain}</h2>
-          <p className="text-xs text-fg-muted">{highlight ? "The last two weeks, the chosen day lit. " : ""}A sale counts on the day its parcel is delivered; ads on the day they ran.</p>
+          <h2 className="ui-heading"><UiText><span><UiText>{METRIC_LABEL[metric]}</UiText></span> by {grain}</UiText></h2>
+          <p className="text-xs text-fg-muted">{highlight && <><UiText>The last two weeks, the chosen day lit.</UiText> </>}<UiText>A sale counts on the day its parcel is delivered; ads on the day they ran.</UiText></p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {!highlight && span > 14 && (
@@ -276,10 +279,10 @@ function WhereItWent({ totals }: { totals: ProfitTotals }) {
   return (
     <Card className="p-5 sm:p-6" data-testid="profit-breakdown">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="ui-heading">Where every {formatPrice(100)} of sales went</h2>
+        <h2 className="ui-heading"><UiText>Where every {formatPrice(100)} of sales went</UiText></h2>
         {base > 0 && (
           <span className={cn("text-xs font-semibold tabular-nums", loss ? "text-danger-fg" : "text-success-fg")}>
-            {loss ? `−${Math.round((-totals.profit / base) * 100)}% net` : `${Math.round(per100(totals.profit))}% kept`}
+            <UiText>{loss ? `−${Math.round((-totals.profit / base) * 100)}% net` : `${Math.round(per100(totals.profit))}% kept`}</UiText>
           </span>
         )}
       </div>
@@ -307,7 +310,7 @@ function WhereItWent({ totals }: { totals: ProfitTotals }) {
           </div>
           {loss && (
             <p className="mt-2.5 rounded-lg bg-danger-soft px-3 py-2 text-xs font-medium text-danger-fg">
-              Costs exceeded sales by {money(-totals.profit)} in this period. Tap any cost line below to inspect it.
+              <UiText>Costs exceeded sales by {money(-totals.profit)} in this period. Tap any cost line below to inspect it.</UiText>
             </p>
           )}
           <ul className="mt-3 divide-y divide-line-subtle">
@@ -315,7 +318,7 @@ function WhereItWent({ totals }: { totals: ProfitTotals }) {
               <li key={p.key}>
                 <Link href={p.href} className="group flex items-center gap-3 py-2.5 text-sm">
                   <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", p.color)} aria-hidden="true" />
-                  <span className="min-w-0 flex-1"><span className="block text-fg group-hover:text-accent">{p.label}</span><span className="hidden text-xs text-fg-muted sm:block">{p.hint}</span></span>
+                  <span className="min-w-0 flex-1"><span className="block text-fg group-hover:text-accent"><UiText>{p.label}</UiText></span><span className="hidden text-xs text-fg-muted sm:block"><UiText>{p.hint}</UiText></span></span>
                   <span className="w-12 text-right tabular-nums text-fg-muted">{Math.round(per100(totals[p.key]))}%</span>
                   <span className="w-24 text-right tabular-nums text-fg">{money(totals[p.key])}</span>
                 </Link>
@@ -324,21 +327,21 @@ function WhereItWent({ totals }: { totals: ProfitTotals }) {
             {Math.round(totals.stockCorrections) !== 0 && (
               <li className="flex items-center gap-3 py-2.5 text-sm">
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-line-strong" aria-hidden="true" />
-                <span className="min-w-0 flex-1"><span className="block text-fg">Stock corrections</span><span className="hidden text-xs text-fg-muted sm:block">damaged or lost stock, count fixes and cost corrections — not sales</span></span>
+                <span className="min-w-0 flex-1"><span className="block text-fg"><UiText>Stock corrections</UiText></span><span className="hidden text-xs text-fg-muted sm:block"><UiText>damaged or lost stock, count fixes and cost corrections — not sales</UiText></span></span>
                 <span className="w-12" />
                 <span className="w-24 text-right tabular-nums text-fg">{money(totals.stockCorrections)}</span>
               </li>
             )}
             <li className="flex items-center gap-3 py-2.5 text-sm font-medium">
               <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", loss ? "bg-danger-solid" : "bg-success-solid")} aria-hidden="true" />
-              <span className="flex-1 text-fg">{loss ? "Lost" : "You keep"}</span>
+              <span className="flex-1 text-fg"><UiText>{loss ? "Lost" : "You keep"}</UiText></span>
               <span className={cn("w-12 text-right tabular-nums", loss ? "text-danger-fg" : "text-success-fg")}>{loss ? `−${Math.round((-totals.profit / base) * 100)}%` : `${Math.round(per100(totals.profit))}%`}</span>
               <span className={cn("w-24 text-right tabular-nums", loss ? "text-danger-fg" : "text-success-fg")}>{money(totals.profit)}</span>
             </li>
           </ul>
         </>
       ) : (
-        <p className="mt-3 text-sm text-fg-muted">No delivered sales in this period{totals.ads + totals.running > 0 ? ` — costs so far ${money(totals.goods + totals.packaging + totals.delivery + totals.paymentFees + totals.ads + totals.running)}` : ""}. Sales count as parcels are delivered.</p>
+        <p className="mt-3 text-sm text-fg-muted"><UiText>{totals.ads + totals.running > 0 ? `No delivered sales in this period — costs so far ${money(totals.goods + totals.packaging + totals.delivery + totals.paymentFees + totals.ads + totals.running)}.` : "No delivered sales in this period."}</UiText> <UiText>Sales count as parcels are delivered.</UiText></p>
       )}
     </Card>
   );
@@ -352,9 +355,9 @@ function AdsCard({ q, totals }: { q: UseQueryResult<Awaited<ReturnType<typeof bo
     <Card className="flex flex-col p-5 sm:p-6" data-testid="profit-ads">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="ui-heading">Ads</h2>
+          <h2 className="ui-heading"><UiText>Ads</UiText></h2>
           <p className="text-sm text-fg-muted">
-            {money(totals.ads)} spent{totals.salesPerAdTaka !== null && <> · each {formatPrice(1)} brought <span className="font-medium tabular-nums text-fg">{formatPrice(totals.salesPerAdTaka)}</span> of delivered sales</>}
+            <UiText>{money(totals.ads)} spent</UiText>{totals.salesPerAdTaka !== null && <> <UiText>· each {formatPrice(1)} brought <span className="font-medium tabular-nums text-fg">{formatPrice(totals.salesPerAdTaka)}</span> of delivered sales</UiText></>}
           </p>
         </div>
         <Megaphone className="h-4 w-4 shrink-0 text-fg-subtle" aria-hidden />
@@ -367,9 +370,9 @@ function AdsCard({ q, totals }: { q: UseQueryResult<Awaited<ReturnType<typeof bo
         </dl>
       )}
       {q.isLoading && <Skeleton className="mt-4 h-32 w-full" />}
-      {q.isError && <p className="mt-4 text-sm text-danger-fg">Campaigns couldn&apos;t load. <button type="button" className="text-accent hover:underline" onClick={() => q.refetch()}>Retry</button></p>}
+      {q.isError && <p className="mt-4 text-sm text-danger-fg"><ErrorPanelMark /><UiText>Campaigns couldn&apos;t load.</UiText> <button type="button" className="text-accent hover:underline" onClick={() => q.refetch()}><UiText>Retry</UiText></button></p>}
       {q.data && list.length === 0 && (
-        <p className="mt-4 text-sm text-fg-muted">No campaign spend recorded for these days. <Link href="/admin/finance/ads" className="text-accent hover:underline">Add a campaign or connect Meta</Link> to see each one here.</p>
+        <p className="mt-4 text-sm text-fg-muted"><UiText>No campaign spend recorded for these days. <Link href="/admin/finance/ads" className="text-accent hover:underline"><UiText>Add a campaign or connect Meta</UiText></Link> to see each one here.</UiText></p>
       )}
       {list.length > 0 && (
         <ul className="mt-3 divide-y divide-line-subtle">
@@ -377,14 +380,14 @@ function AdsCard({ q, totals }: { q: UseQueryResult<Awaited<ReturnType<typeof bo
             <li key={c.id} className="flex items-center gap-3 py-2.5 text-sm">
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-fg">{c.name}</span>
-                <span className="block text-xs text-fg-muted">{c.orders} order{c.orders === 1 ? "" : "s"} from its visitors{c.costPerOrder !== null && ` · ${money(c.costPerOrder)} each`}</span>
+                <span className="block text-xs text-fg-muted"><UiText>{c.orders} order{c.orders === 1 ? "" : "s"} from its visitors{c.costPerOrder !== null && ` · ${money(c.costPerOrder)} each`}</UiText></span>
               </span>
               <span className="w-24 text-right tabular-nums text-fg">{money(c.spend)}</span>
             </li>
           ))}
         </ul>
       )}
-      <Link href="/admin/finance/ads" className="mt-auto flex items-center gap-1 pt-3 text-sm font-medium text-accent hover:underline">All campaigns<ChevronRight className="h-4 w-4" aria-hidden /></Link>
+      <Link href="/admin/finance/ads" className="mt-auto flex items-center gap-1 pt-3 text-sm font-medium text-accent hover:underline"><UiText>All campaigns</UiText><ChevronRight className="h-4 w-4" aria-hidden /></Link>
     </Card>
   );
 }
@@ -392,7 +395,7 @@ function AdsCard({ q, totals }: { q: UseQueryResult<Awaited<ReturnType<typeof bo
 function AdStat({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex min-w-0 flex-col-reverse">
-      <dt className="mt-0.5 text-xs text-fg-muted">{label}</dt>
+      <dt className="mt-0.5 text-xs text-fg-muted"><UiText>{label}</UiText></dt>
       <dd className="text-lg font-semibold tabular-nums tracking-tight text-fg">{value}</dd>
     </div>
   );

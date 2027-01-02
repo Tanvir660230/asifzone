@@ -148,7 +148,7 @@ export default function FinanceReportsPage() {
       </div>
 
       {q.isLoading && <Skeleton className="h-64 w-full" />}
-      {q.isError && <Alert variant="danger" title="The report couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
+      {q.isError && <Alert variant="danger" loadFailed title="The report couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
       {shaped && (
         <>
           <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4" data-testid="report-totals">

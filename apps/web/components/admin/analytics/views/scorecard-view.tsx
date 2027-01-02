@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { MonthTargets } from "@/components/admin/targets/month-targets";
 import { Sparkline } from "@/components/admin/sparkline";
 import { getRevenueSeries } from "@/lib/api/admin-analytics";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 const DOT: Record<targetsApi.ScorecardStatus, string> = {
   good: "bg-success-solid",
@@ -57,7 +58,7 @@ export default function ScorecardView() {
           </IconButton>
         </div>
         <Button variant="outline" size="sm" onClick={() => window.print()} className="print:hidden" aria-label="Print or save as PDF">
-          <Printer size={14} aria-hidden /> <span className="max-sm:hidden">Print / save as PDF</span>
+          <Printer size={14} aria-hidden /> <span className="max-sm:hidden"><UiText>Print / save as PDF</UiText></span>
         </Button>
       </div>
 
@@ -78,6 +79,7 @@ export default function ScorecardView() {
 
 /** `targets`: this month's targets, under the sentence (the targets card follows today's month only, so a past month has none). */
 function ScorecardBody({ data, targets }: { data: targetsApi.Scorecard; targets: ReactNode }) {
+  const t = useUiWords();
   const fmt = (f: Pick<targetsApi.ScorecardFigure, "unit">, v: number | null) => {
     if (v === null) return "—";
     if (f.unit === "money") return formatPriceWhole(v, data.currency);
@@ -134,31 +136,31 @@ function ScorecardBody({ data, targets }: { data: targetsApi.Scorecard; targets:
         data-testid="scorecard-summary"
         data-verdict={verdict}
       >
-        <span className="font-semibold">{monthWord} {verdict === "neutral" && !isCurrent ? "" : VERDICT[verdict]}</span>
+        <span className="font-semibold"><UiText>{monthWord} {verdict === "neutral" && !isCurrent ? "" : VERDICT[verdict]}</UiText></span>
         {": "}
-        {orders && <>{fmt(orders, orders.value)} orders</>}
-        {sales && <>, {fmt(sales, sales.value)} net sales</>}
-        {profit && profit.value !== null && <>, profit {fmt(profit, profit.value)}</>}
-        {moved && moving && <> — {moving.label.toLowerCase()} <span className="font-semibold tabular-nums">{moved}</span> on the same days before</>}
+        {orders && <><UiText>{fmt(orders, orders.value)} orders</UiText></>}
+        {sales && <><UiText>, {fmt(sales, sales.value)} net sales</UiText></>}
+        {profit && profit.value !== null && <><UiText>, profit {fmt(profit, profit.value)}</UiText></>}
+        {moved && moving && <UiText> — {moving.label.toLowerCase()} <span className="font-semibold tabular-nums">{moved}</span> on the same days before</UiText>}
         .
       </div>
 
       {targets}
 
       <p className="text-sm text-fg-muted">
-        {formatBookDate(data.range.from)} – {formatBookDate(data.range.to)}, compared with {formatBookDate(data.previousRange.from)} – {formatBookDate(data.previousRange.to)} (the same number of days just before).
+        <UiText>{formatBookDate(data.range.from)} – {formatBookDate(data.range.to)}, compared with {formatBookDate(data.previousRange.from)} – {formatBookDate(data.previousRange.to)} (the same number of days just before).</UiText>
       </p>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         {data.figures.map((f) => (
           <Card key={f.key} className="flex flex-col p-4 print:break-inside-avoid print:shadow-none" data-testid={`score-${f.key}`}>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm text-fg-muted">{f.label}</span>
+              <span className="text-sm text-fg-muted"><UiText>{f.label}</UiText></span>
               {f.status !== "neutral" && (
-                <span className="flex shrink-0 items-center gap-1.5 text-xs text-fg-muted" title={f.rule}>
+                <span className="flex shrink-0 items-center gap-1.5 text-xs text-fg-muted" title={t(f.rule)}>
                   <span className={cn("h-2 w-2 rounded-full", DOT[f.status])} aria-hidden />
                   {/* phones keep the dot; the word stays for screen readers */}
-                  <span className="max-sm:sr-only">{WORD[f.status]}</span>
+                  <span className="max-sm:sr-only"><UiText>{WORD[f.status]}</UiText></span>
                 </span>
               )}
             </div>
@@ -169,26 +171,26 @@ function ScorecardBody({ data, targets }: { data: targetsApi.Scorecard; targets:
             <p className="mt-auto pt-2 text-xs text-fg-muted tabular-nums">
               {f.previous !== null ? (
                 <>
-                  {fmt(f, f.previous)} before{change(f) && <span className="ml-1 font-medium text-fg">{change(f)}</span>}
+                  <UiText>{fmt(f, f.previous)} before</UiText>{change(f) && <span className="ml-1 font-medium text-fg">{change(f)}</span>}
                 </>
               ) : (
-                "Nothing to compare with"
+                <UiText>Nothing to compare with</UiText>
               )}
-              {f.target !== null && <> · target {fmt(f, f.target)}</>}
+              {f.target !== null && <> <UiText>· target {fmt(f, f.target)}</UiText></>}
             </p>
           </Card>
         ))}
       </div>
 
-      <section aria-label="What changed" data-testid="scorecard-changes">
-        <h3 className="ui-subheading mb-2">What changed</h3>
+      <section aria-label={t("What changed")} data-testid="scorecard-changes">
+        <h3 className="ui-subheading mb-2"><UiText>What changed</UiText></h3>
         {movers.length ? (
           <ul className="ui-card divide-y divide-line-subtle p-0">
             {movers.map(({ f, pct }) => (
               <li key={f.key} className="flex items-center gap-3 px-4 py-2.5 text-sm">
                 <span className={cn("h-2 w-2 shrink-0 rounded-full", DOT[f.status])} aria-hidden />
                 <span className="min-w-0 flex-1 text-fg">
-                  {f.label} {pct >= 0 ? "up" : "down"} <span className="font-semibold tabular-nums">{Math.abs(pct).toFixed(0)}%</span>
+                  <UiText>{f.label}</UiText> <UiText>{pct >= 0 ? "up" : "down"} <span className="font-semibold tabular-nums">{Math.abs(pct).toFixed(0)}%</span></UiText>
                 </span>
                 <span className="shrink-0 text-xs tabular-nums text-fg-muted">
                   {fmt(f, f.previous)} → {fmt(f, f.value)}
@@ -197,13 +199,13 @@ function ScorecardBody({ data, targets }: { data: targetsApi.Scorecard; targets:
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-fg-muted">Nothing moved more than 5% against the same days before.</p>
+          <p className="text-sm text-fg-muted"><UiText>Nothing moved more than 5% against the same days before.</UiText></p>
         )}
       </section>
 
       {data.money && (
-        <section aria-label="Money now">
-          <h3 className="ui-subheading mb-2">Money now</h3>
+        <section aria-label={t("Money now")}>
+          <h3 className="ui-subheading mb-2"><UiText>Money now</UiText></h3>
           <div tabIndex={0} className="ui-card overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50">
             <dl className="flex min-w-max divide-x divide-line-subtle">
               {[
@@ -213,7 +215,7 @@ function ScorecardBody({ data, targets }: { data: targetsApi.Scorecard; targets:
                 ["Stock, at cost", data.money.stock],
               ].map(([label, value]) => (
                 <div key={label as string} className="min-w-[10rem] flex-1 px-4 py-3">
-                  <dt className="text-xs text-fg-muted">{label}</dt>
+                  <dt className="text-xs text-fg-muted"><UiText>{label}</UiText></dt>
                   <dd className="mt-0.5 text-lg font-semibold tabular-nums text-fg">{formatPriceWhole(value as number, data.currency)}</dd>
                 </div>
               ))}
@@ -223,7 +225,7 @@ function ScorecardBody({ data, targets }: { data: targetsApi.Scorecard; targets:
       )}
 
       <p className="text-xs text-fg-subtle">
-        Colours: a figure with a target follows the target (red when behind a steady pace through the month). Others compare with the same number of days before — green within 5 %, amber 5–15 % worse, red more than 15 % worse. A loss is always red; ad spend is shown, not judged.
+        <UiText>Colours: a figure with a target follows the target (red when behind a steady pace through the month). Others compare with the same number of days before — green within 5 %, amber 5–15 % worse, red more than 15 % worse. A loss is always red; ad spend is shown, not judged.</UiText>
       </p>
     </>
   );

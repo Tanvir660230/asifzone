@@ -193,7 +193,7 @@ export default function PurchasePage() {
       )}
 
       {paying && account.isError && (
-        <Alert variant="danger" title="The supplier's account couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => void account.refetch()}>Retry</Button>}>{getErrorMessage(account.error, "")}</Alert>
+        <Alert variant="danger" loadFailed title="The supplier's account couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => void account.refetch()}>Retry</Button>}>{getErrorMessage(account.error, "")}</Alert>
       )}
       {paying && account.data && !account.isFetching && (
         <SupplierPaymentModal

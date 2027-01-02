@@ -15,6 +15,7 @@ import { idempotencyKeyFor, settleIdempotencyKey } from "@/lib/idempotency";
 import { cn } from "@/lib/utils";
 import { num, spacedUnit, todayLocal, variantWords } from "./stock-shared";
 import { ProblemAlert } from "./stock-problem";
+import { UiText } from "@/components/ui/ui-text";
 
 const SHORT: Array<{ value: CountReason; label: string }> = [
   { value: "DAMAGED", label: "Damaged" }, { value: "LOST", label: "Lost" }, { value: "SAMPLE", label: "Given as samples" }, { value: "COUNT_FIX", label: "Miscounted before" },
@@ -120,8 +121,8 @@ export function GuidedCount({ overview, due, showCost, onClose }: { overview: St
         ) : done ? (
           <div className="space-y-3" data-testid="guided-summary">
             <p className="text-sm text-fg">{num(entered.length - short.length - over.length)} match · <span className={short.length ? "text-danger-fg" : undefined}>{num(short.length)} short</span> · {num(over.length)} over</p>
-            {showCost && short.length > 0 && <p className="text-sm text-fg-muted">Loss at average cost: <span className="font-semibold tabular-nums text-fg">{formatPrice(lossValue)}</span></p>}
-            {incompleteGrid && <p className="text-sm text-danger-fg" role="alert">Count every size of a product, or skip all of them — go back to fill the empty ones.</p>}
+            {showCost && short.length > 0 && <p className="text-sm text-fg-muted"><UiText>Loss at average cost:</UiText> <span className="font-semibold tabular-nums text-fg">{formatPrice(lossValue)}</span></p>}
+            {incompleteGrid && <p className="text-sm text-danger-fg" role="alert"><UiText>Count every size of a product, or skip all of them — go back to fill the empty ones.</UiText></p>}
             <ul className="ui-inset divide-y divide-line-subtle text-sm">
               {entered.map((i) => (
                 <li key={i.variantId} className="flex justify-between gap-3 px-3 py-2">
@@ -137,7 +138,7 @@ export function GuidedCount({ overview, due, showCost, onClose }: { overview: St
               <p className="text-xl font-semibold leading-snug text-fg">{name(step)}</p>
               <p className="mt-1 text-sm text-fg-muted">The books say {num(step.expectedOnShelf)}{unit(step)}{step.reserved > 0 ? `, ${num(step.reserved)} of them packed for orders` : ""}.</p>
             </div>
-            <label htmlFor="guided-qty" className="sr-only">How many are on the shelf</label>
+            <label htmlFor="guided-qty" className="sr-only"><UiText>How many are on the shelf</UiText></label>
             <div className="flex items-center gap-2">
               <Button
                 type="button"
@@ -209,10 +210,10 @@ export function GuidedCount({ overview, due, showCost, onClose }: { overview: St
                 </div>
               </div>
             )}
-            {/^\d+$/.test(value(step)) && diff(step) === 0 && <p className="text-sm text-success-fg" data-testid="guided-match">Matches the books.</p>}
+            {/^\d+$/.test(value(step)) && diff(step) === 0 && <p className="text-sm text-success-fg" data-testid="guided-match"><UiText>Matches the books.</UiText></p>}
           </div>
         ) : (
-          <p className="text-sm text-fg-muted">Nothing to count this week.</p>
+          <p className="text-sm text-fg-muted"><UiText>Nothing to count this week.</UiText></p>
         )}
       </div>
     </Modal>

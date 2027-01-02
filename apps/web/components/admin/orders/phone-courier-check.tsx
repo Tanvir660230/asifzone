@@ -10,6 +10,7 @@ import type { PhoneHistory } from "@/lib/admin/phone-history";
 import { formatCount, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CourierBreakdown, TRUST_ICON, TRUST_TONE, TRUST_VARIANT } from "./courier-record";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 /**
  * Steadfast's record of the number being typed on a new order (2026-12-09): as soon as the phone is a full mobile, its
@@ -18,6 +19,7 @@ import { CourierBreakdown, TRUST_ICON, TRUST_TONE, TRUST_VARIANT } from "./couri
  * stored (no Steadfast call); "Check again" asks Steadfast now. Admin only; a signal for staff, never a block.
  */
 export function PhoneCourierCheck({ phone, history }: { phone: string; history: PhoneHistory | null }) {
+  const say = useUiWords();
   const key = parseBdPhone(phone).phone;
   const qc = useQueryClient();
   const queryKey = ["phone-courier-score", key] as const;
@@ -38,7 +40,7 @@ export function PhoneCourierCheck({ phone, history }: { phone: string; history: 
     return (
       <div className={cn(shell, "flex items-center gap-2 text-xs text-fg-muted")} aria-live="polite" data-testid="phone-courier-loading">
         <RefreshCw size={13} className="animate-spin" aria-hidden="true" />
-        Checking this number with Steadfast…
+        <UiText>Checking this number with Steadfast…</UiText>
       </div>
     );
   }
@@ -49,10 +51,10 @@ export function PhoneCourierCheck({ phone, history }: { phone: string; history: 
       <div className={cn(shell, "flex items-center justify-between gap-2 text-xs text-fg-muted")} data-testid="phone-courier-error">
         <span className="flex items-center gap-1.5">
           <AlertTriangle size={13} className="text-warning-fg" aria-hidden="true" />
-          Couldn&apos;t get the Steadfast record right now.
+          <UiText>Couldn&apos;t get the Steadfast record right now.</UiText>
         </span>
         <button type="button" className="font-medium text-fg underline-offset-2 hover:underline" onClick={() => void q.refetch()}>
-          Try again
+          <UiText>Try again</UiText>
         </button>
       </div>
     );
@@ -83,21 +85,22 @@ export function PhoneCourierCheck({ phone, history }: { phone: string; history: 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <Badge variant={TRUST_VARIANT[t.level]} dot>
-              {COURIER_TRUST_LEVEL_LABEL[t.level]}
+              <UiText>{COURIER_TRUST_LEVEL_LABEL[t.level]}</UiText>
             </Badge>
             {t.pct !== null && (
               <span className={cn("text-sm font-semibold tabular-nums", tone.text)} data-testid="phone-courier-pct">
-                {t.pct}% likely delivered
+                <UiText>{t.pct}% likely delivered</UiText>
               </span>
             )}
           </div>
-          {!t.courier && <p className="mt-1 text-xs text-fg">{t.others ? "No parcels with Steadfast yet." : "No parcels with any courier yet — a new buyer."}</p>}
+          {!t.courier && <p className="mt-1 text-xs text-fg"><UiText>{t.others ? "No parcels with Steadfast yet." : "No parcels with any courier yet — a new buyer."}</UiText></p>}
           {(t.store.delivered > 0 || t.store.refused > 0) && (
             <p className="mt-0.5 text-xs text-fg">
-              This store: <span className="tabular-nums">{formatCount(t.store.delivered)}</span> delivered
+              <UiText>This store: <span className="tabular-nums">{formatCount(t.store.delivered)}</span> delivered</UiText>
               {t.store.refused > 0 && (
                 <span className="text-danger-fg">
-                  {" "}· <span className="tabular-nums">{formatCount(t.store.refused)}</span> refused
+                  {" "}
+                  <UiText>· <span className="tabular-nums">{formatCount(t.store.refused)}</span> refused</UiText>
                 </span>
               )}
             </p>
@@ -105,19 +108,18 @@ export function PhoneCourierCheck({ phone, history }: { phone: string; history: 
           {t.reports.count > 0 && (
             <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-danger-fg" data-testid="phone-courier-reports">
               <AlertTriangle size={12} aria-hidden="true" />
-              {formatCount(t.reports.count)} fraud report{t.reports.count === 1 ? "" : "s"} by other merchants
-              {t.reports.doubtful ? " (Steadfast marks them doubtful)" : ""}
+              <UiText>{formatCount(t.reports.count)} fraud report{t.reports.count === 1 ? "" : "s"} by other merchants{t.reports.doubtful ? " (Steadfast marks them doubtful)" : ""}</UiText>
             </p>
           )}
-          <p className="mt-1 text-xs font-medium text-fg">{COURIER_TRUST_ADVICE_TEXT[t.advice]}</p>
+          <p className="mt-1 text-xs font-medium text-fg"><UiText>{COURIER_TRUST_ADVICE_TEXT[t.advice]}</UiText></p>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
-          {s.checkedAt && <span className="hidden text-caption text-fg-subtle sm:inline">{timeAgo(s.checkedAt)}</span>}
+          {s.checkedAt && <span className="hidden text-caption text-fg-subtle sm:inline"><UiText>{timeAgo(s.checkedAt)}</UiText></span>}
           <IconButton
             variant="ghost"
             size="sm"
-            aria-label="Check this number with Steadfast again"
-            title="Check again"
+            aria-label={say("Check this number with Steadfast again")}
+            title={say("Check again")}
             onClick={() => void recheck()}
             disabled={q.isFetching}
             data-testid="phone-courier-recheck"

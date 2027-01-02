@@ -8,7 +8,7 @@ import { DateRangePicker } from "@/components/admin/date-range-picker";
 import { ReportsSheet } from "@/components/admin/analytics/reports-sheet";
 import { useBiDateRange } from "@/components/admin/bi-date-range-context";
 import { SegmentedControl } from "@/components/ui/tabs";
-import { QueryErrorNotice } from "@/components/admin/query-error-notice";
+import { useUiWords } from "@/components/ui/ui-text";
 
 export interface AnalyticsView {
   value: string;
@@ -29,6 +29,7 @@ interface AnalyticsTabProps {
 }
 
 function AnalyticsTabInner({ title, description, views, lead }: AnalyticsTabProps) {
+  const t = useUiWords();
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -60,15 +61,14 @@ function AnalyticsTabInner({ title, description, views, lead }: AnalyticsTabProp
           </div>
         }
       />
-      <ModuleTabs className="" aria-label="Analytics tabs" />
+      <ModuleTabs className="" aria-label={t("Analytics tabs")} />
       {views.length > 1 && (
         <div data-phone-row="" className="print:hidden">
-          <SegmentedControl aria-label={`${title} views`} size="md" value={current.value} onChange={setView} options={views.map((v) => ({ value: v.value, label: v.label }))} />
+          <SegmentedControl aria-label={t("{page} views").replace("{page}", t(title))} size="md" value={current.value} onChange={setView} options={views.map((v) => ({ value: v.value, label: v.label }))} />
         </div>
       )}
       {lead}
       {/* A view is many independent figures; one that fails stays empty, so say so here and offer a retry. */}
-      <QueryErrorNotice className="print:hidden" />
       {/* React.lazy, not next/dynamic: next/dynamic adds a <link rel=preload> without the CSP nonce, which the strict
           policy blocks (a console error, and no preload); lazy chunks load through webpack's runtime under 'strict-dynamic'. */}
       <Suspense fallback={<AnalyticsViewSkeleton />}>

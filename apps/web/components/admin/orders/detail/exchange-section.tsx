@@ -27,13 +27,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api-client";
 import * as api from "@/lib/api/door-swap";
-import { getProductBySlug } from "@/lib/api/storefront";
 import { formatPrice, formatStoreDateTime } from "@/lib/format";
 import { idempotencyKeyFor, settleIdempotencyKey } from "@/lib/idempotency";
 import { cn } from "@/lib/utils";
-import { VariantChooser } from "@/components/orders/adjustments/product-picker";
+import { ExchangeReplacement } from "./exchange-replacement";
 import { orderKeys, type OrderPermissions } from "../order-domain";
 import { DetailSection } from "./detail-section";
+import { UiText } from "@/components/ui/ui-text";
 
 const keys = {
   exchanges: (id: string) => [...orderKeys.detail(id), "exchanges"] as const,
@@ -71,6 +71,7 @@ const OUTCOMES: Partial<Record<SwapStatusValue, OutcomeOption[]>> = {
 };
 const CHANNEL_LABEL: Record<IssueChannelValue, string> = { CALL: "Phone call", WHATSAPP: "WhatsApp", MESSENGER: "Messenger", OTHER: "Other" };
 const EXCHANGEABLE = ["DELIVERED", "PARTIALLY_DELIVERED"];
+const WAITS_FOR_DELIVERY = ["SHIPPED"];
 const itemLabel = (i: { productNameSnapshot: string; sizeSnapshot: string | null; colorSnapshot: string | null }) =>
   [i.productNameSnapshot, [i.sizeSnapshot, i.colorSnapshot].filter(Boolean).join(" / ")].filter(Boolean).join(" — ");
 
@@ -87,6 +88,8 @@ export function ExchangeSection({ order, perms }: { order: Order; perms: OrderPe
   const problems = issues.data?.issues ?? [];
   const canExchange = perms.manage && !order.deletedAt && EXCHANGEABLE.includes(order.status);
   const canReport = perms.manage && !order.deletedAt;
+  // Sent but not Delivered here yet (the courier may already say delivered and be waiting to confirm it).
+  const waitsForDelivery = perms.manage && !order.deletedAt && WAITS_FOR_DELIVERY.includes(order.status);
   if (!canReport && rows.length === 0 && problems.length === 0) return null;
 
   return (
@@ -102,6 +105,7 @@ export function ExchangeSection({ order, perms }: { order: Order; perms: OrderPe
               <MessageSquareWarning size={14} aria-hidden="true" /> Report a problem
             </Button>
           )}
+          {waitsForDelivery && <p className="self-center text-xs text-fg-muted" data-testid="exchange-needs-delivered">Exchange opens when this order is marked Delivered.</p>}
           {canExchange && (
             <Button size="sm" variant="outline" onClick={() => { setAnswering(null); setDialog("exchange"); }} data-testid="start-exchange">
               <ArrowLeftRight size={14} aria-hidden="true" /> Exchange
@@ -333,7 +337,6 @@ function ExchangeDialog({ order, issueId, issues, onClose }: { order: Order; iss
   const [override, setOverride] = useState("");
   const ourFault = EXCHANGE_OUR_FAULT.includes(reason);
   const slug = item?.live?.productSlug ?? null;
-  const product = useQuery({ queryKey: ["product-slug", slug], queryFn: () => getProductBySlug(slug!), enabled: Boolean(slug) });
   useEffect(() => setVariantId(null), [itemId]);
 
   const input = item && variantId
@@ -372,7 +375,7 @@ function ExchangeDialog({ order, issueId, issues, onClose }: { order: Order; iss
       open
       onClose={onClose}
       title="Exchange"
-      description="The new size goes out with the full price protected as cash on delivery. The rider takes only the exchange amount when the customer hands the old item over."
+      description="The new item goes out with the full price protected as cash on delivery. The rider takes only the exchange amount when the customer hands the old item over."
       widthClassName="max-w-xl"
       footer={
         <>
@@ -404,23 +407,20 @@ function ExchangeDialog({ order, issueId, issues, onClose }: { order: Order; iss
           </Field>
         )}
         {item && (
-          <div data-testid="exchange-variant">
-            <p className="mb-1.5 text-sm font-medium text-fg">
-              New size or colour <span className="font-normal text-fg-muted">(now {[item.sizeSnapshot, item.colorSnapshot].filter(Boolean).join(" / ")})</span>
-            </p>
-            {!slug ? (
-              <p className="text-sm text-fg-muted">This product is no longer in the catalogue — create the replacement as a new order.</p>
-            ) : product.isError ? (
-              <p className="text-sm text-danger-fg">Couldn&apos;t load the sizes — try again.</p>
-            ) : !product.data ? (
-              <div className="h-11 rounded-xl ui-skeleton" aria-busy="true" />
-            ) : (
-              <VariantChooser product={product.data.product} exclude={[item.variantId]} selected={variantId} onSelect={setVariantId} />
-            )}
-          </div>
+          <ExchangeReplacement
+            ownSlug={slug}
+            ownVariantId={item.variantId}
+            now={[item.sizeSnapshot, item.colorSnapshot].filter(Boolean).join(" / ")}
+            selected={variantId}
+            onSelect={setVariantId}
+            onProductChange={(other) => {
+              // Another product is almost always another colour; a person can still say otherwise below.
+              if (other && reason === "CUSTOMER_SIZE") setReason("CUSTOMER_COLOR");
+            }}
+          />
         )}
         <fieldset>
-          <legend className="mb-1.5 text-sm font-medium text-fg">Why</legend>
+          <legend className="mb-1.5 text-sm font-medium text-fg"><UiText>Why</UiText></legend>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {EXCHANGE_REASONS.map((r) => (
               <button

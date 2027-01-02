@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { getSectionDef, DISPLAY_LOCALE } from "@clothing-brand/shared";
 import * as productsApi from "@/lib/api/products";
+import { UiText } from "@/components/ui/ui-text";
 
 const ACTION_LABELS: Record<string, string> = {
   "product.created": "Product created",
@@ -64,9 +65,9 @@ export function ProductHistory({ productId }: { productId: string }) {
   const [page, setPage] = useState(1);
   const { data, isLoading, isError } = useQuery({ queryKey: ["product-history", productId, page], queryFn: () => productsApi.getProductHistory(productId, page) });
 
-  if (isLoading) return <p className="text-sm text-fg-subtle">Loading history…</p>;
-  if (isError || !data) return <p className="text-sm text-danger-fg">Couldn&rsquo;t load the history.</p>;
-  if (data.items.length === 0) return <p className="text-sm text-fg-muted">No changes recorded yet.</p>;
+  if (isLoading) return <p className="text-sm text-fg-subtle"><UiText>Loading history…</UiText></p>;
+  if (isError || !data) return <p className="text-sm text-danger-fg"><UiText>Couldn&rsquo;t load the history.</UiText></p>;
+  if (data.items.length === 0) return <p className="text-sm text-fg-muted"><UiText>No changes recorded yet.</UiText></p>;
 
   const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
   return (
@@ -76,11 +77,11 @@ export function ProductHistory({ productId }: { productId: string }) {
           <li key={item.id} className="ui-card p-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="text-sm font-medium text-fg">
-                {ACTION_LABELS[item.action] ?? item.action}
-                {item.metadata?.bulk && <span className="ml-1.5 text-xs font-normal text-fg-subtle">(bulk)</span>}
+                <UiText>{ACTION_LABELS[item.action] ?? item.action}</UiText>
+                {item.metadata?.bulk && <span className="ml-1.5 text-xs font-normal text-fg-subtle"><UiText>(bulk)</UiText></span>}
               </span>
               <span className="text-xs text-fg-subtle">
-                {item.admin?.name ?? "System"} · {new Date(item.createdAt).toLocaleString(DISPLAY_LOCALE)}
+                <UiText>{item.admin?.name ?? "System"} · {new Date(item.createdAt).toLocaleString(DISPLAY_LOCALE)}</UiText>
               </span>
             </div>
             {item.metadata?.changes && item.metadata.changes.length > 0 && (
@@ -102,7 +103,7 @@ export function ProductHistory({ productId }: { productId: string }) {
             Newer
           </Button>
           <span>
-            Page {page} of {totalPages}
+            <UiText>Page {page} of {totalPages}</UiText>
           </span>
           <Button type="button" variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
             Older

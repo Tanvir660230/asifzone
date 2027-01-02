@@ -12,6 +12,7 @@ import { ApiError } from "@/lib/api-client";
 import { decideDoorShortfall } from "@/lib/api/admin-orders";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * The courier collected less than the order says (docs/PAYMENT_LEDGER.md §5d): one person says once what it was. Used on the
@@ -115,7 +116,7 @@ export function DoorShortfallCard({
               >
                 <input type="radio" name={`door-${orderId}`} className="mt-0.5 size-4 shrink-0" checked={choice === o.id} disabled={Boolean(o.blocked)} onChange={() => setChoice(o.id)} />
                 <span className="min-w-0">
-                  <span className="block font-medium text-fg">{o.title}</span>
+                  <span className="block font-medium text-fg"><UiText>{o.title}</UiText></span>
                   <span className="block text-fg-muted">{o.blocked ?? o.meaning}</span>
                 </span>
               </label>

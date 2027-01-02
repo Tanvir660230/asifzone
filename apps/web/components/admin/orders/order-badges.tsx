@@ -16,6 +16,9 @@ import {
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { OrderRisk } from "@/lib/api/admin-analytics";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
+import { courierReason } from "@/lib/admin/sentence-words";
 
 /** Order status pill: icon + words, so the state never depends on color alone. Colors stay centralized in lib/format. */
 /** Order hold (docs/ORDER_HOLD.md): "On hold · 26 Nov", or "Hold due" once the date has come. */
@@ -31,7 +34,7 @@ export function HoldChip({ holdUntil }: { holdUntil?: string | null }) {
         due ? "bg-warning-100 text-warning-fg" : "bg-info-100 text-info-fg",
       )}
     >
-      {due ? "Hold due" : `On hold · ${formatStoreDate(holdUntil, { day: "numeric", month: "short" })}`}
+      <UiText>{due ? "Hold due" : `On hold · ${formatStoreDate(holdUntil, { day: "numeric", month: "short" })}`}</UiText>
     </span>
   );
 }
@@ -46,7 +49,7 @@ export function OrderStatusBadge({ status, short = false, className }: { status:
       )}
     >
       <OrderStatusIcon status={status} size={12} className="shrink-0" />
-      {short ? orderStatusShortLabel(status) : orderStatusLabel(status)}
+      <UiText>{short ? orderStatusShortLabel(status) : orderStatusLabel(status)}</UiText>
     </span>
   );
 }
@@ -69,9 +72,10 @@ export function PaymentBadges({
    * stand out instead of hiding among a column of identical "COD · Unpaid" badges. */
   quiet?: boolean;
 }) {
+  const t = useUiWords();
   if (quiet && method === "COD" && status === "UNPAID") {
     return (
-      <span className="text-xs text-fg-subtle" title="Cash on delivery — not collected yet">
+      <span className="text-xs text-fg-subtle" title={t("Cash on delivery — not collected yet")}>
         COD
       </span>
     );
@@ -83,11 +87,11 @@ export function PaymentBadges({
           "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold",
           method === "COD" ? "bg-surface-hover text-fg" : "bg-info-100 text-info-fg",
         )}
-        title={method === "COD" ? "Cash on delivery" : `Paid online (${method})`}
+        title={method === "COD" ? t("Cash on delivery") : `${t("Paid online")} (${method})`}
       >
-        {paymentMethodLabel(method)}
+        <UiText>{paymentMethodLabel(method)}</UiText>
       </span>
-      <span className={cn("text-xs font-medium", paymentStatusTextClass(status))}>{paymentStatusLabel(status)}</span>
+      <span className={cn("text-xs font-medium", paymentStatusTextClass(status))}><UiText>{paymentStatusLabel(status)}</UiText></span>
     </span>
   );
 }
@@ -98,21 +102,22 @@ type CourierFacts = Pick<Order, "courierConsignmentId" | "courierStatus" | "cour
 /** `hideSyncError`: the list already says the courier sync is failing for many orders at once (a key or connection
  * problem, one banner) — the same red mark on every row would only repeat it. */
 export function CourierCell({ order, compact = false, hideSyncError = false }: { order: CourierFacts; compact?: boolean; hideSyncError?: boolean }) {
-  if (!order.courierConsignmentId) return <span className="whitespace-nowrap text-xs text-fg-subtle">Not booked</span>;
+  const t = useUiWords();
+  if (!order.courierConsignmentId) return <span className="whitespace-nowrap text-xs text-fg-subtle"><UiText>Not booked</UiText></span>;
   return (
     <span className="flex flex-col gap-0.5">
       <span className="flex items-center gap-1.5">
         <span
           className={cn("inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", order.courierExternal ? "bg-surface-hover text-fg" : courierStatusBadgeClass(order.courierStatus ?? ""))}
           title={
-            order.courierExternal
+            t(order.courierExternal
               ? "Booked on another courier account — its status isn't checked here; set the order's status by hand"
               : order.courierStatus
                 ? courierStatusDescription(order.courierStatus)
-                : "Booked — status not yet reported"
+                : "Booked — status not yet reported")
           }
         >
-          {order.courierExternal ? "Other account" : order.courierStatus ? courierStatusLabel(order.courierStatus) : "Booked"}
+          <UiText>{order.courierExternal ? "Other account" : order.courierStatus ? courierStatusLabel(order.courierStatus) : "Booked"}</UiText>
         </span>
         {order.courierTrackingLink && (
           <a
@@ -120,22 +125,22 @@ export function CourierCell({ order, compact = false, hideSyncError = false }: {
             target="_blank"
             rel="noreferrer"
             className="inline-flex h-6 w-6 items-center justify-center rounded-full text-fg-subtle hover:bg-accent/[0.05] hover:text-info-fg"
-            aria-label="Track parcel (opens courier site)"
-            title="Track parcel"
+            aria-label={t("Track parcel (opens courier site)")}
+            title={t("Track parcel")}
           >
             <ExternalLink size={13} />
           </a>
         )}
         {order.courierSyncError && !hideSyncError && (
-          <span className="inline-flex items-center text-danger-fg" title={`Sync failed: ${order.courierSyncError}`}>
+          <span className="inline-flex items-center text-danger-fg" title={fill(t("Courier sync failed: {why}"), { why: order.courierSyncError })}>
             <AlertTriangle size={13} aria-hidden="true" />
-            <span className="sr-only">Courier sync failed: {order.courierSyncError}</span>
+            <span className="sr-only">{fill(t("Courier sync failed: {why}"), { why: order.courierSyncError })}</span>
           </span>
         )}
       </span>
       {!compact && (
         <span className="text-xs text-fg-subtle">
-          {order.courierExternal ? "Updated by hand" : order.courierStatusSyncedAt ? `Synced ${timeAgo(order.courierStatusSyncedAt)}` : "Never synced"}
+          {order.courierExternal ? t("Updated by hand") : order.courierStatusSyncedAt ? fill(t("Synced {when}"), { when: t(timeAgo(order.courierStatusSyncedAt)) }) : t("Never synced")}
         </span>
       )}
     </span>
@@ -153,9 +158,10 @@ function riskLabel(risk: OrderRisk): string {
 /** COD risk from the phone's history at this store (§4.8). Nothing for a low-risk order — only what's worth a look — and
  * nothing when the only reason is the courier's score, which the courier record badge (CourierTrustBadge) already shows beside it. */
 export function OrderRiskBadge({ risk, iconOnly = false }: { risk: OrderRisk | undefined; /** The triangle alone (phone cards); the words stay for screen readers and in the tooltip. */ iconOnly?: boolean }) {
+  const t = useUiWords();
   if (!risk || risk.level === "low") return null;
   if (risk.reasons.every((r) => r.startsWith("Courier success rate"))) return null;
-  const why = risk.reasons.join(" · ");
+  const why = risk.reasons.map((r) => courierReason(t, r)).join(" · ");
   return (
     <span
       className={cn(
@@ -165,8 +171,8 @@ export function OrderRiskBadge({ risk, iconOnly = false }: { risk: OrderRisk | u
       title={why}
     >
       <AlertTriangle size={11} aria-hidden="true" />
-      <span className="sr-only">{risk.level === "high" ? "High" : "Some"} COD risk: {why}. </span>
-      {!iconOnly && <span aria-hidden="true">{riskLabel(risk)}</span>}
+      <span className="sr-only">{fill(risk.level === "high" ? t("High COD risk: {why}.") : t("Some COD risk: {why}."), { why })} </span>
+      {!iconOnly && <span aria-hidden="true"><UiText>{riskLabel(risk)}</UiText></span>}
     </span>
   );
 }

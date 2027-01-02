@@ -16,7 +16,6 @@ import {
   Ban,
   Boxes,
   Clock,
-  Info,
   MapPin,
   CreditCard,
   Megaphone,
@@ -45,7 +44,9 @@ import * as analyticsApi from "@/lib/api/admin-analytics";
 import * as notificationsApi from "@/lib/api/notifications";
 import * as metricsApi from "@/lib/api/metrics";
 import { formatPrice, formatPriceWhole, timeAgo } from "@/lib/format";
+import { paymentMethodLabel } from "@/components/admin/orders/order-filters";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 function toBarItems<T>(
   rows: T[] | undefined,
@@ -84,6 +85,7 @@ export default function ExecutiveOverviewPage() {
   // app/admin/(shell)/bi/layout.tsx) — previously this page ignored it entirely, so changing the
   // date range visibly did nothing on the page an owner lands on first.
   const { range } = useBiDateRange();
+  const t = useUiWords();
   const rangeKey = `${range.from.toISOString()}:${range.to.toISOString()}`;
   const rangeDays = daysBetween(range.from, range.to);
 
@@ -152,26 +154,29 @@ export default function ExecutiveOverviewPage() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="ui-subheading">Business summary</h2>
-              {overview && <Badge variant={healthStatus.variant} dot>{healthStatus.label}</Badge>}
+              <h2 className="ui-subheading"><UiText>Business summary</UiText></h2>
+              {overview && <Badge variant={healthStatus.variant} dot><UiText>{healthStatus.label}</UiText></Badge>}
             </div>
             <p className="text-sm text-fg-muted">
               {revenueSeries ? (
                 <>
-                  Last {rangeDays} day{rangeDays === 1 ? "" : "s"}:{" "}
-                  <span className="font-semibold tabular-nums text-fg">{formatPrice(periodRevenue)}</span> net sales across{" "}
-                  <span className="font-medium tabular-nums text-fg">{periodOrders.toLocaleString(DISPLAY_LOCALE)}</span> order{periodOrders === 1 ? "" : "s"}
-                  {revenueTrendPct !== null ? ` (${revenueTrendPct >= 0 ? "+" : ""}${revenueTrendPct.toFixed(1)}% vs prior)` : ""}.
+                  <UiText>
+                    Last {rangeDays} day{rangeDays === 1 ? "" : "s"}: <span className="font-semibold tabular-nums text-fg">{formatPrice(periodRevenue)}</span> net sales
+                    across <span className="font-medium tabular-nums text-fg">{periodOrders.toLocaleString(DISPLAY_LOCALE)}</span> order{periodOrders === 1 ? "" : "s"}
+                    {revenueTrendPct !== null ? ` (${revenueTrendPct >= 0 ? "+" : ""}${revenueTrendPct.toFixed(1)}% vs prior).` : "."}
+                  </UiText>
                   {overview && (
                     <>
-                      {" "}Return rate is{" "}
-                      <span className={cn("font-medium tabular-nums", returnRate > 10 ? "text-warning-fg" : "text-fg")}>{returnRate.toFixed(1)}%</span>
-                      {lowStockCount > 0 ? ` · ${lowStockCount} item${lowStockCount === 1 ? "" : "s"} low on stock.` : "."}
+                      {" "}
+                      <UiText>
+                        Return rate is <span className={cn("font-medium tabular-nums", returnRate > 10 ? "text-warning-fg" : "text-fg")}>{returnRate.toFixed(1)}%</span>
+                        {lowStockCount > 0 ? ` · ${lowStockCount} item${lowStockCount === 1 ? "" : "s"} low on stock.` : "."}
+                      </UiText>
                     </>
                   )}
                 </>
               ) : (
-                "Preparing your business summary…"
+                <UiText>Preparing your business summary…</UiText>
               )}
             </p>
           </div>
@@ -179,19 +184,19 @@ export default function ExecutiveOverviewPage() {
             href="/admin/finance/profit"
             className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface-muted px-3.5 py-2 text-xs font-semibold text-fg ring-1 ring-line-subtle transition-colors hover:ring-line-strong"
           >
-            Open Profit report <ArrowUpRight size={13} aria-hidden="true" />
+            <UiText>Open Profit report</UiText> <ArrowUpRight size={13} aria-hidden="true" />
           </Link>
         </div>
         {overview && (
           <div className="mt-3 flex flex-wrap gap-2 border-t border-line-subtle pt-3 text-xs">
             <Link href="/admin/orders/returns-in" className="rounded-full bg-surface-muted px-2.5 py-1 text-fg-muted hover:text-fg">
-              Returns: <span className={cn("font-semibold tabular-nums", returnRate > 10 ? "text-warning-fg" : "text-success-fg")}>{returnRate.toFixed(1)}%</span>
+              <UiText>Returns:</UiText> <span className={cn("font-semibold tabular-nums", returnRate > 10 ? "text-warning-fg" : "text-success-fg")}>{returnRate.toFixed(1)}%</span>
             </Link>
             <Link href="/admin/inventory" className="rounded-full bg-surface-muted px-2.5 py-1 text-fg-muted hover:text-fg">
-              Low stock: <span className={cn("font-semibold tabular-nums", lowStockCount > 0 ? "text-warning-fg" : "text-fg")}>{lowStockCount}</span>
+              <UiText>Low stock:</UiText> <span className={cn("font-semibold tabular-nums", lowStockCount > 0 ? "text-warning-fg" : "text-fg")}>{lowStockCount}</span>
             </Link>
             <Link href="/admin/analytics/overview?view=insights" className="rounded-full bg-surface-muted px-2.5 py-1 text-fg-muted hover:text-fg">
-              Alerts: <span className={cn("font-semibold tabular-nums", criticalCount > 0 ? "text-danger-fg" : warningCount > 0 ? "text-warning-fg" : "text-success-fg")}>{criticalCount + warningCount}</span>
+              <UiText>Alerts:</UiText> <span className={cn("font-semibold tabular-nums", criticalCount > 0 ? "text-danger-fg" : warningCount > 0 ? "text-warning-fg" : "text-success-fg")}>{criticalCount + warningCount}</span>
             </Link>
           </div>
         )}
@@ -203,7 +208,7 @@ export default function ExecutiveOverviewPage() {
           (visitor funnel detail, per-status refund/return breakdowns) moved into its own titled
           section further down so this first screen stays a genuine at-a-glance read. */}
       <section
-        aria-label="Priority KPIs"
+        aria-label={t("Priority KPIs")}
         className="grid grid-cols-1 gap-4 lg:grid-cols-5"
       >
         {revenueSeries ? (
@@ -264,20 +269,20 @@ export default function ExecutiveOverviewPage() {
       {/* AI insights — surfaced this early on purpose: the brief asks for actionable insight over
           decorative charts, and a rule-based "here's what needs a decision" list is the highest-
           leverage thing on the page for someone with 15 seconds. */}
-      <section aria-label="AI insights">
+      <section aria-label={t("AI insights")}>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="ui-group-label">AI Insights &amp; Alerts</h2>
+          <h2 className="ui-group-label"><UiText>AI Insights &amp; Alerts</UiText></h2>
           <Link href="/admin/analytics/overview?view=insights" className="flex items-center gap-1 text-xs font-medium text-fg-muted hover:text-fg">
-            View all <ArrowUpRight size={12} />
+            <UiText>View all</UiText> <ArrowUpRight size={12} />
           </Link>
         </div>
         <div className="space-y-2.5">
           {!insights ? (
-            <p className="py-6 text-center text-sm text-fg-subtle max-sm:py-5">Checking for alerts…</p>
+            <p className="py-6 text-center text-sm text-fg-subtle max-sm:py-5"><UiText>Checking for alerts…</UiText></p>
           ) : topInsights.length === 0 ? (
             <Card className="flex items-center gap-3 p-4">
               <CheckCircle2 size={18} className="shrink-0 text-success-fg" />
-              <p className="text-sm text-fg-muted">No active alerts — nothing needs attention right now.</p>
+              <p className="text-sm text-fg-muted"><UiText>No active alerts — nothing needs attention right now.</UiText></p>
             </Card>
           ) : (
             topInsights.map((insight) => {
@@ -287,8 +292,8 @@ export default function ExecutiveOverviewPage() {
                 <Card key={insight.id} className={cn("flex items-start gap-3 p-4", style.classes)}>
                   <Icon size={18} className="mt-0.5 shrink-0" />
                   <div>
-                    <p className="text-sm font-semibold">{insight.title}</p>
-                    <p className="mt-0.5 text-sm opacity-90">{insight.detail}</p>
+                    <p className="text-sm font-semibold"><UiText>{insight.title}</UiText></p>
+                    <p className="mt-0.5 text-sm opacity-90"><UiText>{insight.detail}</UiText></p>
                   </div>
                 </Card>
               );
@@ -302,11 +307,11 @@ export default function ExecutiveOverviewPage() {
       <Card className="p-6 sm:p-8 max-sm:px-4 max-sm:py-5">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-fg-subtle">Sales trend</p>
-            <p className="mt-1 text-sm text-fg-muted">Daily realised net sales for the selected range.</p>
+            <p className="text-xs font-semibold text-fg-subtle"><UiText>Sales trend</UiText></p>
+            <p className="mt-1 text-sm text-fg-muted"><UiText>Daily realised net sales for the selected range.</UiText></p>
           </div>
           <Link href="/admin/analytics/sales" className="flex shrink-0 items-center gap-1 text-sm font-medium text-fg-muted hover:text-fg">
-            Sales Intelligence <ArrowUpRight size={14} />
+            <UiText>Sales Intelligence</UiText> <ArrowUpRight size={14} />
           </Link>
         </div>
         <div className="mt-6">
@@ -325,16 +330,16 @@ export default function ExecutiveOverviewPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5 max-sm:gap-4">
         <Card className="lg:col-span-3">
           <CardHeader className="flex items-center justify-between gap-3">
-            <CardTitle>Visitor → order conversion funnel</CardTitle>
+            <CardTitle><UiText>Visitor → order conversion funnel</UiText></CardTitle>
             <Link href="/admin/analytics/marketing?view=journey" className="flex shrink-0 items-center gap-1 text-xs font-medium text-fg-muted hover:text-fg">
-              Full journey <ArrowUpRight size={12} />
+              <UiText>Full journey</UiText> <ArrowUpRight size={12} />
             </Link>
           </CardHeader>
           <CardContent>{funnel ? <JourneyFunnel steps={funnel.steps} bottleneckKey={funnel.bottleneckKey} /> : <div className="h-64 animate-pulse rounded-2xl bg-surface-muted" />}</CardContent>
         </Card>
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>Orders by status</CardTitle>
+            <CardTitle><UiText>Orders by status</UiText></CardTitle>
           </CardHeader>
           <CardContent>{statusCounts && <OrderStatusBreakdown counts={statusCounts.counts} />}</CardContent>
         </Card>
@@ -344,16 +349,16 @@ export default function ExecutiveOverviewPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader className="flex items-center justify-between gap-3">
-            <CardTitle>Top products</CardTitle>
+            <CardTitle><UiText>Top products</UiText></CardTitle>
             <Link href="/admin/analytics/products" className="flex shrink-0 items-center gap-1 text-xs font-medium text-fg-muted hover:text-fg">
-              Product Intel <ArrowUpRight size={12} />
+              <UiText>Product Intel</UiText> <ArrowUpRight size={12} />
             </Link>
           </CardHeader>
           <CardContent>{topProducts && <TopProductsChart products={topProducts.products} />}</CardContent>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Top categories</CardTitle>
+            <CardTitle><UiText>Top categories</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             {topCategories && (
@@ -376,9 +381,9 @@ export default function ExecutiveOverviewPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader className="flex items-center justify-between gap-3">
-            <CardTitle>Customer analytics</CardTitle>
+            <CardTitle><UiText>Customer analytics</UiText></CardTitle>
             <Link href="/admin/analytics/customers" className="flex shrink-0 items-center gap-1 text-xs font-medium text-fg-muted hover:text-fg">
-              Customer Intel <ArrowUpRight size={12} />
+              <UiText>Customer Intel</UiText> <ArrowUpRight size={12} />
             </Link>
           </CardHeader>
           <CardContent>
@@ -408,7 +413,7 @@ export default function ExecutiveOverviewPage() {
         <Card>
           <CardHeader className="flex items-center gap-2">
             <MapPin size={16} className="text-fg-subtle" />
-            <CardTitle>Geographic sales distribution</CardTitle>
+            <CardTitle><UiText>Geographic sales distribution</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             {geo && (
@@ -432,7 +437,7 @@ export default function ExecutiveOverviewPage() {
         <Card>
           <CardHeader className="flex items-center gap-2">
             <CreditCard size={16} className="text-fg-subtle" />
-            <CardTitle>Payment method performance</CardTitle>
+            <CardTitle><UiText>Payment method performance</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             {paymentMethods && (
@@ -440,7 +445,7 @@ export default function ExecutiveOverviewPage() {
                 emptyLabel="No orders recorded yet for this range."
                 items={toBarItems(paymentMethods.methods, {
                   key: (m) => m.method,
-                  label: (m) => m.method,
+                  label: (m) => t(paymentMethodLabel(m.method)),
                   value: (m) => m.revenue,
                   valueLabel: (m) => `${formatPrice(m.revenue)} · ${m.orders}`,
                 })}
@@ -449,27 +454,23 @@ export default function ExecutiveOverviewPage() {
             {overview && (
               <div className="mt-4 flex items-center justify-between rounded-xl bg-surface-muted/60 px-3.5 py-3 text-sm">
                 <span className="flex items-center gap-1.5 text-fg-muted">
-                  <Clock size={14} className="text-warning-fg" /> Pending payments
+                  <Clock size={14} className="text-warning-fg" /> <UiText>Pending payments</UiText>
                 </span>
                 <span className="font-semibold tabular-nums text-fg">
                   {overview.pendingPaymentsCount} · {formatPrice(overview.pendingPaymentsAmount)}
                 </span>
               </div>
             )}
-            <p className="mt-2 text-xs text-fg-subtle">
-              Failed-payment analysis isn&apos;t available yet — the system doesn&apos;t currently record a distinct FAILED payment
-              status, only pending vs. successful. Pending is shown above as the closest signal.
-            </p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Megaphone size={16} className="text-fg-subtle" />
-              <CardTitle>Campaign performance</CardTitle>
+              <CardTitle><UiText>Campaign performance</UiText></CardTitle>
             </div>
             <Link href="/admin/analytics/marketing" className="flex shrink-0 items-center gap-1 text-xs font-medium text-fg-muted hover:text-fg">
-              Marketing <ArrowUpRight size={12} />
+              <UiText>Marketing</UiText> <ArrowUpRight size={12} />
             </Link>
           </CardHeader>
           <CardContent>
@@ -495,19 +496,19 @@ export default function ExecutiveOverviewPage() {
           <CardHeader className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <Boxes size={16} className="text-fg-subtle" />
-              <CardTitle>Inventory &amp; low stock</CardTitle>
+              <CardTitle><UiText>Inventory &amp; low stock</UiText></CardTitle>
               {lowStock && lowStock.variants.length > 0 && (
                 <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning-fg">{lowStock.variants.length}</span>
               )}
             </div>
             <Link href="/admin/analytics/products?view=inventory" className="flex shrink-0 items-center gap-1 text-xs font-medium text-fg-muted hover:text-fg">
-              Inventory Intel <ArrowUpRight size={12} />
+              <UiText>Inventory Intel</UiText> <ArrowUpRight size={12} />
             </Link>
           </CardHeader>
           <CardContent>
             {overview && (
               <div className="mb-4 flex items-center justify-between rounded-xl bg-surface-muted/60 px-3.5 py-3 text-sm">
-                <span className="text-fg-muted">Inventory value on hand</span>
+                <span className="text-fg-muted"><UiText>Inventory value on hand</UiText></span>
                 <span className="font-semibold tabular-nums text-fg">{formatPrice(overview.inventoryValue)}</span>
               </div>
             )}
@@ -516,7 +517,7 @@ export default function ExecutiveOverviewPage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Refunds, returns &amp; cancellations</CardTitle>
+            <CardTitle><UiText>Refunds, returns &amp; cancellations</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -544,7 +545,7 @@ export default function ExecutiveOverviewPage() {
             </div>
             {returns && returns.topReasons.length > 0 && (
               <div className="mt-5">
-                <p className="mb-2 text-xs font-semibold text-fg-subtle">Most common reasons (this range)</p>
+                <p className="mb-2 text-xs font-semibold text-fg-subtle"><UiText>Most common reasons (this range)</UiText></p>
                 <RankedBarList
                   emptyLabel="No reasons recorded yet for this range."
                   items={toBarItems(returns.topReasons, { key: (r) => r.reason, label: (r) => r.reason, value: (r) => r.count, valueLabel: (r) => String(r.count) })}
@@ -560,10 +561,10 @@ export default function ExecutiveOverviewPage() {
         <CardHeader className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <Bell size={16} className="text-fg-subtle" />
-            <CardTitle>Recent activity</CardTitle>
+            <CardTitle><UiText>Recent activity</UiText></CardTitle>
           </div>
           {activity && activity.activityUnread > 0 && (
-            <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold text-fg-muted">{activity.activityUnread} unread</span>
+            <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold text-fg-muted"><UiText>{activity.activityUnread} unread</UiText></span>
           )}
         </CardHeader>
         <CardContent>
@@ -572,7 +573,7 @@ export default function ExecutiveOverviewPage() {
           ) : recentActivity.length === 0 ? (
             <div className="flex flex-col items-center gap-2 py-8 text-center">
               <ListChecks size={22} className="text-line-strong" />
-              <p className="text-sm text-fg-muted">No recent orders, low-stock alerts, or flagged cancellations.</p>
+              <p className="text-sm text-fg-muted"><UiText>No recent orders, low-stock alerts, or flagged cancellations.</UiText></p>
             </div>
           ) : (
             <ul className="divide-y divide-line-subtle">
@@ -586,7 +587,7 @@ export default function ExecutiveOverviewPage() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm text-fg">{item.title}</p>
                       {item.body && <p className="mt-0.5 truncate text-xs text-fg-muted">{item.body}</p>}
-                      <p className="mt-0.5 text-xs text-fg-subtle">{timeAgo(item.createdAt)}</p>
+                      <p className="mt-0.5 text-xs text-fg-subtle"><UiText>{timeAgo(item.createdAt)}</UiText></p>
                     </div>
                     {!item.readAt && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brass-400" />}
                   </div>
@@ -604,14 +605,6 @@ export default function ExecutiveOverviewPage() {
             </ul>
           )}
         </CardContent>
-      </Card>
-
-      <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
-        <Info size={18} className="mt-0.5 shrink-0 text-info-fg" />
-        <p className="text-sm text-info-fg">
-          Net Profit, Cash Balance, and Outstanding Supplier Due aren&apos;t shown yet — they need an expense and supplier ledger that
-          doesn&apos;t exist in the system today. Planned for a future Financial Ops phase.
-        </p>
       </Card>
     </div>
   );

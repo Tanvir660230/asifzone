@@ -22,6 +22,7 @@ import { CameraScanner } from "./camera-scanner";
 import { DispatchParcel, LastParcel, DispatchProgress } from "./scan-station-parts";
 import { ScannerBar } from "./scanner-bar";
 import { useScannerSound, useScannerVoice, type ScannerTone } from "./scanner-sound";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * A scanning station (Order Operations plan, phase 4): a USB keyboard-wedge scanner types the code and presses Enter into
@@ -522,7 +523,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
   if (loadState === "error")
     return (
       <div className="ui-card mt-4 p-6 text-sm max-sm:px-4 max-sm:py-5">
-        <p className="text-fg">Couldn&apos;t open the scanning station.</p>
+        <p className="text-fg"><UiText>Couldn&apos;t open the scanning station.</UiText></p>
         <Button className="mt-3" variant="outline" size="sm" onClick={() => void loadBatch()}>
           Try again
         </Button>
@@ -590,7 +591,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
           className="flex gap-2"
         >
           <label className="relative block min-w-0 flex-1">
-            <span className="sr-only">Scan or type a parcel code</span>
+            <span className="sr-only"><UiText>Scan or type a parcel code</UiText></span>
             <ScanLine size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" aria-hidden="true" />
             <Input
               ref={inputRef}
@@ -620,7 +621,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
             }}
           >
             <Camera size={18} />
-            <span>Camera</span>
+            <span><UiText>Camera</UiText></span>
           </Button>
         </form>
 
@@ -647,7 +648,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
 
         {!online && (
           <p className="mt-2 flex items-center gap-2 text-xs text-info-fg">
-            <CloudOff size={13} aria-hidden="true" /> Offline — scans are kept on this device and checked when the connection is back. Confirming waits until then.
+            <CloudOff size={13} aria-hidden="true" /> <UiText>Offline — scans are kept on this device and checked when the connection is back. Confirming waits until then.</UiText>
           </p>
         )}
       </div>
@@ -666,7 +667,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
         )}
         {copy.queues.map((q) => (
           <Link key={q.id} href={`/admin/orders?f.queue=${q.id}`} className="rounded-full bg-surface px-3 py-1.5 text-fg ring-1 ring-line-subtle hover:ring-line-strong">
-            {q.label} <span className="tabular-nums text-fg-subtle">{formatCount(stats?.queueCounts?.[q.id as keyof NonNullable<typeof stats>["queueCounts"]] ?? 0)}</span>
+            <UiText>{q.label}</UiText> <span className="tabular-nums text-fg-subtle">{formatCount(stats?.queueCounts?.[q.id as keyof NonNullable<typeof stats>["queueCounts"]] ?? 0)}</span>
           </Link>
         ))}
       </div>
@@ -688,16 +689,16 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
       <section aria-label="Scans in this batch" className="ui-card">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle px-4 py-3">
           <h2 className="ui-subheading">
-            This batch <span className="font-normal text-fg-muted">· {accepted} to confirm{unanswered ? ` · ${unanswered} waiting` : ""}</span>
+            <UiText>This batch</UiText> <span className="font-normal text-fg-muted">· {accepted} to confirm{unanswered ? ` · ${unanswered} waiting` : ""}</span>
           </h2>
           {batch && (
             <button type="button" className="text-xs text-fg-muted underline-offset-2 hover:underline" onClick={() => void cancel()}>
-              Cancel batch
+              <UiText>Cancel batch</UiText>
             </button>
           )}
         </div>
         {pending.length === 0 && events.length === 0 ? (
-          <p className="px-4 py-8 text-center text-sm text-fg-muted">No scans yet.</p>
+          <p className="px-4 py-8 text-center text-sm text-fg-muted"><UiText>No scans yet.</UiText></p>
         ) : (
           <ul className="max-h-[50vh] divide-y divide-line-subtle overflow-y-auto" data-testid="scan-list">
             {pending.map((p) => (
@@ -733,7 +734,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
                       {e.resolvedBy && e.result === "ACCEPTED" ? ` · ${SCAN_MATCH_LABELS[e.resolvedBy]}` : ""}
                     </span>
                   </span>
-                  {e.discrepancy && <span className="rounded-full bg-warning-100 px-2 py-0.5 text-xs font-medium text-warning-fg">Check</span>}
+                  {e.discrepancy && <span className="rounded-full bg-warning-100 px-2 py-0.5 text-xs font-medium text-warning-fg"><UiText>Check</UiText></span>}
                   {e.result === "ACCEPTED" && batch?.status === "OPEN" && (
                     <button type="button" aria-label={`Remove ${e.orderNumber ?? e.code} from the batch`} className="flex h-8 w-8 items-center justify-center rounded-full text-fg-muted hover:bg-accent/[0.05]" onClick={() => void remove(e)}>
                       <X size={14} />
@@ -756,10 +757,10 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
             {recount.doubles.length > 0 ? (
               <p className="mt-1">Take out and open: {recount.doubles.join(", ")}. Put the item back on the shelf or with its right order.</p>
             ) : (
-              <p className="mt-1 text-fg-muted">Scan every packet on the table once more. A second packet with the same label stops the scan.</p>
+              <p className="mt-1 text-fg-muted"><UiText>Scan every packet on the table once more. A second packet with the same label stops the scan.</UiText></p>
             )}
             <button type="button" className="mt-2 text-xs font-medium underline underline-offset-2" onClick={endRecount}>
-              End recount
+              <UiText>End recount</UiText>
             </button>
           </div>
         )}
@@ -772,7 +773,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
         >
           {copy.confirm(accepted)}
         </Button>
-        {unanswered > 0 && <p className="mt-1.5 text-xs text-fg-muted">Confirm unlocks once every scan has been checked by the server.</p>}
+        {unanswered > 0 && <p className="mt-1.5 text-xs text-fg-muted"><UiText>Confirm unlocks once every scan has been checked by the server.</UiText></p>}
       </div>
 
       <Modal
@@ -793,7 +794,7 @@ export function ScanStation({ kind }: { kind: ParcelScanKind }) {
       >
         <p className="text-center text-5xl font-semibold tabular-nums text-fg" data-testid="count-expected">{accepted}</p>
         <p className="mt-2 text-center text-sm text-fg-muted">
-          Count the packets the rider is taking. More packets than this means a label went on two packets — recount by scanning to find it.
+          <UiText>Count the packets the rider is taking. More packets than this means a label went on two packets — recount by scanning to find it.</UiText>
         </p>
       </Modal>
 

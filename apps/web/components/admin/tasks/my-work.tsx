@@ -12,6 +12,7 @@ import { getCurrentAdmin } from "@/lib/auth";
 import { listTasks, taskKeys, type WorkTask } from "@/lib/api/tasks";
 import { QuickAddTask, TaskRow } from "./task-list";
 import { dueBucket, type DueBucket } from "@/lib/task-due";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 /**
  * My work (/admin/tasks): every follow-up with your name — or your role — on it. Late first, then today, then what's
@@ -24,6 +25,7 @@ const GROUPS: Array<{ id: DueBucket; title: string }> = [
 ];
 
 export function MyWork() {
+  const t = useUiWords();
   const me = useQuery({ queryKey: ["current-admin"], queryFn: getCurrentAdmin, staleTime: 5 * 60_000 });
   const admin = me.data?.admin;
   // Whoever decides on escalated calls (owner, manager) oversees the team's work too — the API enforces the same.
@@ -61,7 +63,7 @@ export function MyWork() {
               ]}
               value={scope}
               onChange={setScope}
-              aria-label="Whose tasks"
+              aria-label={t("Whose tasks")}
             />
           ) : undefined
         }
@@ -74,7 +76,7 @@ export function MyWork() {
       {list.isError ? (
         <ErrorState onRetry={() => void list.refetch()} />
       ) : !list.data ? (
-        <div className="space-y-3" aria-busy="true" aria-label="Loading tasks">
+        <div className="space-y-3" aria-busy="true" aria-label={t("Loading tasks")}>
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-16 w-full rounded-xl" />
           ))}
@@ -92,7 +94,7 @@ export function MyWork() {
           {GROUPS.filter((g) => grouped[g.id].length > 0).map((g) => (
             <section key={g.id} aria-labelledby={`tasks-${g.id}`}>
               <h2 id={`tasks-${g.id}`} className="ui-subheading mb-1 flex items-baseline gap-2 px-1">
-                <span className={g.id === "late" ? "text-danger-fg" : undefined}>{g.title}</span>
+                <span className={g.id === "late" ? "text-danger-fg" : undefined}><UiText>{g.title}</UiText></span>
                 <span className="text-xs font-normal tabular-nums text-fg-muted">{grouped[g.id].length}</span>
               </h2>
               <Card className="px-4 sm:px-5">
@@ -110,7 +112,7 @@ export function MyWork() {
       {list.data && list.data.done.length > 0 && (
         <details className="group">
           <summary className="ui-tap-min flex cursor-pointer items-center gap-2 px-1 text-sm font-medium text-fg-muted hover:text-fg">
-            Done recently <span className="text-xs tabular-nums">{list.data.done.length}</span>
+            <UiText>Done recently</UiText> <span className="text-xs tabular-nums">{list.data.done.length}</span>
           </summary>
           <Card className="mt-1 px-4 sm:px-5">
             <ul className="divide-y divide-line">

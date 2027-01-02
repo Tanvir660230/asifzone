@@ -7,6 +7,7 @@ import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { formatPrice, formatStoreDateTime } from "@/lib/format";
 import { CallLink } from "@/components/admin/softphone/call-link";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 /** The parcel the scanner opened (both modes): who it is for, where it stands, and every line with its counts. */
 
@@ -37,7 +38,7 @@ export function ReportedIssues({ parcel }: { parcel: ParcelView }) {
   return (
     <div role="alert" className="rounded-xl border border-warning-line bg-warning-soft p-3 text-sm" data-testid="parcel-reported-issues">
       <p className="flex items-center gap-2 font-semibold text-warning-fg">
-        <AlertTriangle size={16} aria-hidden="true" /> Customer reported a problem — check it before it goes back on the shelf
+        <AlertTriangle size={16} aria-hidden="true" /> <UiText>Customer reported a problem — check it before it goes back on the shelf</UiText>
       </p>
       <ul className="mt-1.5 space-y-1">
         {issues.map((i) => (
@@ -79,19 +80,19 @@ export function ParcelHeader({ parcel, compact = false }: { parcel: ParcelView; 
       <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
         {c.consignmentId && (
           <div>
-            <dt className="inline">Consignment </dt>
+            <dt className="inline"><UiText>Consignment</UiText> </dt>
             <dd className="inline font-mono text-fg">{c.consignmentId}</dd>
           </div>
         )}
         {c.trackingNumber && (
           <div>
-            <dt className="inline">Label </dt>
+            <dt className="inline"><UiText>Label</UiText> </dt>
             <dd className="inline font-mono text-fg">{c.trackingNumber}</dd>
           </div>
         )}
         {parcel.handedOver && (
           <div>
-            <dt className="inline">Handed over </dt>
+            <dt className="inline"><UiText>Handed over</UiText> </dt>
             <dd className="inline text-fg">
               {formatStoreDateTime(parcel.handedOver.at)}
               {parcel.handedOver.by ? ` · ${parcel.handedOver.by}` : ""}
@@ -100,7 +101,7 @@ export function ParcelHeader({ parcel, compact = false }: { parcel: ParcelView; 
         )}
         {parcel.receivedBack && (
           <div>
-            <dt className="inline">Back in hand </dt>
+            <dt className="inline"><UiText>Back in hand</UiText> </dt>
             <dd className="inline text-fg">
               {formatStoreDateTime(parcel.receivedBack.at)}
               {parcel.receivedBack.by ? ` · ${parcel.receivedBack.by}` : ""}
@@ -115,7 +116,7 @@ export function ParcelHeader({ parcel, compact = false }: { parcel: ParcelView; 
 function Count({ label, value, tone }: { label: string; value: number; tone?: "warn" | "muted" }) {
   return (
     <span className={cn("whitespace-nowrap", tone === "warn" && value > 0 ? "font-medium text-warning-fg" : tone === "muted" || value === 0 ? "text-fg-subtle" : "text-fg-muted")}>
-      {label} <span className="tabular-nums">{value}</span>
+      <UiText>{label}</UiText> <span className="tabular-nums">{value}</span>
     </span>
   );
 }
@@ -160,7 +161,7 @@ export function ParcelLinesList({ parcel, checked }: { parcel: ParcelView; check
 /** Earlier receipts, corrections and scans of this parcel — newest first. */
 export function ParcelHistory({ parcel, onCorrect }: { parcel: ParcelView; onCorrect?: (receiptId: string) => void }) {
   const names = new Map(parcel.lines.map((l) => [l.orderItemId, l.name]));
-  if (!parcel.receipts.length && !parcel.scans.length) return <p className="text-sm text-fg-muted">No earlier scans or receipts.</p>;
+  if (!parcel.receipts.length && !parcel.scans.length) return <p className="text-sm text-fg-muted"><UiText>No earlier scans or receipts.</UiText></p>;
   return (
     <ol className="space-y-2.5 text-sm" data-testid="parcel-history">
       {parcel.receipts.map((r) => {
@@ -203,7 +204,7 @@ export function ParcelHistory({ parcel, onCorrect }: { parcel: ParcelView; onCor
             {r.note && <p className="mt-0.5 text-xs text-fg-muted">“{r.note}”</p>}
             {onCorrect && r.kind === "RECEIPT" && (
               <button type="button" className="mt-1 text-xs font-medium text-fg underline-offset-2 hover:underline" onClick={() => onCorrect(r.id)}>
-                Correct this receipt
+                <UiText>Correct this receipt</UiText>
               </button>
             )}
           </li>

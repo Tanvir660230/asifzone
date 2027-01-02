@@ -84,7 +84,7 @@ export default function StatementsPage() {
         <Field htmlFor="st-to" label={view === "balance" ? "As at" : "To"} className="w-[calc(50%-6px)] sm:w-40" error={view !== "balance" && badRange ? "Before From" : undefined}><Input id="st-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
       </div>
       {active.isLoading && <Skeleton className="h-64 w-full" />}
-      {active.isError && <Alert variant="danger" title="The statement couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => active.refetch()}>Retry</Button>}>{getErrorMessage(active.error, "")}</Alert>}
+      {active.isError && <Alert variant="danger" loadFailed title="The statement couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => active.refetch()}>Retry</Button>}>{getErrorMessage(active.error, "")}</Alert>}
 
       {view === "income" && income.data && (
         <>

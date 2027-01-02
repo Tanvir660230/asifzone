@@ -80,7 +80,7 @@ function Changes() {
     />
   );
   if (q.isLoading) return <>{searchBox}<Skeleton className="h-96 w-full" /></>;
-  if (q.isError || !q.data) return <>{searchBox}<Alert variant="danger" title="The activity log couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert></>;
+  if (q.isError || !q.data) return <>{searchBox}<Alert variant="danger" loadFailed title="The activity log couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert></>;
   if (q.data.entries.length === 0) {
     if (!find) return <EmptyState variant="bordered" icon={History} title="No changes yet" description="Everything done in Finance will be listed here." />;
     return (
@@ -148,7 +148,7 @@ function Events() {
       {q.isLoading ? (
         <Skeleton className="h-80 w-full" />
       ) : q.isError || !q.data ? (
-        <Alert variant="danger" title="Events couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>
+        <Alert variant="danger" loadFailed title="Events couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>
       ) : q.data.events.length === 0 ? (
         <EmptyState variant="bordered" icon={History} title={status === "FAILED" ? "No failed events" : status === "RECEIVED" ? "Nothing waiting" : "No events"} description={status === "FAILED" ? "Every accounting event from orders reached the books." : undefined} testId="events-empty" />
       ) : (

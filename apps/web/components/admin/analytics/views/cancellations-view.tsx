@@ -10,6 +10,7 @@ import * as analyticsApi from "@/lib/api/admin-analytics";
 import type { CancelBreakdownRow, Cancellations } from "@/lib/api/admin-analytics";
 import { formatCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 const pct = (r: number) => `${Math.round(r * 100)}%`;
 
@@ -19,9 +20,9 @@ const isHot = (r: CancelBreakdownRow, overall: number, min: number) => r.orders 
 function Tile({ label, value, note }: { label: string; value: string; note?: React.ReactNode }) {
   return (
     <Card className="p-3.5 sm:p-4">
-      <p className="text-sm font-medium text-fg-muted">{label}</p>
-      <p className="pt-1 text-xl font-semibold leading-tight tracking-tight tabular-nums text-fg sm:text-2xl">{value}</p>
-      {note && <p className="mt-1 text-xs text-fg-muted">{note}</p>}
+      <p className="text-sm font-medium text-fg-muted"><UiText>{label}</UiText></p>
+      <p className="pt-1 text-xl font-semibold leading-tight tracking-tight tabular-nums text-fg sm:text-2xl"><UiText>{value}</UiText></p>
+      {note && <p className="mt-1 text-xs text-fg-muted"><UiText>{note}</UiText></p>}
     </Card>
   );
 }
@@ -32,17 +33,17 @@ function Reasons({ data }: { data: Cancellations }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Why they were cancelled</CardTitle>
+        <CardTitle><UiText>Why they were cancelled</UiText></CardTitle>
       </CardHeader>
       <CardContent>
         {data.reasons.length === 0 ? (
-          <p className="py-6 text-center text-sm text-fg-muted max-sm:py-5">No cancellations before sending in this period.</p>
+          <p className="py-6 text-center text-sm text-fg-muted max-sm:py-5"><UiText>No cancellations before sending in this period.</UiText></p>
         ) : (
           <ul className="space-y-3" data-testid="cancel-reasons">
             {data.reasons.map((r) => (
               <li key={r.reason}>
                 <div className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className="text-fg">{r.label}</span>
+                  <span className="text-fg"><UiText>{r.label}</UiText></span>
                   <span className="tabular-nums text-fg-muted">
                     {formatCount(r.count)} <span className="text-xs">· {pct(r.share)}</span>
                   </span>
@@ -50,14 +51,17 @@ function Reasons({ data }: { data: Cancellations }) {
                 <div className="mt-1 h-2 overflow-hidden rounded-full bg-accent/[0.05]" aria-hidden>
                   <div className={cn("h-full rounded-full", r.reason === "unspecified" ? "bg-line-strong" : "bg-ink-800")} style={{ width: `${(r.count / max) * 100}%` }} />
                 </div>
+                {r.own?.length ? (
+                  <p className="mt-1 break-words text-xs text-fg-muted"><UiText>Including</UiText> {r.own.map((o) => `${o.label} (${formatCount(o.count)})`).join(", ")}</p>
+                ) : null}
               </li>
             ))}
           </ul>
         )}
         {data.reasons.some((r) => r.reason === "unspecified") && (
           <p className="mt-4 text-xs text-fg-muted">
-            &ldquo;No reason written&rdquo; is a cancel with only &ldquo;Cancelled&rdquo; as its note. The cancel dialog now has one-tap reasons, so this
-            shrinks from here on.
+            <UiText>&ldquo;No reason written&rdquo; is a cancel with only &ldquo;Cancelled&rdquo; as its note. The cancel dialog now has one-tap reasons, so this
+            shrinks from here on.</UiText>
           </p>
         )}
       </CardContent>
@@ -69,12 +73,12 @@ function BreakdownTable({ title, rows, overall, min, nameHeader, note }: { title
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{title}</CardTitle>
+        <CardTitle><UiText>{title}</UiText></CardTitle>
       </CardHeader>
       <CardContent>
         <TableContainer className="max-h-[26rem] overflow-auto">
           <Table>
-            <caption className="sr-only">{title}</caption>
+            <caption className="sr-only"><UiText>{title}</UiText></caption>
             <TableHead className="sticky top-0 z-[1] bg-surface">
               <tr>
                 <TableHeaderCell>{nameHeader}</TableHeaderCell>
@@ -86,7 +90,7 @@ function BreakdownTable({ title, rows, overall, min, nameHeader, note }: { title
               {rows.length === 0 ? (
                 <tr>
                   <td colSpan={3} className="px-4 py-6 text-center text-sm text-fg-muted max-sm:py-5">
-                    Not enough orders yet.
+                    <UiText>Not enough orders yet.</UiText>
                   </td>
                 </tr>
               ) : (
@@ -94,10 +98,10 @@ function BreakdownTable({ title, rows, overall, min, nameHeader, note }: { title
                   const hot = isHot(r, overall, min);
                   return (
                     <TableRow key={r.key}>
-                      <TableCell className="min-w-[8rem] max-w-[16rem] break-words font-medium text-fg">{r.label}</TableCell>
+                      <TableCell className="min-w-[8rem] max-w-[16rem] break-words font-medium text-fg">{nameHeader === "Channel" ? <UiText>{r.label}</UiText> : r.label}</TableCell>
                       <TableCell align="right">{formatCount(r.orders)}</TableCell>
                       <TableCell align="right" className={cn(hot && "font-semibold text-danger-fg")}>
-                        {hot && <span className="sr-only">High: </span>}
+                        {hot && <span className="sr-only"><UiText>High:</UiText> </span>}
                         {formatCount(r.cancelled)} <span className="text-xs font-normal text-fg-muted">· {pct(r.rate)}</span>
                       </TableCell>
                     </TableRow>
@@ -107,7 +111,7 @@ function BreakdownTable({ title, rows, overall, min, nameHeader, note }: { title
             </tbody>
           </Table>
         </TableContainer>
-        {note && <p className="mt-3 text-xs text-fg-muted">{note}</p>}
+        {note && <p className="mt-3 text-xs text-fg-muted"><UiText>{note}</UiText></p>}
       </CardContent>
     </Card>
   );
@@ -149,10 +153,9 @@ export default function CancellationsView() {
           value={formatCount(t.refusedAfterSending)}
           note={
             <>
-              sent, then refused —{" "}
-              <Link href="/admin/analytics/operations?view=deliveries" className="underline underline-offset-2">
-                see Deliveries
-              </Link>
+              <UiText>sent, then refused — <Link href="/admin/analytics/operations?view=deliveries" className="underline underline-offset-2">
+                <UiText>see Deliveries</UiText>
+              </Link></UiText>
             </>
           }
         />
