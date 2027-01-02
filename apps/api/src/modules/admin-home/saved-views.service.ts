@@ -1,4 +1,4 @@
-import { SAVED_VIEWS_PER_LIST, type CreateSavedViewInput, type SavedViewRow } from "@clothing-brand/shared";
+import { SAVED_VIEWS_PER_LIST, type CreateSavedViewInput, type SavedViewRow, type UpdateSavedViewInput } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../lib/app-error";
 
@@ -26,6 +26,13 @@ export async function createSavedView(adminId: string, input: CreateSavedViewInp
     select: SELECT,
   });
   return toRow(view, adminId);
+}
+
+/** Only the creator changes a view, a shared one included: the team sees the new filters. */
+export async function updateSavedView(adminId: string, id: string, input: UpdateSavedViewInput): Promise<SavedViewRow> {
+  const { count } = await prisma.savedView.updateMany({ where: { id, adminId }, data: { label: input.label, query: input.query, shared: input.shared } });
+  if (count === 0) throw AppError.notFound("View not found");
+  return toRow(await prisma.savedView.findUniqueOrThrow({ where: { id }, select: SELECT }), adminId);
 }
 
 /** Only the creator deletes a view (a shared view stays until its owner removes it). */

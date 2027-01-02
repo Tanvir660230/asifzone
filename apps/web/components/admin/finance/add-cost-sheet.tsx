@@ -56,7 +56,7 @@ export function AddCostSheet({ onClose, onDone }: { onClose: () => void; onDone?
     <Modal open onClose={onClose} title={kind ? TITLE[kind] : "Add a cost"} description={kind ? undefined : "What did you pay for? The books are kept right behind it."} widthClassName="max-w-lg">
       <div data-area="finance">
         {options.isError ? (
-          <Alert variant="danger" title="This couldn't load" action={<Button size="sm" variant="outline" onClick={() => options.refetch()}>Retry</Button>}>{getErrorMessage(options.error, "Check your connection and try again.")}</Alert>
+          <Alert variant="danger" loadFailed title="This couldn't load" action={<Button size="sm" variant="outline" onClick={() => options.refetch()}>Retry</Button>}>{getErrorMessage(options.error, "Check your connection and try again.")}</Alert>
         ) : !options.data ? (
           <div className="grid grid-cols-2 gap-2" aria-busy="true" aria-label="Loading">{TILES.map((t) => <Skeleton key={t.kind} className="h-24 rounded-2xl" />)}</div>
         ) : kind ? (

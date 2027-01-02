@@ -12,6 +12,7 @@ import type { PaymentsOverview } from "@/lib/api/payments-admin";
 import { formatPrice, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useProviderCapabilities } from "@/hooks/use-provider-capabilities";
+import { UiText } from "@/components/ui/ui-text";
 
 function HealthCardShell({ title, icon, href, linkLabel, children }: { title: string; icon: ReactNode; href: string; linkLabel: string; children: ReactNode }) {
   return (
@@ -208,7 +209,7 @@ export function CourierHealthCard({ courierLoss30d, enabled = true }: { courierL
                 {SEGMENTS.map((seg) => (
                   <span key={seg.key} className="flex items-center gap-1.5 text-xs text-fg-muted">
                     <span className={cn("h-2 w-2 rounded-full", seg.dot)} />
-                    {seg.label} <span className="font-semibold tabular-nums text-fg">{buckets[seg.key]}</span>
+                    <UiText>{seg.label}</UiText> <span className="font-semibold tabular-nums text-fg">{buckets[seg.key]}</span>
                   </span>
                 ))}
               </div>

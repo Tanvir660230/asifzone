@@ -47,7 +47,7 @@ export function StockingField({ productId }: { productId: string }) {
 
   if (!can("inventory.view")) return null;
   if (q.isLoading) return <Skeleton className="h-24 w-full" />;
-  if (q.isError || !q.data) return <Alert variant="danger" title="How it's stocked couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
+  if (q.isError || !q.data) return <Alert variant="danger" loadFailed title="How it's stocked couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
   const s = q.data;
   const canChange = can("inventory.adjust");
   const reasonOk = reason.trim().length >= 3;

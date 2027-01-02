@@ -16,6 +16,7 @@ import { isSameLabelReread, type LastRead } from "@/lib/scan-reread";
 import { orderStatusLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { invalidateOrderQueries } from "./order-domain";
+import { UiText } from "@/components/ui/ui-text";
 
 type Line = PackScanResponse & { id: number; undone?: boolean };
 
@@ -297,7 +298,7 @@ export function PackScanBar() {
                 <span className={cn("min-w-0 flex-1 truncate", line.undone ? "text-fg-subtle line-through" : "text-fg")}>{line.message}</span>
                 {line.result === "ACCEPTED" && line.previousStatus && !line.undone && (
                   <button type="button" onClick={() => void undo(line)} className="shrink-0 rounded-md px-2 py-0.5 text-sm font-semibold text-accent hover:bg-accent/10">
-                    Undo
+                    <UiText>Undo</UiText>
                   </button>
                 )}
                 {line.undone && line.previousStatus && <span className="shrink-0 text-xs text-fg-subtle">back in {orderStatusLabel(line.previousStatus)}</span>}

@@ -98,7 +98,7 @@ export default function CourierCheckPage() {
     <ListPage title="Steadfast check" description="What Steadfast should hold for you, next to what it says it holds — and every parcel that needs a look." className="space-y-6 max-sm:space-y-4">
       {can("finance.configure") && <UnpaidReminder />}
       {rec.isLoading && <Skeleton className="h-40 w-full" />}
-      {rec.isError && <Alert variant="danger" title="The courier check couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => rec.refetch()}>Retry</Button>}>{getErrorMessage(rec.error, "")}</Alert>}
+      {rec.isError && <Alert variant="danger" loadFailed title="The courier check couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => rec.refetch()}>Retry</Button>}>{getErrorMessage(rec.error, "")}</Alert>}
       {d && (
         <>
           {/* With Steadfast's balance unread, the tile and the note stack on a phone: the admin's two-tiles-a-row rule would

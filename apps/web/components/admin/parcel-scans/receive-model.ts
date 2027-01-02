@@ -122,5 +122,3 @@ export function emptyForm(parcel: ParcelView | null): FormState {
   };
 }
 
-/** Why a parcel marked delivered is back — one tap; a few words more are optional. */
-export const NOT_DELIVERED_REASONS = ["Customer refused at the door", "Rider set the COD to 0", "Customer couldn't be reached", "Wrong or incomplete address"] as const;

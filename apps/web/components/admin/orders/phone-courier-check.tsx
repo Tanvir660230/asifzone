@@ -10,6 +10,7 @@ import type { PhoneHistory } from "@/lib/admin/phone-history";
 import { formatCount, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CourierBreakdown, TRUST_ICON, TRUST_TONE, TRUST_VARIANT } from "./courier-record";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * Steadfast's record of the number being typed on a new order (2026-12-09): as soon as the phone is a full mobile, its
@@ -52,7 +53,7 @@ export function PhoneCourierCheck({ phone, history }: { phone: string; history: 
           Couldn&apos;t get the Steadfast record right now.
         </span>
         <button type="button" className="font-medium text-fg underline-offset-2 hover:underline" onClick={() => void q.refetch()}>
-          Try again
+          <UiText>Try again</UiText>
         </button>
       </div>
     );

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { fittingConditions, offeredOwnTags, ruleStepFits, ruleSubject } from "@clothing-brand/shared";
 import { ChevronRight, Plus, Trash2, Workflow } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,10 +15,15 @@ import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { ListPage } from "@/components/admin/patterns/list-page";
+import { useOwnTags } from "@/hooks/use-own-tags";
 import { describeApiError } from "@/lib/api-client";
 import * as api from "@/lib/api/automation";
-import { CHANGE_STATUSES, WAIT_STATUSES, type Rule, type RuleAction, type RuleConditions, type RuleInput, type RuleStatus, type RuleTrigger } from "@/lib/api/automation";
-import { getTaskPeople } from "@/lib/api/tasks";
+import { CHANGE_STATUSES, triggerNamesStatus, WAIT_STATUSES, type Rule, type RuleAction, type RuleConditions, type RuleInput, type RuleStatus, type RuleTrigger } from "@/lib/api/automation";
+import { listCategories } from "@/lib/api/categories";
+import { getSettings } from "@/lib/api/settings";
+import { getTaskPeople, taskSubjectHref } from "@/lib/api/tasks";
+import { RuleSmsStep } from "@/components/admin/settings/rule-sms-step";
+import { useProviderCapabilities } from "@/hooks/use-provider-capabilities";
 import { RuleHistory } from "@/components/admin/settings/rule-history";
 import { formatStoreDateTime, storeCurrencySymbol } from "@/lib/format";
 
@@ -41,6 +47,8 @@ const ACTION_LABEL: Record<RuleAction["type"], string> = {
   assign_calls: "Give the calls to",
   hold: "Hold for a follow-up",
   note: "Write a note on the order",
+  tag: "Put a tag on",
+  sms: "Send the customer an SMS",
   alert: "Ring the bell",
 };
 
@@ -53,13 +61,19 @@ const WAIT_CHOICES = [1, 2, 3, 4, 6, 8, 12, 24, 48, 72, 96, 120, 168, 336];
 
 function whenText(r: Pick<Rule, "trigger" | "statusTo" | "afterHours">) {
   if (r.trigger === "PLACED") return "A new order comes in";
+  if (r.trigger === "PAID") return "A customer pays";
+  if (r.trigger === "RETURN_ASKED") return "A customer asks for a return or exchange";
+  if (r.trigger === "STOCK_LOW") return "A product runs low";
+  if (r.trigger === "LEAD_LEFT") return "Someone leaves without ordering";
   if (r.trigger === "WAITING") return `An order is still ${STATUS_LABEL[r.statusTo ?? "PENDING"].toLowerCase()} after ${waitText(r.afterHours ?? 1)}`;
   return `An order becomes ${STATUS_LABEL[r.statusTo ?? "DELIVERED"].toLowerCase()}`;
 }
 
 /** Hold and who-calls only fit an order that still waits for its confirmation call. */
 const forUnconfirmed = (d: Pick<RuleInput, "trigger" | "statusTo">) => d.trigger === "PLACED" || (d.trigger === "WAITING" && d.statusTo === "PENDING");
-const callStepsOnly = (a: RuleAction) => a.type === "assign_calls" || a.type === "hold";
+/** Whether a step can be taken when the rule runs then. */
+const stepFits = (d: Pick<RuleInput, "trigger" | "statusTo">, type: RuleAction["type"]) =>
+  ruleStepFits(d.trigger, type) && (forUnconfirmed(d) || (type !== "assign_calls" && type !== "hold"));
 
 /** One step of the rule's flow (ERP OS W7): a numbered dot on a line that runs to the next step, so When → Only if → Then
  * reads top to bottom as one path. */
@@ -79,7 +93,7 @@ function FlowStep({ n, title, last = false, children }: { n: number; title: stri
   );
 }
 
-function actionText(a: RuleAction, people: Map<string, string>) {
+function actionText(a: RuleAction, people: Map<string, string>, tags: Map<string, string>) {
   switch (a.type) {
     case "task":
       return `task "${a.title}"${a.assigneeId ? ` for ${people.get(a.assigneeId) ?? "a teammate"}` : a.role ? ` for ${a.role.toLowerCase()}` : ""}${a.due === "tomorrow" ? ", tomorrow" : ""}`;
@@ -89,6 +103,10 @@ function actionText(a: RuleAction, people: Map<string, string>) {
       return `hold ${a.hours} h`;
     case "note":
       return `note "${a.text}"`;
+    case "tag":
+      return `tag the ${a.on} ${tags.get(a.tagId) ?? "(tag gone)"}`;
+    case "sms":
+      return "SMS to the customer";
     case "alert":
       return `bell "${a.title}"`;
   }
@@ -120,6 +138,39 @@ const STARTERS: Array<{ label: string; hint: string; input: RuleInput }> = [
     },
   },
   {
+    label: "Bulk order, 10 pieces or more",
+    hint: "Ring the bell and check stock and price first",
+    input: {
+      name: "Bulk order",
+      trigger: "PLACED",
+      conditions: { minPieces: 10 },
+      actions: [
+        { type: "alert", title: "Bulk order" },
+        { type: "task", title: "Check stock and price before confirming", due: "today", role: null, assigneeId: null },
+      ],
+    },
+  },
+  {
+    label: "Customer paid",
+    hint: "Tell packing, so paid orders go first",
+    input: {
+      name: "Customer paid",
+      trigger: "PAID",
+      conditions: {},
+      actions: [{ type: "note", text: "Paid: pack this one first" }],
+    },
+  },
+  {
+    label: "Return or exchange asked",
+    hint: "A call the same day often saves the sale",
+    input: {
+      name: "Return or exchange asked",
+      trigger: "RETURN_ASKED",
+      conditions: {},
+      actions: [{ type: "task", title: "Call about the return: what went wrong?", due: "today", role: null, assigneeId: null }],
+    },
+  },
+  {
     label: "Not confirmed in 4 hours",
     hint: "A task to call again, so no order is forgotten",
     input: {
@@ -141,6 +192,26 @@ const STARTERS: Array<{ label: string; hint: string; input: RuleInput }> = [
       afterHours: 120,
       conditions: {},
       actions: [{ type: "task", title: "Check with the courier — parcel out 5 days", due: "today", role: null, assigneeId: null }],
+    },
+  },
+  {
+    label: "Running low",
+    hint: "A task to order more, while some are left",
+    input: {
+      name: "Running low",
+      trigger: "STOCK_LOW",
+      conditions: {},
+      actions: [{ type: "task", title: "Order more", due: "today", role: null, assigneeId: null }],
+    },
+  },
+  {
+    label: "Left without ordering",
+    hint: "Call the bigger baskets the same day",
+    input: {
+      name: "Left without ordering",
+      trigger: "LEAD_LEFT",
+      conditions: { minTotal: 3000 },
+      actions: [{ type: "task", title: "Call: left without ordering", due: "today", role: null, assigneeId: null }],
     },
   },
   {
@@ -169,15 +240,35 @@ const blankAction = (type: RuleAction["type"]): RuleAction =>
         ? { type, hours: 2 }
         : type === "note"
           ? { type, text: "" }
+          : type === "tag"
+            ? { type, on: "order", tagId: "" }
+            : type === "sms"
+              ? { type, text: "" }
           : { type, title: "" };
 
 function actionReady(a: RuleAction) {
   if (a.type === "task") return a.title.trim().length > 0;
   if (a.type === "assign_calls") return a.adminId.length > 0;
-  if (a.type === "note") return a.text.trim().length > 0;
+  if (a.type === "tag") return a.tagId.length > 0;
+  if (a.type === "note" || a.type === "sms") return a.text.trim().length > 0;
   if (a.type === "alert") return a.title.trim().length > 0;
   return a.hours >= 1 && a.hours <= 72;
 }
+
+/** The store's own order SMS go out on these (SMS messages). */
+const STORE_SMS_STATUSES: RuleStatus[] = ["CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED"];
+
+const ADDED: Record<RuleTrigger, string> = {
+  PLACED: "Rule added — it runs on the next order",
+  STATUS: "Rule added — it runs on the next order",
+  WAITING: "Rule added — it checks every 15 minutes",
+  PAID: "Rule added — it runs on the next payment",
+  RETURN_ASKED: "Rule added — it runs on the next request",
+  STOCK_LOW: "Rule added — it checks every 15 minutes",
+  LEAD_LEFT: "Rule added — it checks every 15 minutes",
+};
+
+const timesText = (n: number) => (n === 1 ? "once" : `${n} times`);
 
 function numberOrUndefined(v: string) {
   const n = Number(v);
@@ -196,9 +287,16 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
     });
   const setAction = (i: number, a: RuleAction) => set({ actions: d.actions.map((x, j) => (j === i ? a : x)) });
   const people = useQuery({ queryKey: ["task-people"], queryFn: getTaskPeople, staleTime: 5 * 60_000 });
+  const subject = ruleSubject(d.trigger);
+  const categories = useQuery({ queryKey: ["categories"], queryFn: () => listCategories(), staleTime: 5 * 60_000, enabled: subject === "PRODUCT" });
+  const settings = useQuery({ queryKey: ["settings"], queryFn: getSettings, staleTime: 5 * 60 * 1000 });
+  const storeName = settings.data?.settings.storeName ?? "";
+  const { sms: smsWorks, loaded } = useProviderCapabilities();
+  const ownTags = useOwnTags();
+  const tagsFor = (on: "order" | "customer") => offeredOwnTags(ownTags, on === "order" ? "orders" : "customers");
 
   // Live "how often would this have run" — refreshed shortly after the conditions settle.
-  const previewOf = (x: Draft) => ({ trigger: x.trigger, statusTo: x.trigger === "PLACED" ? null : (x.statusTo ?? null), afterHours: x.trigger === "WAITING" ? (x.afterHours ?? null) : null, conditions: x.conditions });
+  const previewOf = (x: Draft) => ({ trigger: x.trigger, statusTo: triggerNamesStatus(x.trigger) ? (x.statusTo ?? null) : null, afterHours: x.trigger === "WAITING" ? (x.afterHours ?? null) : null, conditions: x.conditions });
   const [previewInput, setPreviewInput] = useState(() => previewOf(d));
   useEffect(() => {
     const t = setTimeout(() => setPreviewInput(previewOf(d)), 400);
@@ -209,7 +307,7 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
     queryKey: ["automation-preview", previewInput],
     queryFn: () => api.previewRule(previewInput),
     placeholderData: keepPreviousData,
-    enabled: previewInput.trigger === "PLACED" || (Boolean(previewInput.statusTo) && (previewInput.trigger !== "WAITING" || Boolean(previewInput.afterHours))),
+    enabled: !triggerNamesStatus(previewInput.trigger) || (Boolean(previewInput.statusTo) && (previewInput.trigger !== "WAITING" || Boolean(previewInput.afterHours))),
   });
 
   const done = (message: string) => {
@@ -223,14 +321,14 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
         name: d.name.trim(),
         enabled: d.enabled,
         trigger: d.trigger,
-        statusTo: d.trigger === "PLACED" ? null : d.statusTo,
+        statusTo: triggerNamesStatus(d.trigger) ? d.statusTo : null,
         afterHours: d.trigger === "WAITING" ? d.afterHours : null,
         conditions: d.conditions,
         actions: d.actions,
       };
       return d.id ? api.updateRule(d.id, body) : api.createRule(body);
     },
-    onSuccess: () => done(d.id ? "Rule saved" : d.trigger === "WAITING" ? "Rule added — it checks every 15 minutes" : "Rule added — it runs on the next order"),
+    onSuccess: () => done(d.id ? "Rule saved" : ADDED[d.trigger]),
     onError: (err) => toast.error(describeApiError(err, "Couldn't save the rule")),
   });
   const remove = useMutation({
@@ -239,17 +337,18 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
     onError: (err) => toast.error(describeApiError(err, "Couldn't delete the rule")),
   });
 
-  const forNewOrders = d.trigger === "PLACED";
+  const namesStatus = triggerNamesStatus(d.trigger);
   const waiting = d.trigger === "WAITING";
-  const callSteps = forUnconfirmed(d);
-  const actionTypes = (Object.keys(ACTION_LABEL) as RuleAction["type"][]).filter((t) => callSteps || (t !== "assign_calls" && t !== "hold"));
+  const actionTypes = (Object.keys(ACTION_LABEL) as RuleAction["type"][]).filter((t) => stepFits(d, t));
+  /** One SMS a rule. */
+  const offered = (t: RuleAction["type"], i: number) => t !== "sms" || d.actions[i]?.type === "sms" || !d.actions.some((a) => a.type === "sms");
   const ready =
-    d.name.trim().length > 0 && d.actions.length > 0 && d.actions.every(actionReady) && (forNewOrders || Boolean(d.statusTo)) && (!waiting || Boolean(d.afterHours));
+    d.name.trim().length > 0 && d.actions.length > 0 && d.actions.every(actionReady) && (!namesStatus || Boolean(d.statusTo)) && (!waiting || Boolean(d.afterHours));
   const waitChoices = d.afterHours && !WAIT_CHOICES.includes(d.afterHours) ? [...WAIT_CHOICES, d.afterHours].sort((a, b) => a - b) : WAIT_CHOICES;
-  /** Changing when the rule runs drops steps that no longer fit it. */
+  /** Changing when the rule runs drops conditions and steps that no longer fit it. */
   const setWhen = (patch: Pick<Draft, "trigger" | "statusTo" | "afterHours">) => {
     const next = { ...d, ...patch };
-    set({ ...patch, actions: forUnconfirmed(next) ? d.actions : d.actions.filter((a) => !callStepsOnly(a)) });
+    set({ ...patch, conditions: fittingConditions(next.trigger, d.conditions), actions: d.actions.filter((a) => stepFits(next, a.type)) });
   };
   const c = d.conditions;
 
@@ -265,7 +364,7 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
       </Field>
 
       <FlowStep n={1} title="When">
-        <div className={waiting ? "grid gap-3 sm:grid-cols-3" : "grid gap-3 sm:grid-cols-2"}>
+        <div className={waiting ? "grid gap-3 sm:grid-cols-3" : namesStatus ? "grid gap-3 sm:grid-cols-2" : "grid gap-3"}>
           <Field label="This happens" htmlFor="rule-when">
             <Select
               id="rule-when"
@@ -275,17 +374,27 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
                 const statuses = trigger === "WAITING" ? WAIT_STATUSES : CHANGE_STATUSES;
                 setWhen({
                   trigger,
-                  statusTo: trigger === "PLACED" ? null : d.statusTo && statuses.includes(d.statusTo) ? d.statusTo : trigger === "WAITING" ? "PENDING" : "DELIVERED",
+                  statusTo: !triggerNamesStatus(trigger) ? null : d.statusTo && statuses.includes(d.statusTo) ? d.statusTo : trigger === "WAITING" ? "PENDING" : "DELIVERED",
                   afterHours: trigger === "WAITING" ? (d.afterHours ?? 4) : null,
                 });
               }}
             >
-              <option value="PLACED">A new order comes in</option>
-              <option value="STATUS">An order changes status</option>
-              <option value="WAITING">An order waits too long</option>
+              <optgroup label="Orders">
+                <option value="PLACED">A new order comes in</option>
+                <option value="STATUS">An order changes status</option>
+                <option value="WAITING">An order waits too long</option>
+                <option value="PAID">A customer pays</option>
+                <option value="RETURN_ASKED">A customer asks for a return or exchange</option>
+              </optgroup>
+              <optgroup label="Before an order">
+                <option value="LEAD_LEFT">Someone leaves without ordering</option>
+              </optgroup>
+              <optgroup label="Stock">
+                <option value="STOCK_LOW">A product runs low</option>
+              </optgroup>
             </Select>
           </Field>
-          {!forNewOrders && (
+          {namesStatus && (
             <Field label={waiting ? "Still" : "New status"} htmlFor="rule-status">
               <Select id="rule-status" value={d.statusTo ?? ""} onChange={(e) => setWhen({ trigger: d.trigger, statusTo: e.target.value as RuleStatus, afterHours: d.afterHours })}>
                 {(waiting ? WAIT_STATUSES : CHANGE_STATUSES).map((s) => (
@@ -308,10 +417,40 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
             </Field>
           )}
         </div>
+        {d.trigger === "PAID" && <p className="text-sm text-fg-muted">Money paid online, or a payment you record. Not the courier&apos;s cash on delivery.</p>}
+        {d.trigger === "RETURN_ASKED" && <p className="text-sm text-fg-muted">Asked by the customer from their account. Returns your team makes don&apos;t count.</p>}
+        {d.trigger === "STOCK_LOW" && <p className="text-sm text-fg-muted">Once per product, naming the sizes that just ran low. Each product&apos;s low number is on its own page. Products you fill or buy after the sale don&apos;t count.</p>}
+        {d.trigger === "LEAD_LEFT" && <p className="text-sm text-fg-muted">They typed their number, then stopped for 15 minutes. It runs once per person, in calling hours, when they show in Incomplete orders.</p>}
         {waiting && <p className="text-sm text-fg-muted">Checked every 15 minutes. It acts once per wait, on waits that run out after you save.</p>}
       </FlowStep>
 
       <FlowStep n={2} title="Only if">
+        {subject === "PRODUCT" ? (
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="How low" htmlFor="rule-low">
+              <Select id="rule-low" value={c.soldOut ? "out" : "low"} onChange={(e) => setCond({ soldOut: e.target.value === "out" ? true : undefined })}>
+                <option value="low">At its low number</option>
+                <option value="out">None left</option>
+              </Select>
+            </Field>
+            <Field label="Sold in 30 days, at least" htmlFor="rule-sold">
+              <Input id="rule-sold" type="number" min={1} max={100000} step={1} inputMode="numeric" value={c.minSold ?? ""} onChange={(e) => setCond({ minSold: numberOrUndefined(e.target.value) || undefined })} placeholder="Any" />
+            </Field>
+            <div className="col-span-2">
+              <Field label="Category" htmlFor="rule-category">
+                <Select id="rule-category" value={c.categoryId ?? ""} onChange={(e) => setCond({ categoryId: e.target.value || undefined })}>
+                  <option value="">Any</option>
+                  {c.categoryId && !(categories.data?.categories ?? []).some((x) => x.id === c.categoryId) && <option value={c.categoryId}>{categories.data ? "A category that is gone" : "Loading…"}</option>}
+                  {(categories.data?.categories ?? []).map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+          </div>
+        ) : (
         <div className="grid grid-cols-2 gap-3">
           <Field label={`Total at least (${storeCurrencySymbol()})`} htmlFor="rule-min">
             <Input id="rule-min" type="number" min={0} inputMode="numeric" value={c.minTotal ?? ""} onChange={(e) => setCond({ minTotal: numberOrUndefined(e.target.value) })} placeholder="Any" />
@@ -319,13 +458,13 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
           <Field label={`Total at most (${storeCurrencySymbol()})`} htmlFor="rule-max">
             <Input id="rule-max" type="number" min={0} inputMode="numeric" value={c.maxTotal ?? ""} onChange={(e) => setCond({ maxTotal: numberOrUndefined(e.target.value) })} placeholder="Any" />
           </Field>
-          <Field label="Payment" htmlFor="rule-pay">
+          {subject === "ORDER" && <Field label="Payment" htmlFor="rule-pay">
             <Select id="rule-pay" value={c.payment?.[0] ?? ""} onChange={(e) => setCond({ payment: e.target.value ? [e.target.value as "COD" | "PREPAID"] : undefined })}>
               <option value="">Any</option>
               <option value="COD">Cash on delivery</option>
               <option value="PREPAID">Paid online</option>
             </Select>
-          </Field>
+          </Field>}
           <Field label="Area" htmlFor="rule-area">
             <Select id="rule-area" value={c.dhaka ?? ""} onChange={(e) => setCond({ dhaka: (e.target.value || undefined) as RuleConditions["dhaka"] })}>
               <option value="">Anywhere</option>
@@ -339,14 +478,14 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
               value={c.fromAd ? "ad" : (c.via?.[0] ?? "")}
               onChange={(e) => {
                 const v = e.target.value;
-                setCond(v === "ad" ? { via: ["website"], fromAd: true } : { via: v ? [v as "website" | "chat" | "told"] : undefined, fromAd: undefined });
+                setCond(subject === "LEAD" ? { fromAd: v === "ad" ? true : undefined } : v === "ad" ? { via: ["website"], fromAd: true } : { via: v ? [v as "website" | "chat" | "told"] : undefined, fromAd: undefined });
               }}
             >
               <option value="">Anywhere</option>
-              <option value="website">The website</option>
+              {subject === "ORDER" && <option value="website">The website</option>}
               <option value="ad">An ad (website)</option>
-              <option value="chat">A chat</option>
-              <option value="told">Phone or shop</option>
+              {subject === "ORDER" && <option value="chat">A chat</option>}
+              {subject === "ORDER" && <option value="told">Phone or shop</option>}
             </Select>
           </Field>
           <Field label="Customer" htmlFor="rule-customer">
@@ -356,22 +495,44 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
               <option value="repeat">Ordered before</option>
             </Select>
           </Field>
-          <Field label="Delivery risk" htmlFor="rule-risk">
+          {subject === "ORDER" && <Field label="Delivery risk" htmlFor="rule-risk">
             <Select id="rule-risk" value={c.risk ?? ""} onChange={(e) => setCond({ risk: (e.target.value || undefined) as RuleConditions["risk"] })}>
               <option value="">Any</option>
               <option value="medium">Medium or high</option>
               <option value="high">High only</option>
             </Select>
+          </Field>}
+          <Field label="Pieces at least" htmlFor="rule-pieces">
+            <Input id="rule-pieces" type="number" min={2} max={10000} step={1} inputMode="numeric" value={c.minPieces ?? ""} onChange={(e) => setCond({ minPieces: numberOrUndefined(e.target.value) })} placeholder="Any" />
           </Field>
+          {subject === "ORDER" && (ownTags.length > 0 || c.tagId) && (
+            <Field label="Order tagged" htmlFor="rule-tag">
+              <Select id="rule-tag" value={c.tagId ?? ""} onChange={(e) => setCond({ tagId: e.target.value || undefined })}>
+                <option value="">Any or none</option>
+                {ownTags
+                  .filter((t) => t.id === c.tagId || tagsFor("order").includes(t))
+                  .map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+              </Select>
+            </Field>
+          )}
         </div>
+        )}
         <p className="text-sm text-fg-muted" aria-live="polite">
           {preview.isError
-            ? "Couldn't check last month's orders."
+            ? "Couldn't check last month."
             : preview.data
-              ? waiting
+              ? subject === "PRODUCT"
+                ? `Last 30 days: it would have run ${timesText(preview.data.matched)}. Products ${c.soldOut ? "sold out" : "ran low"} ${timesText(preview.data.looked)} in all.`
+                : subject === "LEAD"
+                ? `Last 30 days: it would have run for ${preview.data.matched} of the ${preview.data.looked} people who left.`
+                : waiting
                 ? `Last 30 days: it would have run on ${preview.data.matched} of the ${preview.data.looked} orders that waited that long.`
                 : `Last 30 days: it would have run on ${preview.data.matched} of ${preview.data.looked} orders.`
-              : "Checking last month's orders…"}
+              : "Checking last month…"}
         </p>
       </FlowStep>
 
@@ -387,7 +548,7 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
                   value={a.type}
                   onChange={(e) => setAction(i, blankAction(e.target.value as RuleAction["type"]))}
                 >
-                  {actionTypes.map((t) => (
+                  {actionTypes.filter((t) => offered(t, i)).map((t) => (
                     <option key={t} value={t}>
                       {ACTION_LABEL[t]}
                     </option>
@@ -449,6 +610,50 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
                   <Input aria-label="Why" value={a.note ?? ""} onChange={(e) => setAction(i, { ...a, note: e.target.value || undefined })} maxLength={200} placeholder="Why (optional)" />
                 </div>
               )}
+              {a.type === "tag" && (
+                <div className="grid grid-cols-2 gap-3">
+                  <Select
+                    aria-label="Tag what"
+                    value={a.on}
+                    onChange={(e) => {
+                      const on = e.target.value as "order" | "customer";
+                      setAction(i, { ...a, on, tagId: tagsFor(on).some((t) => t.id === a.tagId) ? a.tagId : "" });
+                    }}
+                  >
+                    <option value="order">The order</option>
+                    <option value="customer">The customer</option>
+                  </Select>
+                  <Select aria-label="Which tag" value={a.tagId} onChange={(e) => setAction(i, { ...a, tagId: e.target.value })} disabled={tagsFor(a.on).length === 0}>
+                    <option value="" disabled>
+                      {tagsFor(a.on).length === 0 ? "No tags yet" : "Pick one"}
+                    </option>
+                    {tagsFor(a.on).map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </Select>
+                  {tagsFor(a.on).length === 0 && (
+                    <p className="col-span-2 text-sm text-fg-muted">
+                      Make a tag first in{" "}
+                      <Link href="/admin/settings?pane=tags" className="font-medium text-fg underline">
+                        Settings › Tags
+                      </Link>
+                      .
+                    </p>
+                  )}
+                </div>
+              )}
+              {a.type === "sms" && (
+                <RuleSmsStep
+                  text={a.text}
+                  onChange={(text) => setAction(i, { ...a, text })}
+                  storeName={storeName}
+                  works={!loaded || smsWorks}
+                  matched={preview.data?.matched ?? null}
+                  alsoSends={d.trigger === "PLACED" || (d.trigger === "STATUS" && STORE_SMS_STATUSES.includes(d.statusTo ?? "PENDING"))}
+                />
+              )}
               {a.type === "note" && <Input aria-label="Note" value={a.text} onChange={(e) => setAction(i, { ...a, text: e.target.value })} maxLength={300} placeholder="e.g. Gift — no price slip" />}
               {a.type === "alert" && <Input aria-label="Bell message" value={a.title} onChange={(e) => setAction(i, { ...a, title: e.target.value })} maxLength={120} placeholder="e.g. Big order in" />}
             </li>
@@ -464,7 +669,7 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
 
       <div className="flex items-center gap-2 text-sm text-fg-muted">
         <Switch checked={d.enabled ?? true} onChange={(enabled) => set({ enabled })} aria-label="Rule on" />
-        {(d.enabled ?? true) ? "On — runs on every order that fits" : "Off — saved, not running"}
+        {(d.enabled ?? true) ? `On — runs on ${subject === "ORDER" ? "every order" : subject === "PRODUCT" ? "every product" : "everyone"} that fits` : "Off — saved, not running"}
       </div>
 
       <div className="flex items-center justify-between gap-2 border-t border-line-subtle pt-4">
@@ -501,14 +706,14 @@ function RecentRuns() {
   if (runs.isLoading) return <div className="h-32 animate-pulse rounded-2xl bg-accent/[0.04]" aria-busy="true" aria-label="Loading" />;
   if (runs.isError) return <ErrorState onRetry={() => runs.refetch()} />;
   const items = runs.data?.runs ?? [];
-  if (!items.length) return <p className="text-sm text-fg-muted">Nothing yet. What each rule does shows here, order by order.</p>;
+  if (!items.length) return <p className="text-sm text-fg-muted">Nothing yet. What each rule does shows here, one by one.</p>;
   return (
     <ul className="ui-card divide-y divide-line-subtle overflow-hidden">
       {items.map((r) => (
         <li key={r.id} className="px-4 py-3 sm:px-5">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-            <Link href={`/admin/orders/${r.orderId}`} className="font-medium tabular-nums text-fg hover:underline">
-              {r.orderNumber}
+            <Link href={(r.orderId ? `/admin/orders/${r.orderId}` : taskSubjectHref(r)) ?? "#"} className="font-medium tabular-nums text-fg hover:underline">
+              {r.orderNumber ?? r.subjectLabel}
             </Link>
             <span className="text-fg-muted">· {r.rule.name}</span>
             {r.outcome !== "DONE" && <Badge variant={r.outcome === "FAILED" ? "danger" : "warning"}>{r.outcome === "FAILED" ? "Didn't run" : "Partly"}</Badge>}
@@ -528,6 +733,8 @@ export default function RulesPage() {
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: rulesKey, queryFn: api.listRules });
   const people = useQuery({ queryKey: ["task-people"], queryFn: getTaskPeople, staleTime: 5 * 60_000 });
   const names = useMemo(() => new Map((people.data ?? []).map((p) => [p.id, p.name])), [people.data]);
+  const ownTags = useOwnTags();
+  const tagNames = useMemo(() => new Map(ownTags.map((t) => [t.id, t.name])), [ownTags]);
   const [editing, setEditing] = useState<Draft | null>(null);
   const rules = data?.rules ?? [];
 
@@ -551,7 +758,7 @@ export default function RulesPage() {
   return (
     <ListPage
       title="Rules"
-      description="When an order comes in, moves on or waits too long, the store does the routine step for you — a task, a hold, who calls."
+      description="When an order comes in or waits too long, a product runs low, or someone leaves without ordering, the store does the routine step for you."
       action={
         <Button onClick={() => open({ name: "", trigger: "PLACED", conditions: {}, actions: [blankAction("task")] })}>
           <Plus size={16} aria-hidden="true" /> New rule
@@ -578,7 +785,7 @@ export default function RulesPage() {
                     {!r.enabled && <Badge>Off</Badge>}
                   </span>
                   <span className="mt-0.5 block text-sm text-fg-muted">
-                    {whenText(r)} · {r.summary} → {r.actions.map((a) => actionText(a, names)).join(", ")}
+                    {whenText(r)} · {r.summary} → {r.actions.map((a) => actionText(a, names, tagNames)).join(", ")}
                   </span>
                   <span className="mt-0.5 block text-xs text-fg-subtle">{r.runCount === 0 ? "Hasn't run yet" : `Ran ${r.runCount} time${r.runCount > 1 ? "s" : ""}`}</span>
                 </span>

@@ -78,7 +78,7 @@ export default function GoodsReceiptsPage() {
       action={can("purchasing.receive") && can("purchasing.approve") && <Button size="sm" variant="outline" onClick={() => setDirect(true)} data-testid="new-direct-receipt"><Plus className="h-4 w-4" /> Receipt without an order</Button>}
       className="space-y-6 max-sm:space-y-4"
     >
-      {overview.data && !costingActive && <Alert variant="info" title="Receipts post after the valuation cutover">Drafts can be prepared; posting waits until inventory costing is switched on (Finance → Setup & checks → Opening stock value).</Alert>}
+      {overview.data && !costingActive && <Alert variant="info" title="Confirm the value of your stock first">Drafts can be prepared; posting waits until inventory costing is switched on (Finance → Setup & checks → Opening stock value).</Alert>}
       <div className="flex flex-wrap items-center gap-3">
         <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="w-full sm:w-44">
           <option value="">Every status</option>
@@ -89,7 +89,7 @@ export default function GoodsReceiptsPage() {
         {purchaseOrderId && <Link href="/admin/finance/goods-receipts" className="text-sm underline-offset-4 hover:underline">Show every order&apos;s receipts</Link>}
       </div>
       {list.isLoading && <Skeleton className="h-40 w-full" />}
-      {list.isError && <Alert variant="danger" title="Receipts couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
+      {list.isError && <Alert variant="danger" loadFailed title="Receipts couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
       {list.data?.goodsReceipts.length === 0 && <EmptyState icon={PackageCheck} title="No goods receipts" description="Receive goods from an approved purchase order." />}
       {/* A list, so a table: one receipt per row with its lines under the number (the card per receipt showed three). */}
       {list.data && list.data.goodsReceipts.length > 0 && (

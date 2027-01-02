@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Factory, Plus, Trash2 } from "lucide-react";
+import { ErrorPanelMark } from "@/components/ui/error-panel-mark";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -76,7 +77,7 @@ export default function ProductionOrdersPage() {
       {/* Phone: one card per run (the owner works on the phone); the table is for wider screens. */}
       <ul className="space-y-2 sm:hidden" aria-label="Production runs">
         {list.isLoading && <li><Card className="h-20 animate-pulse" /></li>}
-        {list.isError && <li><Alert variant="danger" title="Production runs couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert></li>}
+        {list.isError && <li><Alert variant="danger" loadFailed title="Production runs couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert></li>}
         {list.data?.productionOrders.map((o) => (
           <li key={o.id}>
             <Link href={`/admin/manufacturing/production-orders/${o.id}`} className="ui-card block p-4 transition-colors hover:bg-surface-hover active:bg-surface-hover" data-testid="mo-card">
@@ -113,7 +114,7 @@ export default function ProductionOrdersPage() {
             </TableHead>
             <tbody>
               {list.isLoading && <TableSkeleton rows={5} cols={showCost ? 7 : 6} />}
-              {list.isError && <TableMessageRow colSpan={7}>Production orders couldn&apos;t be loaded. <Button size="sm" variant="ghost" onClick={() => list.refetch()}>Retry</Button></TableMessageRow>}
+              {list.isError && <TableMessageRow colSpan={7}><ErrorPanelMark />Production orders couldn&apos;t be loaded. <Button size="sm" variant="ghost" onClick={() => list.refetch()}>Retry</Button></TableMessageRow>}
               {list.data?.productionOrders.map((o) => (
                 <TableRow key={o.id} interactive data-testid="mo-row">
                   <TableCell className="whitespace-nowrap font-mono text-xs"><Link href={`/admin/manufacturing/production-orders/${o.id}`} className="underline-offset-4 hover:underline">{o.number}</Link></TableCell>

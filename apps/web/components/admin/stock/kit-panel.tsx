@@ -27,7 +27,7 @@ export function KitPanel({ productId }: { productId: string }) {
   const [sizeId, setSizeId] = useState<string | null>(null);
   if (!can("inventory.view")) return null;
   if (q.isLoading) return <Skeleton className="h-56 w-full" />;
-  if (q.isError || !q.data) return <Alert variant="danger" title="The kit couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
+  if (q.isError || !q.data) return <Alert variant="danger" loadFailed title="The kit couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
   const kit = q.data;
   const size = kit.sizes.find((s) => s.variantId === sizeId) ?? kit.sizes[0];
   if (!size) return <p className="text-sm text-fg-muted">No sizes on sale yet.</p>;

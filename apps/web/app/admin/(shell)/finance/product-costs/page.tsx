@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Calculator } from "lucide-react";
+import { ErrorPanelMark } from "@/components/ui/error-panel-mark";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -73,7 +74,7 @@ export default function ProductCostsPage() {
             </TableHead>
             <tbody>
               {q.isLoading && <TableSkeleton rows={6} cols={7} />}
-              {q.isError && <TableMessageRow colSpan={7}>Product costs couldn&apos;t be loaded. <Button size="sm" variant="ghost" onClick={() => q.refetch()}>Retry</Button></TableMessageRow>}
+              {q.isError && <TableMessageRow colSpan={7}><ErrorPanelMark />Product costs couldn&apos;t be loaded. <Button size="sm" variant="ghost" onClick={() => q.refetch()}>Retry</Button></TableMessageRow>}
               {q.isSuccess && rows.length === 0 && <TableMessageRow colSpan={7}>{search ? "No product matches." : "No products on sale yet."}</TableMessageRow>}
               {rows.map(({ p, s }) => (
                 <TableRow key={s.variantId} data-testid="product-cost-row">

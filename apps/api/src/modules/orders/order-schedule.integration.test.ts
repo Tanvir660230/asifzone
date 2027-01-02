@@ -6,6 +6,7 @@ import { prisma } from "../../config/prisma";
 import { signAccessToken } from "../../lib/jwt";
 import { getTimezone } from "../../domain/config/commerce-settings";
 import { cleanupFixtures, createStockedProduct, ownerId, placeOrder } from "../../test-fixtures";
+import { getReasonLists, updateReasonList } from "../reason-lists/reason-lists.service";
 import { endOrderHold, placeOrderHold, rescheduleOrderHold } from "./order-hold.service";
 import { listScheduledOrders, scheduledDueToday } from "./order-schedule.service";
 import { getOrderStats, updateOrderStatus } from "./order.service";
@@ -110,6 +111,29 @@ describe("changing the day (owner 2026-12-02 review: a date change must not coun
     expect(await prisma.orderHold.count({ where: { orderId: order.id } })).toBe(1);
     expect((await prisma.orderHold.findFirstOrThrow({ where: { orderId: order.id } })).deliverOn?.toISOString().slice(0, 10)).toBe(shiftDay(today, 9));
     expect(row.followUpAt?.getTime()).toBe(row.holdUntil?.getTime());
+  });
+
+  it("keeps the store's own words for the reason, through a new date, and drops them when the hold ends", async () => {
+    await prisma.reasonList.deleteMany({ where: { list: "hold" } });
+    const { items } = (await getReasonLists()).hold;
+    await updateReasonList("hold", { items: [...items, { id: "own_exam01", label: "After the exam", meaning: "OTHER", hidden: false }], version: null }, { adminId: owner });
+    try {
+      const order = await newOrder();
+      const held = await placeOrderHold(order.id, { reason: "OTHER", reasonId: "own_exam01", deliverOn: shiftDay(today, 5) }, owner);
+      expect(held).toMatchObject({ holdReason: "OTHER", holdReasonLabel: "After the exam" });
+      const note = (await prisma.orderStatusHistory.findFirstOrThrow({ where: { orderId: order.id }, orderBy: { createdAt: "desc" } })).note;
+      expect(note).toContain("After the exam");
+      expect((await listScheduledOrders()).orders.find((o) => o.id === order.id)).toMatchObject({ reason: "OTHER", reasonLabel: "After the exam" });
+      expect(await rescheduleOrderHold(order.id, { deliverOn: shiftDay(today, 7) }, owner)).toMatchObject({ holdReasonLabel: "After the exam" });
+      expect(await rescheduleOrderHold(order.id, { deliverOn: shiftDay(today, 8), reason: "AWAY" }, owner)).toMatchObject({ holdReason: "AWAY", holdReasonLabel: null });
+      expect(await endOrderHold(order.id, owner)).toMatchObject({ holdReason: null, holdReasonLabel: null });
+      // An own reason the list doesn't have can't be used to skip the note "Other" asks for.
+      const second = await newOrder();
+      await expect(placeOrderHold(second.id, { reason: "OTHER", reasonId: "own_unknown", deliverOn: shiftDay(today, 5) }, owner)).rejects.toMatchObject({ statusCode: 400 });
+    } finally {
+      await prisma.reasonList.deleteMany({ where: { list: "hold" } });
+      await prisma.configRevision.deleteMany({ where: { scope: "reason-lists" } });
+    }
   });
 
   it("refuses a day in the past, and an order no longer scheduled", async () => {

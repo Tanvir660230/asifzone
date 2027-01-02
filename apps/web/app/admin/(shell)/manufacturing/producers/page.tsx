@@ -35,7 +35,7 @@ export default function ProducersPage() {
   return (
     <ListPage title="Tailors & factories" description="Who makes your pieces: their runs, pieces still due, your fabric with them and work not billed yet.">
       {q.isLoading && <Skeleton className="h-40 w-full" />}
-      {q.isError && <Alert variant="danger" title="Couldn't load them" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
+      {q.isError && <Alert variant="danger" loadFailed title="Couldn't load them" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
       {q.data && q.data.producers.length === 0 && (
         <EmptyState icon={Scissors} title="No tailor or factory yet" description="Choose who makes the pieces when you start a production run; they appear here." />
       )}

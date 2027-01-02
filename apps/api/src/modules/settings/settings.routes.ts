@@ -23,6 +23,7 @@ import { recordAudit } from "../../lib/audit";
 import { adminOwnLine } from "../phone-calls/staff-line.service";
 import { generateWebPushKeys, getIntegrationsView, getPhoneLine, updateIntegrations } from "./integrations.service";
 import { getAdSignals } from "./ad-signals.service";
+import { settingsOverview } from "./settings-overview";
 import { z } from "zod";
 import { approvalPolicySchema } from "@clothing-brand/shared";
 import { getApprovalPolicy, restoreApprovalPolicyRevision, updateApprovalPolicy } from "../../domain/orders/price-approval.service";
@@ -39,6 +40,14 @@ settingsRouter.get("/", settingsController.get);
 // (docs/PRICING_INVARIANTS.md §10). Empty `drift` = consistent.
 settingsRouter.get("/pricing-config-drift", requireAdmin, requirePermission("ops.read"), settingsController.pricingDrift);
 settingsRouter.patch("/", requireAdmin, requirePermission("settings.manage"), validate(updateSettingsSchema), settingsController.update);
+// Settings › All rules: what every setting started as and who changed it last (docs/ALL_RULES.md).
+settingsRouter.get(
+  "/overview", requireAdmin, requirePermission("settings.manage"),
+  asyncHandler(async (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    res.json(await settingsOverview());
+  }),
+);
 // Change history (docs/modules/configuration): every saved change with its before/after, and putting one back.
 settingsRouter.get("/history", requireAdmin, requirePermission("settings.manage"), settingsController.history);
 settingsRouter.post("/history/:id/restore", requireAdmin, requirePermission("settings.manage"), settingsController.restore);
