@@ -29,6 +29,7 @@ import {
   transitionReasonMissing, sellsPastShelf, checkoutDistrict, readBdAddress, businessDayStartUtc, searchTextForms, shiftDay } from "@clothing-brand/shared";
 import { priceCutNeedsApproval, readAlertNumbers, type PriceCutPolicy } from "@clothing-brand/shared";
 import { ownTagsOfCustomers, ownTagsOfOrders } from "../own-tags/own-tags.service";
+import { getOwnFields, orderOwnFieldWhere, ownFieldsOf } from "../own-fields/own-fields.service";
 import { APPROVE_PRICE_CUT, getApprovalPolicy, requestPriceCut } from "../../domain/orders/price-approval.service";
 import type {
   CheckoutInput,
@@ -955,7 +956,7 @@ export async function getOrderById(id: string) {
  * exchange replacement, and the customer's cached delivery score. Read-only, and only for the admin detail view (not every
  * internal getOrderById caller). */
 export async function getAdminOrderContext(order: { id: string; customerId: string | null; customerPhone?: string; sessionId?: string | null; heardFrom?: string | null; conversationId?: string | null; receivedBackAt?: Date | null }) {
-  const [returnRequests, courierLosses, exchangeSource, deliveryScores, inHistory, duplicates, courierChecks, sources, counted, ownTags, customerOwnTags] = await Promise.all([
+  const [returnRequests, courierLosses, exchangeSource, deliveryScores, inHistory, duplicates, courierChecks, sources, counted, ownTags, customerOwnTags, ownFields] = await Promise.all([
     prisma.returnRequest.findMany({
       where: { orderId: order.id },
       orderBy: { createdAt: "desc" },
@@ -972,6 +973,7 @@ export async function getAdminOrderContext(order: { id: string; customerId: stri
     countedSince(prisma, order.id, order.receivedBackAt ?? null),
     ownTagsOfOrders([order.id]),
     order.customerId ? ownTagsOfCustomers([order.customerId]) : Promise.resolve(new Map<string, never>()),
+    ownFieldsOf("orders", [order.id]),
   ]);
   return {
     /** Items counted on the shelf after the parcel was scanned back — asked when it is received (parcel-scans/counted-since.ts). */
@@ -980,6 +982,7 @@ export async function getAdminOrderContext(order: { id: string; customerId: stri
     source: sources ? (sources.get(order.id) ?? null) : undefined,
     /** The store's own tags (docs/OWN_TAGS.md), on the order and on its customer. */
     ownTags: ownTags.get(order.id) ?? [],
+    ownFields: ownFields.get(order.id) ?? [],
     customerOwnTags: order.customerId ? (customerOwnTags.get(order.customerId) ?? []) : [],
     /** The phone's stored Steadfast checks, newest first (the Courier record card's trend). */
     courierChecks,
@@ -1167,6 +1170,7 @@ function buildOrderWhere(query: OrderListQuery, ctx: OrderWhereContext) {
     ...(query.shippingDivision ? { shippingDivision: query.shippingDivision } : {}),
     ...(query.shippingDistrict ? { shippingDistrict: query.shippingDistrict } : {}),
     ...(query.ownTag ? { ownTags: { some: { tagId: query.ownTag } } } : {}),
+    ...(query.ownField ? orderOwnFieldWhere(query.ownField) : {}),
     // The confirmation-call callback queue — implies status PENDING regardless of what `status`/
     // `statusIn` above resolved to, since the frontend only ever sends this on its own (same
     // mutually-exclusive pattern as the other quick filters).
@@ -1295,12 +1299,13 @@ export async function listOrders(query: OrderListQuery, { withSource = true }: {
   );
 
   // Independent per-page lookups — run together rather than one after the other.
-  const [itemsSummaryByOrderId, deliveryScoreByCustomerId, duplicates, sources, ownTags] = await Promise.all([
+  const [itemsSummaryByOrderId, deliveryScoreByCustomerId, duplicates, sources, ownTags, ownFields] = await Promise.all([
     buildItemsSummary(result.items.map((o) => o.id)),
     deliveryScoresByCustomerId(result.items.map((o) => o.customerId).filter((id): id is string => id !== null)),
     findPossibleDuplicates(result.items.map((o) => o.id)),
     withSource ? orderSourcesOrNothing(result.items) : Promise.resolve(null),
     ownTagsOfOrders(result.items.map((o) => o.id)),
+    ownFieldsOf("orders", result.items.map((o) => o.id), { listOnly: true }),
   ]);
 
   return {
@@ -1315,6 +1320,7 @@ export async function listOrders(query: OrderListQuery, { withSource = true }: {
       // Left out when skipped or failed (the list then shows no logo rather than a false "not known").
       source: sources ? (sources.get(order.id) ?? null) : undefined,
       ownTags: ownTags.get(order.id) ?? [],
+      ownFields: ownFields.get(order.id) ?? [],
     })),
   };
 }
@@ -1475,6 +1481,9 @@ export async function getOrderStats() {
 export async function exportOrdersCsv(query: OrderListQuery): Promise<string> {
   const where = buildOrderWhere(query, await orderWhereContext());
   const orders = await prisma.order.findMany({ where, orderBy: buildOrderOrderBy(query) });
+  // The store's own fields come last, one column each, under their own names.
+  const ownColumns = (await getOwnFields()).fields.filter((f) => f.place === "orders" && !f.hidden);
+  const ownFields = ownColumns.length ? await ownFieldsOf("orders", orders.map((o) => o.id)) : new Map<string, never>();
 
   const header = [
     "orderNumber",
@@ -1496,6 +1505,7 @@ export async function exportOrdersCsv(query: OrderListQuery): Promise<string> {
     "trackingNumber",
     "carrier",
     "createdAt",
+    ...ownColumns.map((f) => f.name),
   ];
 
   const rows = orders.map((o) => [
@@ -1518,6 +1528,12 @@ export async function exportOrdersCsv(query: OrderListQuery): Promise<string> {
     o.trackingNumber ?? "",
     o.carrier ?? "",
     o.createdAt.toISOString(),
+    ...ownColumns.map((f) => {
+      const held = ownFields.get(o.id)?.find((v) => v.id === f.id);
+      if (!held) return "";
+      // numbers and dates as a spreadsheet reads them, the rest as staff do
+      return f.type === "number" ? Number(held.value) : f.type === "date" ? held.value : held.text;
+    }),
   ]);
 
   return [header, ...rows].map((row) => row.map(csvCell).join(",")).join("\n");

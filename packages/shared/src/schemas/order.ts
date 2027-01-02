@@ -4,6 +4,7 @@ import { bdPhoneSchema, nullableBdPhone, nullableEmail, nullableString, paginati
 import { couponCartItemSchema } from "./coupon";
 import { BD_DIVISIONS, moveSecondPhoneToAlt } from "../country/bd";
 import { ORDER_EXCEPTION_IDS } from "../order-exceptions";
+import { ownFieldFilterSchema } from "../own-fields";
 
 export const orderStatusEnum = z.enum([
   "PENDING",
@@ -214,6 +215,7 @@ export const orderListQuerySchema = paginationQuerySchema.extend({
   hold: z.enum(["on", "off"]).optional(),
   // One of the store's own tags (docs/OWN_TAGS.md), by id.
   ownTag: z.string().min(1).max(40).optional(),
+  ownField: ownFieldFilterSchema.optional(),
   /** Owner decision Q6: Cash-on-delivery orders still PENDING after the store's codPendingHours — an operator decides each one. */
   codPendingStale: z.enum(["true"]).optional(),
   // "true" = every order a person has to act on (the "Needs action" queue) — one predicate shared with the stats count.

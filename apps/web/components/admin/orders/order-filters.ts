@@ -94,6 +94,8 @@ export const ORDER_FILTERS: readonly FilterDefinition[] = [
   },
   // One of the store's own tags, by id; the list state words the chip with the tag's name.
   { key: "f.tag", label: "Tag", kind: "text" },
+  // One of the store's own fields and what it holds (own-field-filter.tsx words the chip).
+  { key: "f.field", label: "Your field", kind: "text" },
   { key: "from", label: "Placed from", kind: "date", chip: (label) => `From ${label}` },
   { key: "to", label: "Placed to", kind: "date", chip: (label) => `To ${label}` },
   {

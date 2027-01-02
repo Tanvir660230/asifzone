@@ -36,6 +36,7 @@ import { Table, TableCell, TableContainer, TableHead, TableHeaderCell, TableMess
 import { OrderStatusIcon } from "@/components/admin/order-status-icon";
 import { formatCount, formatPrice, formatStoreDate, formatStoreTime, orderStatusBadgeClass, orderStatusLabel, orderStatusShortLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { OwnFieldLines } from "@/components/admin/own-fields/own-field-lines";
 import { OwnTagChips } from "@/components/admin/own-tags/own-tag-chips";
 import { CourierTrustBadge } from "./courier-record";
 import { CourierCell, HoldChip, OrderRiskBadge, OrderStatusBadge, PaymentBadges } from "./order-badges";
@@ -660,6 +661,8 @@ const OrdersListView = memo(function OrdersListView(props: OrdersListProps) {
                 {shows("product") && (
                   <TableCell className={pad}>
                     <ProductCell summary={order.itemsSummary} compact={density === "compact"} />
+                    <OwnTagChips tags={order.ownTags} max={2} className="mt-1 flex" />
+                    <OwnFieldLines fields={order.ownFields} className="mt-1" />
                   </TableCell>
                 )}
                 <TableCell className={pad}>
@@ -686,7 +689,13 @@ const OrdersListView = memo(function OrdersListView(props: OrdersListProps) {
                   <span className="flex flex-col items-start gap-1">
                     <StatusPicker order={order} commands={commands} canManage={perms.manage} canCancel={perms.cancel} />
                     <HoldChip holdUntil={order.holdUntil} />
-                    <OwnTagChips tags={order.ownTags} max={2} />
+                    {/* Normally under the product, where there is room for words. */}
+                    {!shows("product") && (
+                      <>
+                        <OwnTagChips tags={order.ownTags} max={2} />
+                        <OwnFieldLines fields={order.ownFields} className="max-w-32" />
+                      </>
+                    )}
                     {/* The packing table's one job: being prepared → Packed, one click (Undo in the toast). */}
                     {perms.manage && order.status === "PROCESSING" && canMarkPacked(order) && (
                       <Button
@@ -813,6 +822,7 @@ const OrdersListView = memo(function OrdersListView(props: OrdersListProps) {
                 {/* Where it stands on the left; on the right a call and the one most common next step, a solid button
                     (ChatGPT concept 12). The row has the card's full width, so both fit on one line. */}
                 <OwnTagChips tags={order.ownTags} max={2} className="mt-2 flex" />
+                <OwnFieldLines fields={order.ownFields} className="mt-2 max-w-full" />
                 <div className="relative z-[1] mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-2">
                   {/* When the chips wrap on a touch screen, the lines sit far enough apart that the courier record's
                       44px touch area doesn't reach up over the status button. */}

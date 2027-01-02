@@ -35,6 +35,7 @@ import type { OrderStats } from "@/lib/api/admin-orders";
 import { courierStatusLabel, formatCount, orderStatusShortLabel, paymentStatusLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { OwnFieldFilter } from "@/components/admin/own-fields/own-field-filter";
 import { useOwnTags } from "@/hooks/use-own-tags";
 import { ORDER_STATUSES } from "./order-domain";
 import { type OrdersListState } from "./use-orders-list-state";
@@ -354,6 +355,7 @@ export const OrdersFilterBar = forwardRef<HTMLInputElement, OrdersFilterBarProps
                   </Select>
                 </Field>
               )}
+              <OwnFieldFilter place="orders" idPrefix="f" value={more.ownField} onChange={more.setOwnField} wrap={(label, id, control) => <Field label={label} htmlFor={id}>{control}</Field>} />
               <Field label="Courier" htmlFor="f-courier-booked">
                 <Select id="f-courier-booked" value={more.courierBooked} onChange={(e) => more.setCourierBooked(e.target.value as "" | "true" | "false")}>
                   <option value="">Any</option>

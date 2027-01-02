@@ -44,6 +44,8 @@ import type { AdminCustomerListParams } from "@/lib/api/admin-customers";
 import { formatPrice, formatPriceWhole, formatStoreDate, countLabel } from "@/lib/format";
 import { ApiError } from "@/lib/api-client";
 import { cn, ICON_BUTTON_HIT } from "@/lib/utils";
+import { OwnFieldFilter } from "@/components/admin/own-fields/own-field-filter";
+import { OwnFieldLines } from "@/components/admin/own-fields/own-field-lines";
 import { OwnTagChips } from "@/components/admin/own-tags/own-tag-chips";
 import { OwnTagPicker, type TaggedRow } from "@/components/admin/own-tags/own-tag-picker";
 import { useCapability } from "@/hooks/use-capability";
@@ -88,11 +90,12 @@ const CUSTOMERS_URL = {
   "f.quick": urlParam.optionalEnum(["noOrders", "dhaka", "gazipur", "last30", "last90"]),
   "f.district": urlParam.string(),
   "f.own": urlParam.string(),
+  "f.field": urlParam.string(),
   "f.spend": urlParam.string(),
   "f.orders": urlParam.string(),
 };
 /** The filters behind "More filters", cleared. */
-const NO_MORE_FILTERS = { "f.district": "", "f.own": "", "f.spend": "", "f.orders": "" };
+const NO_MORE_FILTERS = { "f.district": "", "f.own": "", "f.field": "", "f.spend": "", "f.orders": "" };
 
 function quickFilterParams(filter: QuickFilter): Partial<AdminCustomerListParams> {
   switch (filter) {
@@ -177,7 +180,7 @@ export default function CustomersPage() {
   // Filters, sort and paging live in the address, so a filtered list can be saved, shared and reopened.
   const [url, setUrl] = useUrlState(CUSTOMERS_URL);
   const [search, setSearch] = useSearchInUrl(url.q, (q) => setUrl({ q }));
-  const { page, size: pageSize, "f.tag": tag, "f.district": district, "f.own": ownTag, "f.spend": minSpend, "f.orders": minOrders } = url;
+  const { page, size: pageSize, "f.tag": tag, "f.district": district, "f.own": ownTag, "f.field": ownField, "f.spend": minSpend, "f.orders": minOrders } = url;
   const quickFilter: QuickFilter = url["f.quick"] || null;
   const [drawer, setDrawer] = useState<{ id: string; focusSms?: boolean } | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -205,6 +208,7 @@ export default function CustomersPage() {
   const filterParams: AdminCustomerListParams = {
     tag: tag || undefined,
     ownTag: ownTag || undefined,
+    ownField: ownField || undefined,
     ...quickFilterParams(quickFilter),
     district: district || undefined,
     minSpend: Number(minSpend) > 0 ? Number(minSpend) : undefined,
@@ -212,7 +216,7 @@ export default function CustomersPage() {
     sortBy,
     sortDir: sortBy ? sortDir : undefined,
   };
-  const activeMoreFiltersCount = [district, ownTag, minSpend, minOrders].filter(Boolean).length;
+  const activeMoreFiltersCount = [district, ownTag, ownField, minSpend, minOrders].filter(Boolean).length;
   const hasActiveFilters = Boolean(url.q || tag || quickFilter || activeMoreFiltersCount > 0);
 
   function clearAllFilters() {
@@ -498,6 +502,18 @@ export default function CustomersPage() {
                 </Select>
               </div>
             )}
+            <OwnFieldFilter
+              place="customers"
+              idPrefix="customers"
+              value={ownField}
+              onChange={(v) => setUrl({ "f.field": v })}
+              wrap={(label, id, control) => (
+                <div>
+                  <label htmlFor={id} className="mb-1 block text-xs font-medium text-fg-muted">{label}</label>
+                  {control}
+                </div>
+              )}
+            />
             <div>
               <label className="mb-1 block text-xs font-medium text-fg-muted">Min. total spend</label>
               <Input
@@ -682,6 +698,7 @@ export default function CustomersPage() {
                       <span className="flex flex-col items-start gap-1">
                         {renderTagBadge(customer)}
                         <OwnTagChips tags={customer.ownTags} max={2} />
+                        <OwnFieldLines fields={customer.ownFields} />
                       </span>
                     </td>
                     <td className="hidden whitespace-nowrap px-4 py-3.5 text-fg-muted 2xl:table-cell">
@@ -757,6 +774,7 @@ export default function CustomersPage() {
               {/* "No orders yet" already says new */}
               {primaryTag(customer.tags) !== "NEW" && renderTagBadge(customer)}
               <OwnTagChips tags={customer.ownTags} max={2} />
+              <OwnFieldLines fields={customer.ownFields} />
               {/* SMS is in the customer itself; the card keeps WhatsApp and call, so tag and buttons stay on one line. */}
               <span className="ml-auto flex items-center gap-4 pr-1 [&>button]:hidden">{renderRowActions(customer)}</span>
             </div>

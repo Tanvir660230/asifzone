@@ -7,6 +7,7 @@ import type { PublicIntegrationIds } from "./integrations";
 // rather than redeclared, to avoid a duplicate-export collision via the package's barrel index.ts.
 import type { CustomerTag } from "./schemas/customer";
 import type { OwnTagChip } from "./own-tags";
+import type { OwnFieldShown } from "./own-fields";
 import type { HomepageSectionType } from "./schemas/homepage-section";
 import type { StorefrontDesign } from "./storefront-design";
 import type { ProductType } from "./config/product-types";
@@ -732,6 +733,8 @@ export interface Order {
   holdReasonLabel?: string | null;
   /** The store's own tags (docs/OWN_TAGS.md) — admin list and order page only. */
   ownTags?: OwnTagChip[];
+  /** The store's own fields (docs/OWN_FIELDS.md): on a list only those shown there. Staff pages only. */
+  ownFields?: OwnFieldShown[];
   /** Tags on the customer, shown on the admin order page. */
   customerOwnTags?: OwnTagChip[];
   holdNote?: string | null;
@@ -1078,6 +1081,8 @@ interface AdminCustomerFields {
   tags: CustomerTag[];
   /** Set by hand (docs/OWN_TAGS.md); `tags` are worked out from the orders. */
   ownTags?: OwnTagChip[];
+  /** The store's own fields (docs/OWN_FIELDS.md). */
+  ownFields?: OwnFieldShown[];
 }
 
 export interface AdminCustomerListItem extends Customer, AdminCustomerFields {

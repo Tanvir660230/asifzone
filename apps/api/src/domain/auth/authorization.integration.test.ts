@@ -172,6 +172,10 @@ const OWNER_ONLY_ROUTES = [
   "PUT /api/own-tags/",
   "GET /api/own-tags/history",
   "POST /api/own-tags/history/:id/restore",
+  // Settings › Your fields: staff read and fill them in; changing the list is a store setting.
+  "PUT /api/own-fields/",
+  "GET /api/own-fields/history",
+  "POST /api/own-fields/history/:id/restore",
   "POST /api/settings/integrations/webpush/generate-keys",
   "POST /api/settings/integrations/whatsapp/connect",
   "POST /api/settings/integrations/meta/import-history",

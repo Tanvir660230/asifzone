@@ -38,6 +38,7 @@ import { formatPrice, formatStoreDate, formatStoreDateTime, orderStatusLabel } f
 import { ApiError } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { useCapability } from "@/hooks/use-capability";
+import { OwnFieldsCard } from "@/components/admin/own-fields/own-fields-card";
 import { OwnTagChips } from "@/components/admin/own-tags/own-tag-chips";
 import { OwnTagPicker } from "@/components/admin/own-tags/own-tag-picker";
 import { TAG_META } from "@/lib/customer-tags";
@@ -410,6 +411,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
   );
   const notesSection = (
     <>
+      <OwnFieldsCard key={customer.id} place="customers" recordId={customer.id} held={customer.ownFields} canEdit={canTag} />
       <Card>
         <CardHeader>
           <CardTitle>Notes</CardTitle>

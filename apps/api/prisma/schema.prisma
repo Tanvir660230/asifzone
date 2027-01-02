@@ -552,6 +552,51 @@ model OwnTag {
   updatedAt DateTime         @updatedAt
 }
 
+/// Settings > Your fields (docs/OWN_FIELDS.md): the store's own fields. Never deleted, only hidden.
+model OwnField {
+  id        String             @id @db.VarChar(40)
+  name      String             @db.VarChar(40)
+  /// text | number | date | choice | yesno. Fixed once made.
+  type      String             @db.VarChar(10)
+  /// orders | customers. Fixed once made.
+  place     String             @db.VarChar(10)
+  /// For a choice: OwnFieldChoice[] (packages/shared own-fields.ts).
+  choices   Json               @default("[]")
+  inList    Boolean            @default(false)
+  hidden    Boolean            @default(false)
+  position  Int
+  orders    OrderOwnField[]
+  customers CustomerOwnField[]
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+}
+
+model OrderOwnField {
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fieldId   String   @db.VarChar(40)
+  field     OwnField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  value     String   @db.VarChar(300)
+  setById   String?
+  updatedAt DateTime @updatedAt
+
+  @@id([orderId, fieldId])
+  @@index([fieldId, value])
+}
+
+model CustomerOwnField {
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  fieldId    String   @db.VarChar(40)
+  field      OwnField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  value      String   @db.VarChar(300)
+  setById    String?
+  updatedAt  DateTime @updatedAt
+
+  @@id([customerId, fieldId])
+  @@index([fieldId, value])
+}
+
 model OrderOwnTag {
   orderId   String
   order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
@@ -1114,6 +1159,7 @@ model Customer {
   fact                     CustomerFact?
   /// Set by hand (docs/OWN_TAGS.md); the computed ones are CustomerFact.tags.
   ownTags                  CustomerOwnTag[]
+  ownFields                CustomerOwnField[]
 
   @@index([phone])
   @@index([updatedAt])
@@ -1706,6 +1752,7 @@ model Order {
   holds             OrderHold[]
   /// The store's own tags (docs/OWN_TAGS.md).
   ownTags           OrderOwnTag[]
+  ownFields         OrderOwnField[]
 
   /// Calls > Parcels: the last time someone asked the customer about a parcel still out with the courier, what they said
   /// (PARCEL_CHECK_RESULTS) and when it is asked again. No next time with a result = not asked again.

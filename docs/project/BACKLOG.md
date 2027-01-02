@@ -42,7 +42,7 @@ Size: S is about one sitting, M a few, L should be split into several PRs.
 | A2 | **Own tags** | Coloured tags for orders and customers ("VIP", "Gift", "Call before sending"); filter by them, set them in bulk | M | **In review** |
 | A3 | **Saved views on every list** | Save a filter and its columns on Customers, Products, Stock, Purchases, Spending, Leads; share it or keep it; choose the one that opens first | M | **In review** |
 | A4 | **Alert numbers** | Days and limits that are fixed today (courier unpaid after 7 days, reorder within 3 days, sales window for buying) become settings | S | **In review** |
-| A5 | **Own fields** | Add a field to orders, customers, suppliers and employees: text, number, date, choice, yes/no. Show it on the form, in the list, in filters, in the export and, if wanted, on print | L | |
+| A5 | **Own fields** | Add a field to orders, customers, suppliers and employees: text, number, date, choice, yes/no. Show it on the form, in the list, in filters, in the export and, if wanted, on print | L | **Part 1 in review** (orders, customers). Next: New order, suppliers, employees, print |
 | A6 | **My home and pinned pages** | Each person hides and orders the Home cards and pins the pages they use. Saved to their login, not the device. Managers set a starting layout per role | M | **Part 1 in review** (Home cards). Pinned pages need the owner's yes, as they change the menu |
 | A7 | **Own roles** | Copy a role, tick what it may do, in plain words grouped by job. Owner-only powers stay owner-only | L | |
 | A8 | **Document design** | One layout for invoice, voucher, payslip, receipt and statement: logo, footer note, which parts show, paper size, live preview. Switches, not code | L | |
@@ -174,3 +174,12 @@ Suggested order: A1, B1, A2, A3, B2, A4, A6, B4, A5, B3, A8, A7, A9, B5, A11, A1
 - Chosen: asked only for several items or sizes, answered while it is typed, and placed under the items. The store can set always or
   optional. Record purchase and Count delivery each link to the other. One name, "Record purchase", for the form on every page.
 - Left for later: fixing a counted delivery after Done.
+
+### A5 Own fields
+
+- Shopify calls these metafields: a field has a fixed kind, pinned ones show on the order or customer page, and the orders list
+  [can be filtered by them](https://help.shopify.com/en/manual/fulfillment/managing-orders/viewing-orders/filtering-orders-with-metafields).
+- Zoho Books adds [required fields and a choice to print them](https://www.zoho.com/books/help/settings/customization/custom-fields.html). Left for part 2, with the form and the print.
+- Kind and place are fixed after saving and nothing is deleted, so a change in Settings can't spoil what staff already filled in.
+- On the orders list the line sits under the product, where it has room, and the tags moved there too: two tags side by side widened
+  the Status column.

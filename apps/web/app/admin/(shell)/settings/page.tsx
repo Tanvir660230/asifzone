@@ -50,6 +50,7 @@ import {
   Headphones,
   History,
   ListChecks,
+  ListPlus,
   Lock,
   Megaphone,
   Tag,
@@ -142,6 +143,7 @@ import { IntegrationsPane } from "@/components/admin/integrations-pane";
 import { AdSignalsPane } from "@/components/admin/settings/ad-signals-pane";
 import { LabelNamesPane } from "@/components/admin/settings/label-names-pane";
 import { ReasonsPane } from "@/components/admin/settings/reasons-pane";
+import { FieldsPane } from "@/components/admin/settings/fields-pane";
 import { TagsPane } from "@/components/admin/settings/tags-pane";
 
 
@@ -265,7 +267,7 @@ interface SettingsTabDef {
 }
 
 
-type SettingsTab = "branding" | "contact" | "operations" | "shipping" | "integrations" | "ads" | "labels" | "reasons" | "tags" | "history";
+type SettingsTab = "branding" | "contact" | "operations" | "shipping" | "integrations" | "ads" | "labels" | "reasons" | "tags" | "fields" | "history";
 
 const TABS: readonly SettingsTabDef[] = [
   {
@@ -330,6 +332,14 @@ const TABS: readonly SettingsTabDef[] = [
     shortLabel: "Tags",
     description: "Your own tags for orders and customers",
     icon: Tags,
+    sections: [],
+  },
+  {
+    value: "fields",
+    label: "Your fields",
+    shortLabel: "Fields",
+    description: "Your own things to note on orders and customers",
+    icon: ListPlus,
     sections: [],
   },
   {
@@ -643,6 +653,8 @@ export default function SettingsPage() {
         <ReasonsPane />
       ) : tab === "tags" ? (
         <TagsPane />
+      ) : tab === "fields" ? (
+        <FieldsPane />
       ) : tab !== "integrations" ? (
         <form onSubmit={(e) => e.preventDefault()} className="space-y-5">
           <SectionJump key={tab} sections={activeTabMeta.sections} />

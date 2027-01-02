@@ -29,6 +29,7 @@ import {
   searchTextForms,
 } from "@clothing-brand/shared";
 import { ownTagsOfCustomers } from "../own-tags/own-tags.service";
+import { customerOwnFieldSql, ownFieldsOf } from "../own-fields/own-fields.service";
 import { prisma } from "../../config/prisma";
 import { firstImageByVariant } from "./account-summary.service";
 import { AppError } from "../../lib/app-error";
@@ -732,6 +733,7 @@ export async function listCustomersAdmin(query: CustomerListQuery) {
   }
   if (query.tag) conditions.push(Prisma.sql`${query.tag} = ANY(f."tags")`);
   if (query.ownTag) conditions.push(Prisma.sql`EXISTS (SELECT 1 FROM "CustomerOwnTag" ct WHERE ct."customerId" = c."id" AND ct."tagId" = ${query.ownTag})`);
+  if (query.ownField) conditions.push(customerOwnFieldSql(query.ownField, Prisma.sql`c."id"`));
   if (query.district) conditions.push(Prisma.sql`f."district" = ${query.district}`);
   if (query.noOrders === "true") conditions.push(Prisma.sql`COALESCE(f."ordersPlaced", 0) = 0`);
   if (query.lastOrderDays) conditions.push(Prisma.sql`f."lastOrderAt" >= ${utcInstant(new Date(Date.now() - query.lastOrderDays * 24 * 60 * 60 * 1000))}`);
@@ -750,9 +752,10 @@ export async function listCustomersAdmin(query: CustomerListQuery) {
       LIMIT ${query.pageSize} OFFSET ${(query.page - 1) * query.pageSize}`,
   ]);
   const ids = pageRows.map((r) => r.id);
-  const [customers, ownTags, lastSmsByCustomer] = await Promise.all([
+  const [customers, ownTags, ownFields, lastSmsByCustomer] = await Promise.all([
     prisma.customer.findMany({ where: { id: { in: ids } }, select: adminSelect }),
     ownTagsOfCustomers(ids),
+    ownFieldsOf("customers", ids, { listOnly: true }),
     // "Last SMS sent" per row — one grouped query for just this page.
     prisma.campaignRecipient.groupBy({ by: ["customerId"], where: { customerId: { in: ids }, sentAt: { not: null } }, _max: { sentAt: true } }),
   ]);
@@ -772,6 +775,7 @@ export async function listCustomersAdmin(query: CustomerListQuery) {
           district: r.district,
           tags: (r.tags ?? []) as CustomerTag[],
           ownTags: ownTags.get(r.id) ?? [],
+          ownFields: ownFields.get(r.id) ?? [],
           lastSmsSentAt: lastSmsMap.get(r.id) ?? null,
         },
       ];
@@ -937,6 +941,7 @@ export async function getCustomerDetailAdmin(customerId: string) {
     district,
     tags,
     ownTags: (await ownTagsOfCustomers([customerId])).get(customerId) ?? [],
+    ownFields: (await ownFieldsOf("customers", [customerId])).get(customerId) ?? [],
     riskSignals,
     favoriteProducts,
     purchaseAnalytics: {

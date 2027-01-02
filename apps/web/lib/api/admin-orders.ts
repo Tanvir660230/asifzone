@@ -41,6 +41,8 @@ export interface AdminOrderListParams {
   deleted?: boolean;
   courierBooked?: "true" | "false";
   ownTag?: string;
+  /** "fld_x" (filled in) or "fld_x~value" (packages/shared own-fields.ts). */
+  ownField?: string;
   courierStatus?: string;
   shippingDivision?: string;
   shippingDistrict?: string;
@@ -113,6 +115,7 @@ function buildOrderListQuery(params: AdminOrderListParams) {
   if (params.shippingDivision) query.set("shippingDivision", params.shippingDivision);
   if (params.shippingDistrict) query.set("shippingDistrict", params.shippingDistrict);
   if (params.ownTag) query.set("ownTag", params.ownTag);
+  if (params.ownField) query.set("ownField", params.ownField);
   if (params.followUpDue) query.set("followUpDue", params.followUpDue);
   if (params.codPendingStale) query.set("codPendingStale", params.codPendingStale);
   if (params.needsAction) query.set("needsAction", params.needsAction);

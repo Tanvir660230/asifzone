@@ -15,7 +15,7 @@ import { prisma } from "../../config/prisma";
  * one entity per row (entityId = the row's id). reason-lists: one per list (entityId = the list's key). Finance business settings are not here: the finance audit log (D28) keeps
  * their before/after, shown in Money › Activity.
  */
-export const CONFIG_SCOPES = ["store-settings", "shipping-zones", "sms-settings", "automation-rules", "catalog-settings", "approval-policy", "reason-lists", "own-tags"] as const;
+export const CONFIG_SCOPES = ["store-settings", "shipping-zones", "sms-settings", "automation-rules", "catalog-settings", "approval-policy", "reason-lists", "own-tags", "own-fields"] as const;
 const SINGLETON_SCOPES: ReadonlySet<string> = new Set(["store-settings", "sms-settings", "catalog-settings", "approval-policy"]);
 export type ConfigScope = (typeof CONFIG_SCOPES)[number];
 
