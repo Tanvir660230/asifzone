@@ -6,6 +6,7 @@ import type { WizardStepId } from "@clothing-brand/shared";
 import { cn } from "@/lib/utils";
 import { HScrollShadow } from "@/components/ui/h-scroll-shadow";
 import type { BuilderStep } from "./use-product-builder";
+import { UiText } from "@/components/ui/ui-text";
 
 interface StepperProps {
   steps: BuilderStep[];
@@ -79,10 +80,10 @@ export function Stepper({ steps, onSelect }: StepperProps) {
                     i + 1
                   )}
                 </span>
-                <span className="whitespace-nowrap">{step.label}</span>
+                <span className="whitespace-nowrap"><UiText>{step.label}</UiText></span>
                 <span id={`step-status-${step.id}`} className="sr-only">
-                  {STATUS_TEXT[step.status]}
-                  {step.issues > 0 && `, ${step.issues} required ${step.issues === 1 ? "item" : "items"} missing`}
+                  <UiText>{STATUS_TEXT[step.status]}</UiText>
+                  {step.issues > 0 && <>, <UiText>{`${step.issues} required ${step.issues === 1 ? "item" : "items"} missing`}</UiText></>}
                 </span>
               </button>
               {i < steps.length - 1 && <span className="mx-0.5 h-px w-3 shrink-0 bg-line" aria-hidden="true" />}

@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { RecordPage, RecordSection } from "@/components/admin/patterns/record-page";
+import { OwnFieldsSection } from "@/components/admin/own-fields/own-fields-section";
 import { PermissionState } from "@/components/admin/permission-state";
 import { PrivateImage, openPrivateFile } from "@/components/admin/documents/private-file";
 import { useCapabilities } from "@/hooks/use-capability";
@@ -98,7 +99,7 @@ export default function EmployeePage() {
 
   if (ready && !allowed) return <PermissionState icon={Users} page="Staff" />;
   if (q.isError) {
-    return <Alert variant="danger" title={q.error instanceof ApiError && q.error.status === 404 ? "This employee isn't here" : "The employee couldn't be loaded"} action={<Button size="sm" variant="outline" onClick={() => void q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
+    return <Alert variant="danger" loadFailed title={q.error instanceof ApiError && q.error.status === 404 ? "This employee isn't here" : "The employee couldn't be loaded"} action={<Button size="sm" variant="outline" onClick={() => void q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
   }
   if (!q.data) return <div className="space-y-4" aria-busy="true" aria-label="Loading"><Skeleton className="h-16 w-72" /><Skeleton className="h-40 w-full rounded-xl" /><Skeleton className="h-40 w-full rounded-xl" /></div>;
 
@@ -154,6 +155,8 @@ export default function EmployeePage() {
           {e.notes && <Fact label="Notes" value={<span className="whitespace-pre-wrap">{e.notes}</span>} className="sm:col-span-2" />}
         </Card>
       </RecordSection>
+
+      <OwnFieldsSection place="employees" recordId={e.id} canEdit />
 
       <RecordSection title="Photo and ID card" description="Kept private: only people who may see payroll can open them.">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="employee-pictures">

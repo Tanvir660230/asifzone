@@ -4,6 +4,7 @@ import { useCallback, useState, type ReactNode } from "react";
 import { Modal } from "./modal";
 import { Button } from "./button";
 import { Input } from "./input";
+import { UiText } from "./ui-text";
 
 interface ConfirmOptions {
   confirmLabel?: string;
@@ -58,7 +59,7 @@ export function useConfirmDialog() {
 
   const dialog = (
     <Modal open={Boolean(request)} onClose={() => settle(false)} title={request?.title ?? "Please confirm"} widthClassName={request?.details ? "max-w-md" : "max-w-sm"}>
-      <p className="text-sm text-ink-700">{request?.message}</p>
+      <p className="text-sm text-ink-700"><UiText>{request?.message}</UiText></p>
       {request?.details && <div className="mt-3">{request.details}</div>}
       {request?.requireText && (
         <div className="mt-3">

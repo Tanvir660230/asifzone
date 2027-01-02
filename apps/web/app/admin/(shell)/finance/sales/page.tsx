@@ -23,6 +23,7 @@ import { listOrders } from "@/lib/api/admin-orders";
 import * as financeApi from "@/lib/api/finance";
 import { formatBookDate, formatStoreDateTime, countLabel } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
+import { UiText } from "@/components/ui/ui-text";
 
 const statusOf = (status: string) => STATUS[status] ?? { label: status.toLowerCase(), variant: "neutral" as const };
 
@@ -83,10 +84,10 @@ export default function SalesAccountingPage() {
     >
       {s && !s.readiness.ready && (
         <Alert variant="warning" title="Accounts not mapped">
-          Commerce can&apos;t post until these are mapped: {s.readiness.missing.join(", ")}.
+          <UiText>Commerce can&apos;t post until these are mapped: {s.readiness.missing.join(", ")}.</UiText>
         </Alert>
       )}
-      {s && !s.openingDate && <Alert variant="info" title="The books haven't started"><Link href="/admin/finance/opening" className="font-medium text-accent hover:underline">Set the date your books start</Link> first — sales before it are carried by the opening balances.</Alert>}
+      {s && !s.openingDate && <Alert variant="info" title="The books haven't started"><Link href="/admin/finance/opening" className="font-medium text-accent hover:underline"><UiText>Set the date your books start</UiText></Link> <UiText>first — sales before it are carried by the opening balances.</UiText></Alert>}
       {s && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="sales-status">
           {[
@@ -96,7 +97,7 @@ export default function SalesAccountingPage() {
             ["Waiting / failed", `${s.events.RECEIVED ?? 0} / ${s.events.FAILED ?? 0}`],
           ].map(([label, value]) => (
             <Card key={label} className="p-4">
-              <p className="text-xs font-semibold text-fg-muted">{label}</p>
+              <p className="text-xs font-semibold text-fg-muted"><UiText>{label}</UiText></p>
               <p className="mt-1 text-lg font-semibold tabular-nums text-fg">{value}</p>
             </Card>
           ))}
@@ -131,7 +132,7 @@ export default function SalesAccountingPage() {
       </Card>
 
       <Card className="space-y-3 p-4">
-        <h2 className="ui-group-label">An order&apos;s accounting trail</h2>
+        <h2 className="ui-group-label"><UiText>An order&apos;s accounting trail</UiText></h2>
         <form
           className="flex gap-2"
           onSubmit={(e) => {
@@ -146,7 +147,7 @@ export default function SalesAccountingPage() {
         {trail.data && (
           <div className="space-y-2">
             <Link href={`/admin/orders/${trail.data.orderId}`} className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline">
-              {trail.data.orderNumber ? `Open order ${trail.data.orderNumber.startsWith("#") ? "" : "#"}${trail.data.orderNumber}` : "Open the order"}
+              <UiText>{trail.data.orderNumber ? `Open order ${trail.data.orderNumber.startsWith("#") ? "" : "#"}${trail.data.orderNumber}` : "Open the order"}</UiText>
               <ArrowUpRight size={14} aria-hidden />
             </Link>
             <ul className="divide-y divide-line-subtle text-sm" data-testid="order-trail">
@@ -160,13 +161,13 @@ export default function SalesAccountingPage() {
                   <Badge variant={statusOf(e.status).variant}>{statusOf(e.status).label}</Badge>
                   {e.journalEntry && (
                     <span className="text-xs text-fg-muted">
-                      journal #{e.journalEntry.number}
-                      {e.journalEntry.reversedBy ? ` (reversed by #${e.journalEntry.reversedBy.number})` : ""}
+                      <UiText>journal #{e.journalEntry.number}
+                      {e.journalEntry.reversedBy ? ` (reversed by #${e.journalEntry.reversedBy.number})` : ""}</UiText>
                     </span>
                   )}
                 </li>
               ))}
-              {trail.data.events.length === 0 && <li className="py-2 text-fg-muted">Nothing in the books for this order (not realised, or before the opening date).</li>}
+              {trail.data.events.length === 0 && <li className="py-2 text-fg-muted"><UiText>Nothing in the books for this order (not realised, or before the opening date).</UiText></li>}
             </ul>
           </div>
         )}

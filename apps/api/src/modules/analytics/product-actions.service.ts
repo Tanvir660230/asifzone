@@ -4,11 +4,12 @@
  * add-to-carts (last 30 days), distinct orders containing it, finished parcels and refusals (§4.7, last 60 days), and the
  * cost value of variants with stock and no order in 60 days.
  */
-import { addDays, businessDate, contributions, money, resolveBusinessRange, toMajor } from "@clothing-brand/shared";
+import { addDays, readAlertNumbers, businessDate, contributions, money, resolveBusinessRange, toMajor } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { resolveVariantCosts } from "../../domain/finance/cost-resolver";
 import { cacheGet, cacheSet } from "../../config/redis";
 import { loadFactsForRange } from "../../domain/metrics/metrics.service";
+import { getSettings } from "../settings/settings.service";
 import { storeContext, utcInstant } from "../../domain/metrics/store-time";
 import { breakdown, outcomeTotals } from "./delivery-outcomes";
 import { loadParcels } from "./delivery-outcomes.service";
@@ -99,7 +100,7 @@ export async function getProductActions(now: Date = new Date()): Promise<Product
     refusalRate: outcomeTotals(parcels).refusalRate,
     currency,
   };
-  const actions = productActions(all, baseline);
+  const actions = productActions(all, baseline, readAlertNumbers(await getSettings()).runOutDays);
   const counts = { sold_out: 0, restock: 0, refusals: 0, fix_page: 0, clear_stock: 0, promote: 0 } as ProductActionsReport["counts"];
   for (const a of actions) counts[a.kind] += 1;
   const report = { actions, baseline, counts };

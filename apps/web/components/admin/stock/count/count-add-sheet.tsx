@@ -15,6 +15,7 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { getErrorMessage } from "@/lib/api-client";
 import * as countApi from "@/lib/api/stock-count";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 export interface AddedToCount {
   /** What to show on the count afterwards (the product's name, or the category's). */
@@ -82,7 +83,7 @@ export function CountAddSheet({
       widthClassName="max-w-lg"
       footer={
         <button type="button" onClick={() => onUnknown(query.trim())} className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-fg-muted hover:text-fg">
-          <CircleHelp size={15} aria-hidden="true" /> Found something that isn&apos;t in the shop at all?
+          <CircleHelp size={15} aria-hidden="true" /> <UiText>Found something that isn&apos;t in the shop at all?</UiText>
         </button>
       }
     >
@@ -93,13 +94,13 @@ export function CountAddSheet({
         </div>
         {!online && (
           <p role="status" className="flex items-center gap-2 rounded-xl bg-warning-soft px-3 py-2 text-sm text-warning-fg">
-            <CloudOff size={15} aria-hidden="true" /> No network — adding needs it. Your counted taps are safe on this phone.
+            <CloudOff size={15} aria-hidden="true" /> <UiText>No network — adding needs it. Your counted taps are safe on this phone.</UiText>
           </p>
         )}
 
         <div aria-live="polite" className="space-y-2.5">
           {q.length < 2 ? (
-            <p className="px-1 py-6 text-center text-sm text-fg-muted max-sm:py-5">Type at least 2 letters. Every word must match — “black full xl” finds that size.</p>
+            <p className="px-1 py-6 text-center text-sm text-fg-muted max-sm:py-5"><UiText>Type at least 2 letters. Every word must match — “black full xl” finds that size.</UiText></p>
           ) : search.isError && !data ? (
             <ErrorState onRetry={() => void search.refetch()} />
           ) : !data ? (
@@ -110,7 +111,7 @@ export function CountAddSheet({
           ) : nothing ? (
             <div className="rounded-2xl border border-dashed border-line-strong px-4 py-8 text-center">
               <p className="text-sm text-fg">Nothing in the shop matches “{q}”.</p>
-              <p className="mt-1 text-xs text-fg-muted">Try fewer words, or the code on the sticker.</p>
+              <p className="mt-1 text-xs text-fg-muted"><UiText>Try fewer words, or the code on the sticker.</UiText></p>
               <Button variant="outline" size="sm" className="mt-3" onClick={() => onUnknown(q)}>
                 <CircleHelp size={14} aria-hidden="true" /> Note it as found, not in the shop
               </Button>
@@ -129,7 +130,7 @@ export function CountAddSheet({
                   onShow={() => onShow(p.name)}
                 />
               ))}
-              {data.products.length >= 15 && <p className="px-1 text-center text-xs text-fg-muted">Showing the first 15 — add a word to narrow it down.</p>}
+              {data.products.length >= 15 && <p className="px-1 text-center text-xs text-fg-muted"><UiText>Showing the first 15 — add a word to narrow it down.</UiText></p>}
             </>
           )}
         </div>
@@ -202,13 +203,13 @@ function ProductResult({ product: p, disabled, onAdd, onShow }: { product: Count
 
       {!p.tracked ? (
         <p className="mt-2.5 text-xs text-fg-muted">
-          Stock isn&apos;t tracked for this product, so it can&apos;t be counted. Turn on <span className="font-medium text-fg">Track stock</span> on the product first.{" "}
+          Stock isn&apos;t tracked for this product, so it can&apos;t be counted. Turn on <span className="font-medium text-fg"><UiText>Track stock</UiText></span> on the product first.{" "}
           <Link href={`/admin/products/${p.productId}`} className="font-medium text-accent underline-offset-2 hover:underline">
-            Open product
+            <UiText>Open product</UiText>
           </Link>
         </p>
       ) : p.variants.length === 0 ? (
-        <p className="mt-2.5 text-xs text-fg-muted">No sizes on sale or in stock.</p>
+        <p className="mt-2.5 text-xs text-fg-muted"><UiText>No sizes on sale or in stock.</UiText></p>
       ) : (
         <>
           <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label={`Sizes of ${p.name}`}>

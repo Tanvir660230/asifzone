@@ -16,6 +16,7 @@ import { formatPrice, formatBookDate, countLabel } from "@/lib/format";
 import { idempotencyKeyFor, settleIdempotencyKey } from "@/lib/idempotency";
 import { STATEMENT_DATE_FORMATS } from "@clothing-brand/shared";
 import { todayLocal } from "@/lib/datetime-local";
+import { UiText } from "@/components/ui/ui-text";
 
 const MAPPING_FIELDS: Array<[keyof financeApi.StatementMapping, string]> = [
   ["date", "Date"],
@@ -114,14 +115,14 @@ export function StatementImportDialog({ accountId, onClose }: { accountId: strin
           </Field>
           <Field htmlFor="st-convention" label="A positive signed amount is">
             <Select id="st-convention" value={amountConvention} onChange={(e) => { setConvention(e.target.value as typeof amountConvention); setPreview(null); }}>
-              <option value="POSITIVE_IS_MONEY_IN">money in</option>
-              <option value="POSITIVE_IS_MONEY_OUT">money out</option>
+              <option value="POSITIVE_IS_MONEY_IN"><UiText>money in</UiText></option>
+              <option value="POSITIVE_IS_MONEY_OUT"><UiText>money out</UiText></option>
             </Select>
           </Field>
         </div>
         <fieldset>
-          <legend className="mb-2 text-xs font-semibold text-fg-muted">Column names in your file</legend>
-          <p className="mb-2 text-xs text-fg-muted">Map either the debit and credit columns, or one signed amount column. Leave unused fields empty.</p>
+          <legend className="mb-2 text-xs font-semibold text-fg-muted"><UiText>Column names in your file</UiText></legend>
+          <p className="mb-2 text-xs text-fg-muted"><UiText>Map either the debit and credit columns, or one signed amount column. Leave unused fields empty.</UiText></p>
           <div className="grid gap-3 sm:grid-cols-3">
             {MAPPING_FIELDS.map(([field, label]) => (
               <Field key={field} htmlFor={`st-map-${field}`} label={label} required={field === "date"}>
@@ -148,14 +149,14 @@ export function StatementImportDialog({ accountId, onClose }: { accountId: strin
         {preview && (
           <div className="space-y-2" data-testid="import-preview">
             <p className="text-sm text-fg">
-              {countLabel(preview.rowCount, "row")} · <span className="font-medium text-fg">{preview.newRows} new</span> · {preview.duplicateRows} already imported · {preview.errors.length} not readable
+              {countLabel(preview.rowCount, "row")} · <span className="font-medium text-fg"><UiText>{preview.newRows} new</UiText></span> · {preview.duplicateRows} already imported · {preview.errors.length} not readable
             </p>
             {preview.errors.length > 0 && (
               <Alert variant="warning" title="Rows that won't be imported">
                 <ul className="list-disc pl-4">
                   {preview.errors.slice(0, 8).map((e) => (
                     <li key={`${e.line}-${e.message}`}>
-                      Line {e.line}: {e.message}
+                      <UiText>Line {e.line}: {e.message}</UiText>
                     </li>
                   ))}
                 </ul>
@@ -167,7 +168,7 @@ export function StatementImportDialog({ accountId, onClose }: { accountId: strin
                   <span className="text-fg-muted">{formatBookDate(r.transactionDate)}</span>
                   <span className="flex-1 truncate text-fg">{r.description}</span>
                   <span className={r.credit > 0 ? "tabular-nums text-success-fg" : "tabular-nums text-fg"}>{r.credit > 0 ? `+${formatPrice(r.credit)}` : `−${formatPrice(r.debit)}`}</span>
-                  {r.duplicate && <span className="text-xs text-fg-subtle">already there</span>}
+                  {r.duplicate && <span className="text-xs text-fg-subtle"><UiText>already there</UiText></span>}
                 </li>
               ))}
             </ul>
@@ -231,8 +232,8 @@ export function StatementLineDialog({ accountId, onClose }: { accountId: string;
         </Field>
         <Field htmlFor="sl-direction" label="Direction" required>
           <Select id="sl-direction" value={direction} onChange={(e) => setDirection(e.target.value as "in" | "out")}>
-            <option value="in">Money in (credit)</option>
-            <option value="out">Money out (debit)</option>
+            <option value="in"><UiText>Money in (credit)</UiText></option>
+            <option value="out"><UiText>Money out (debit)</UiText></option>
           </Select>
         </Field>
         <Field htmlFor="sl-amount" label="Amount" required>

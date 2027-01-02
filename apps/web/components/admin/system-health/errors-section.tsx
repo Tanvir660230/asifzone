@@ -12,6 +12,7 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as opsApi from "@/lib/api/ops";
 import { attentionKeys } from "@/lib/query-keys";
 import { formatCount, formatStoreDateTime, timeAgo } from "@/lib/format";
+import { UiText } from "@/components/ui/ui-text";
 
 type Status = "open" | "resolved";
 
@@ -59,7 +60,7 @@ function ErrorRow({ row, canRepair, onResolve, resolving }: { row: opsApi.ErrorG
           </div>
           <div className="shrink-0 text-right">
             <p className="text-sm font-semibold tabular-nums text-fg">×{formatCount(row.count)}</p>
-            <p className="text-xs text-fg-subtle">{timeAgo(row.lastSeenAt)}</p>
+            <p className="text-xs text-fg-subtle"><UiText>{timeAgo(row.lastSeenAt)}</UiText></p>
           </div>
           <ChevronRight size={16} className="mt-0.5 shrink-0 text-fg-subtle transition-transform duration-fast group-open:rotate-90" aria-hidden="true" />
         </summary>

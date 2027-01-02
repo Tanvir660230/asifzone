@@ -12,14 +12,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { getErrorMessage } from "@/lib/api-client";
 import * as scansApi from "@/lib/api/parcel-scans";
 import { formatPrice, storeCurrencySymbol } from "@/lib/format";
+import { useStaffReasons } from "@/hooks/use-staff-reasons";
 import { cn } from "@/lib/utils";
-import { FormState, NOT_DELIVERED_REASONS } from "./receive-model";
+import { FormState } from "./receive-model";
 import { type ScannerTone } from "./scanner-sound";
+import { UiText } from "@/components/ui/ui-text";
 
 export function Stepper({ label, hint, value, max, onChange, testId }: { label: string; hint: string; value: number; max: number; onChange: (v: number) => void; testId: string }) {
   return (
     <div className={cn("rounded-xl border px-2.5 py-2", value > 0 ? "border-line-strong bg-surface" : "border-line-subtle bg-surface-muted/60")} data-testid={`stepper-${testId}`}>
-      <p className="text-xs font-medium text-fg">{label}</p>
+      <p className="text-xs font-medium text-fg"><UiText>{label}</UiText></p>
       <p className="text-xs text-fg-subtle">{hint}</p>
       <div className="mt-1.5 flex items-center justify-between gap-1">
         <button type="button" aria-label={`One less ${label.toLowerCase()}`} disabled={value <= 0} onClick={() => onChange(Math.max(0, value - 1))} className="flex h-9 w-9 items-center justify-center rounded-full text-fg ring-1 ring-line hover:bg-accent/[0.05] disabled:opacity-40">
@@ -50,27 +52,29 @@ export function Stepper({ label, hint, value, max, onChange, testId }: { label: 
  */
 export function NotDeliveredPanel({ parcel, form, setForm }: { parcel: ParcelView; form: FormState; setForm: React.Dispatch<React.SetStateAction<FormState>> }) {
   const info = parcel.receive.notDelivered;
+  // Why it is back — one tap; a few words more are optional.
+  const reasons = useStaffReasons("not_delivered").map((r) => r.label);
   const set = (patch: Partial<FormState["notDelivered"]>) => setForm((f) => ({ ...f, notDelivered: { ...f.notDelivered, ...patch } }));
   if (!info?.canConfirm) {
     return (
       <Alert variant="warning" title="Courier says delivered — ask the owner or a manager" data-testid="not-delivered-locked">
-        The courier marked this parcel delivered. Marking it not delivered reverses the sale, so only the owner or a manager can do it. Keep the parcel aside until then.
+        <UiText>The courier marked this parcel delivered. Marking it not delivered reverses the sale, so only the owner or a manager can do it. Keep the parcel aside until then.</UiText>
       </Alert>
     );
   }
   return (
     <fieldset className="space-y-3 rounded-xl border border-danger-line bg-danger-soft/40 p-3.5 [&>legend+*]:!mt-0" data-testid="not-delivered">
-      <legend className="sr-only">Not delivered</legend>
+      <legend className="sr-only"><UiText>Not delivered</UiText></legend>
       <div>
         <p className="text-sm font-semibold text-fg" data-testid="receive-mode" data-mode="NOT_DELIVERED">
-          The courier says delivered — but the parcel is here
+          <UiText>The courier says delivered — but the parcel is here</UiText>
         </p>
         <p className="mt-0.5 text-xs text-fg-muted">
-          If the customer never took it, confirm below: the sale is reversed, what the rider collected stays as the return charge, and the items you count go back into stock.
+          <UiText>If the customer never took it, confirm below: the sale is reversed, what the rider collected stays as the return charge, and the items you count go back into stock.</UiText>
         </p>
       </div>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Why it came back">
-        {NOT_DELIVERED_REASONS.map((r) => (
+        {reasons.map((r) => (
           <button
             key={r}
             type="button"
@@ -87,7 +91,7 @@ export function NotDeliveredPanel({ parcel, form, setForm }: { parcel: ParcelVie
       </div>
       <div className="grid gap-2 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)]">
         <label className="block">
-          <span className="text-xs font-medium text-fg">Rider collected</span>
+          <span className="text-xs font-medium text-fg"><UiText>Rider collected</UiText></span>
           <Input
             type="number"
             inputMode="decimal"
@@ -100,7 +104,7 @@ export function NotDeliveredPanel({ parcel, form, setForm }: { parcel: ParcelVie
           />
         </label>
         <label className="block">
-          <span className="text-xs font-medium text-fg">More detail (optional)</span>
+          <span className="text-xs font-medium text-fg"><UiText>More detail (optional)</UiText></span>
           <Input value={form.notDelivered.note} maxLength={200} onChange={(e) => set({ note: e.target.value })} className="mt-1 h-11" placeholder="e.g. COD changed to 0 by the rider" />
         </label>
       </div>
@@ -121,26 +125,26 @@ export function MoneyPanel({ parcel, form, setForm, plan }: { parcel: ParcelView
   const set = (patch: Partial<FormState["money"]>) => setForm((f) => ({ ...f, money: { ...f.money, ...patch } }));
   return (
     <section className="ui-inset p-3.5" aria-label="Money from the courier" data-testid="money-panel">
-      <h3 className="ui-subheading">Money from the courier</h3>
+      <h3 className="ui-subheading"><UiText>Money from the courier</UiText></h3>
       <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
         <div>
-          <dt className="text-xs text-fg-muted">Expected COD</dt>
+          <dt className="text-xs text-fg-muted"><UiText>Expected COD</UiText></dt>
           <dd className="font-semibold tabular-nums text-fg" data-testid="expected-cod">{formatPrice(m.expectedCod)}</dd>
         </div>
         {m.paidOut !== null ? (
           <div>
-            <dt className="text-xs text-fg-muted">Steadfast paid out</dt>
+            <dt className="text-xs text-fg-muted"><UiText>Steadfast paid out</UiText></dt>
             <dd className="font-semibold tabular-nums text-fg" data-testid="paid-out">{formatPrice(m.paidOut)}</dd>
           </div>
         ) : m.courierReported !== null ? (
           <div>
-            <dt className="text-xs text-fg-muted">Steadfast says collected</dt>
+            <dt className="text-xs text-fg-muted"><UiText>Steadfast says collected</UiText></dt>
             <dd className="font-semibold tabular-nums text-fg">{formatPrice(m.courierReported)}</dd>
           </div>
         ) : null}
         {diff !== null && (
           <div>
-            <dt className="text-xs text-fg-muted">Difference</dt>
+            <dt className="text-xs text-fg-muted"><UiText>Difference</UiText></dt>
             <dd className={cn("font-semibold tabular-nums", diff === 0 ? "text-success-fg" : "text-warning-fg")} data-testid="money-diff">
               {diff > 0 ? "+" : ""}
               {formatPrice(diff)}
@@ -153,7 +157,7 @@ export function MoneyPanel({ parcel, form, setForm, plan }: { parcel: ParcelView
           Already recorded: {m.recorded.map((p) => `${formatPrice(p.amount)} ${p.purpose === "RETURN_CHARGE" ? "return charge" : "COD"}`).join(", ")}. Change it on the order&apos;s Payments.
         </p>
       ) : !m.canRecord ? (
-        <p className="mt-2 text-sm text-fg-muted">Recording the courier&apos;s money needs the Payments permission — the parcel can still be received.</p>
+        <p className="mt-2 text-sm text-fg-muted"><UiText>Recording the courier&apos;s money needs the Payments permission — the parcel can still be received.</UiText></p>
       ) : (
         <>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -175,7 +179,7 @@ export function MoneyPanel({ parcel, form, setForm, plan }: { parcel: ParcelView
             <label className="block text-xs font-medium text-fg">
               Reason{diff !== null && diff !== 0 ? " (required)" : ""}
               <Select className="mt-1" value={form.money.reason} onChange={(e) => set({ reason: e.target.value as ParcelMoneyReason | "" })} data-testid="money-reason">
-                <option value="">Choose…</option>
+                <option value=""><UiText>Choose…</UiText></option>
                 {PARCEL_MONEY_REASONS.map((r) => (
                   <option key={r} value={r}>
                     {PARCEL_MONEY_REASON_LABELS[r]}
@@ -187,7 +191,7 @@ export function MoneyPanel({ parcel, form, setForm, plan }: { parcel: ParcelView
           {diff !== null && diff !== 0 && (
             <p className="mt-2 flex items-start gap-1.5 text-xs text-warning-fg">
               <AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
-              Differs from the expected COD. What the customer kept is paid first; the rest is recorded as a return charge (courier cost recovered) — never as a sale.
+              <UiText>Differs from the expected COD. What the customer kept is paid first; the rest is recorded as a return charge (courier cost recovered) — never as a sale.</UiText>
             </p>
           )}
         </>
@@ -219,10 +223,10 @@ export function UnknownCode({ code, onOpened, onSay }: { code: string; onOpened:
   return (
     <section className="rounded-2xl border border-danger-line bg-surface p-4 sm:p-5" data-testid="unknown-code">
       <h2 className="ui-subheading flex items-center gap-2">
-        <XCircle size={16} className="text-danger-fg" aria-hidden="true" /> Unknown code — nothing was changed
+        <XCircle size={16} className="text-danger-fg" aria-hidden="true" /> <UiText>Unknown code — nothing was changed</UiText>
       </h2>
       <p className="mt-1 break-all font-mono text-xs text-fg-muted">{code}</p>
-      <p className="mt-2 text-sm text-fg-muted">If this parcel is ours, find its order (the number on our label, or the customer&apos;s phone) and link the code — next time it opens straight away.</p>
+      <p className="mt-2 text-sm text-fg-muted"><UiText>If this parcel is ours, find its order (the number on our label, or the customer&apos;s phone) and link the code — next time it opens straight away.</UiText></p>
       <form
         className="mt-3 flex flex-wrap gap-2"
         onSubmit={(e) => {
@@ -278,11 +282,11 @@ export function CorrectionDialog({ parcel, receiptId, onClose, onDone, onError }
       }
     >
       {items.length === 0 ? (
-        <p className="text-sm text-fg-muted">Nothing on this receipt was counted good or damaged — receive the waiting units instead.</p>
+        <p className="text-sm text-fg-muted"><UiText>Nothing on this receipt was counted good or damaged — receive the waiting units instead.</UiText></p>
       ) : (
         <div className="space-y-3">
           <label className="block text-xs font-medium text-fg">
-            Item
+            <UiText>Item</UiText>
             <Select className="mt-1" value={orderItemId} onChange={(e) => setOrderItemId(e.target.value)}>
               {items.map((l) => (
                 <option key={l.orderItemId} value={l.orderItemId}>
@@ -293,27 +297,27 @@ export function CorrectionDialog({ parcel, receiptId, onClose, onDone, onError }
           </label>
           <div className="grid grid-cols-3 gap-2">
             <label className="block text-xs font-medium text-fg">
-              Counted as
+              <UiText>Counted as</UiText>
               <Select className="mt-1" value={from} onChange={(e) => setFrom(e.target.value as "GOOD" | "DAMAGED")}>
-                <option value="GOOD">Good</option>
-                <option value="DAMAGED">Damaged</option>
+                <option value="GOOD"><UiText>Good</UiText></option>
+                <option value="DAMAGED"><UiText>Damaged</UiText></option>
               </Select>
             </label>
             <label className="block text-xs font-medium text-fg">
-              Actually
+              <UiText>Actually</UiText>
               <Select className="mt-1" value={to} onChange={(e) => setTo(e.target.value as "GOOD" | "DAMAGED" | "UNRESOLVED")}>
-                <option value="GOOD">Good</option>
-                <option value="DAMAGED">Damaged</option>
-                <option value="UNRESOLVED">Never in the parcel</option>
+                <option value="GOOD"><UiText>Good</UiText></option>
+                <option value="DAMAGED"><UiText>Damaged</UiText></option>
+                <option value="UNRESOLVED"><UiText>Never in the parcel</UiText></option>
               </Select>
             </label>
             <label className="block text-xs font-medium text-fg">
-              How many
+              <UiText>How many</UiText>
               <Input className="mt-1" type="number" min={1} value={quantity} onChange={(e) => setQuantity(Math.max(1, Math.floor(Number(e.target.value) || 1)))} />
             </label>
           </div>
           <label className="block text-xs font-medium text-fg">
-            What was wrong (required)
+            <UiText>What was wrong (required)</UiText>
             <Textarea className="mt-1" rows={2} value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
           </label>
         </div>

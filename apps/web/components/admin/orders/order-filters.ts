@@ -33,7 +33,7 @@ export const ORDER_QUEUE_LABELS: Record<OrderQueueId, string> = {
   returnOverdue: "Return overdue",
   deliveredUnpaid: "Delivered, COD 0",
   followUpDue: "Follow-up due",
-  codPendingStale: "Pending COD > 48 h",
+  codPendingStale: "COD not confirmed in time",
   readyToBook: "Ready to book",
   toPack: "To pack",
   unpaid: "Unpaid",
@@ -62,7 +62,7 @@ export const ORDER_OPS_EVENT_LABELS = {
 
 export const ORDER_FILTERS: readonly FilterDefinition[] = [
   { key: "f.queue", label: "Queue", kind: "select", placement: "quick", options: ORDER_QUEUE_IDS.map((id) => ({ value: id, label: ORDER_QUEUE_LABELS[id] })), chip: (label) => label },
-  { key: "f.status", label: "Status", kind: "multi", placement: "quick", options: orderStatusEnum.options.map((s) => ({ value: s, label: orderStatusShortLabel(s) })) },
+  { key: "f.status", label: "Status", kind: "multi", placement: "quick", get options() { return orderStatusEnum.options.map((s) => ({ value: s, label: orderStatusShortLabel(s) })); } }, // read when drawn: a store can rename a status
   { key: "f.payment", label: "Payment status", kind: "select", options: paymentStatusEnum.options.map((s) => ({ value: s, label: paymentStatusLabel(s) })), chip: (label) => `Payment: ${label}` },
   {
     key: "f.method",
@@ -92,6 +92,10 @@ export const ORDER_FILTERS: readonly FilterDefinition[] = [
       return list.map((d) => ({ value: d, label: d }));
     },
   },
+  // One of the store's own tags, by id; the list state words the chip with the tag's name.
+  { key: "f.tag", label: "Tag", kind: "text" },
+  // One of the store's own fields and what it holds (own-field-filter.tsx words the chip).
+  { key: "f.field", label: "Your field", kind: "text" },
   { key: "from", label: "Placed from", kind: "date", chip: (label) => `From ${label}` },
   { key: "to", label: "Placed to", kind: "date", chip: (label) => `To ${label}` },
   {

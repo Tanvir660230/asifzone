@@ -98,7 +98,7 @@ export default function CareGuidesPage() {
       </p>
 
       {isLoading && <p className="text-fg-subtle">Loading…</p>}
-      {!isLoading && guides.length === 0 && <EmptyState icon={Droplets} title="No care guides yet" description="Create one, then attach it to a template or a product." />}
+      {data && guides.length === 0 && <EmptyState icon={Droplets} title="No care guides yet" description="Create one, then attach it to a template or a product." />}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {guides.map((g) => (

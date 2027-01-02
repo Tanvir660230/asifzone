@@ -23,6 +23,7 @@ import { ItemThumb } from "./item-thumb";
 import { CountState, LotsSection, SizePlan } from "./item-extras";
 import { BOUGHT_POLICY_WORDS } from "./policy-sheet";
 import { num, spacedUnit, variantWords } from "./stock-shared";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * One item from the stock list (docs/STOCK_HUB.md §7): its figures, stock value, available-vs-reserved split, recent
@@ -64,7 +65,7 @@ export function ItemRail({ item, showCost, canAdjust, actions, onClose }: { item
   return (
     <section aria-label={item.label} className="space-y-5" data-testid="stock-item-rail">
       <button type="button" onClick={onClose} className="inline-flex items-center gap-1 text-sm text-fg-muted transition-colors duration-fast hover:text-fg" data-testid="stock-item-back">
-        <ChevronLeft className="h-4 w-4" aria-hidden="true" /> Activity
+        <ChevronLeft className="h-4 w-4" aria-hidden="true" /> <UiText>Activity</UiText>
       </button>
       <div className="flex items-center gap-4">
         <ItemThumb imageUrl={item.imageUrl} name={item.productName} unit={item.unit} attar={item.group === "FILL_TO_ORDER"} size="lg" />
@@ -201,9 +202,9 @@ function RecentMovements({ variantId }: { variantId: string }) {
   return (
     <div className="space-y-2 border-t border-line-subtle pt-4" data-testid="stock-item-recent">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="ui-group-label">Recent movements</h3>
+        <h3 className="ui-group-label"><UiText>Recent movements</UiText></h3>
         <Link href={`/admin/inventory?variantId=${variantId}`} className="text-xs font-medium text-fg underline underline-offset-4" data-testid="stock-item-movements">
-          Every stock movement
+          <UiText>Every stock movement</UiText>
         </Link>
       </div>
       {q.isLoading ? (
@@ -212,7 +213,7 @@ function RecentMovements({ variantId }: { variantId: string }) {
           <Skeleton className="h-5 w-4/5" />
         </div>
       ) : rows.length === 0 ? (
-        <p className="text-xs text-fg-subtle">No recorded movements yet.</p>
+        <p className="text-xs text-fg-subtle"><UiText>No recorded movements yet.</UiText></p>
       ) : (
         <ul className="ui-card divide-y divide-line-subtle text-xs">
           {rows.map((m) => (
@@ -273,7 +274,7 @@ function WasteDialog({ item, unit, onClose }: { item: StockListItem; unit: strin
 function Figure({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: string; tone?: "danger" }) {
   return (
     <div className={cn("px-3 py-2.5", tone === "danger" ? "bg-danger-soft" : "bg-surface")}>
-      <dt className="text-xs text-fg-muted">{label}</dt>
+      <dt className="text-xs text-fg-muted"><UiText>{label}</UiText></dt>
       <dd className={cn("mt-0.5 text-base font-semibold tabular-nums", tone === "danger" ? "text-danger-fg" : "text-fg")}>{value}</dd>
       {sub && <dd className="mt-0.5 text-xs tabular-nums text-fg-subtle">{sub}</dd>}
     </div>
@@ -335,7 +336,7 @@ function ReorderSettings({ item, canAdjust, unit }: { item: StockListItem; canAd
             <span className="flex min-w-0 items-center gap-2">
               <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-fg-muted" aria-hidden="true" />
               <span className="min-w-0">
-                <span className="block text-xs font-semibold text-fg">Reorder rules</span>
+                <span className="block text-xs font-semibold text-fg"><UiText>Reorder rules</UiText></span>
                 <span className="block truncate text-xs tabular-nums text-fg-muted">{ruleSummary}</span>
               </span>
             </span>

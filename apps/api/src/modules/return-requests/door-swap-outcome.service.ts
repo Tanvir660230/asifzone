@@ -8,7 +8,7 @@
  *   REFUSED     the customer didn't take the new item (and kept the old) — the new item comes back on its parcel, the old
  *               item stays sold.
  *   CANCELLED   called off before the replacement left the shop — its stock goes back, nothing else changes.
- *   OLD_MISSING swapped, but the old item hasn't come back after OLD_ITEM_DAYS — chase the courier / customer.
+ *   OLD_MISSING swapped, but the old item hasn't come back after exchangeItemBackDays — chase the courier / customer.
  *   OLD_RECEIVED the old item was scanned in (the receive step sets it).
  *
  * Steadfast tells us some of this by itself (reviewDoorSwaps, every 15 minutes with the courier sync): delivered with the
@@ -17,14 +17,15 @@
  * outcome by hand from the order page.
  */
 import type { Prisma, SwapStatus } from "@prisma/client";
+import { readAlertNumbers } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../lib/app-error";
 import { notify } from "../../lib/notify";
 import { captureError } from "../../lib/observability/error-capture";
 import { refreshPaymentStatus } from "../../domain/payments/payment-ledger.service";
+import { getSettings } from "../settings/settings.service";
 import { applyOrderTransition, runTransitionSideEffects } from "../orders/order.service";
 
-export const OLD_ITEM_DAYS = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PRE_SHIP = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED"];
 
@@ -114,12 +115,14 @@ export async function settleDoorSwap(requestId: string, outcome: SwapOutcome, by
     notify({
       type: "system.notice",
       title: `Old item not back: exchange for ${request.order.orderNumber}`,
-      body: `Swapped ${OLD_ITEM_DAYS}+ days ago and the old item hasn't been scanned in — ask Steadfast for it.`,
+      body: `Swapped ${await exchangeItemBackDays()}+ days ago and the old item hasn't been scanned in — ask Steadfast for it.`,
       link: `/admin/orders/${request.order.id}`,
     });
   }
   return prisma.returnRequest.findUniqueOrThrow({ where: { id: request.id } });
 }
+
+const exchangeItemBackDays = async () => readAlertNumbers(await getSettings()).exchangeItemBackDays;
 
 /** The courier's answer, every 15 minutes: settles what Steadfast tells us and flags old items that are late. */
 export async function reviewDoorSwaps(now = new Date()) {
@@ -150,8 +153,9 @@ export async function reviewDoorSwaps(now = new Date()) {
       captureError(err, { msg: `[door-swap] review ${r.id}:` });
     }
   }
+  const lateAfter = await exchangeItemBackDays();
   const late = await prisma.returnRequest.findMany({
-    where: { swap: true, swapStatus: "SWAPPED", swapSettledAt: { lt: new Date(now.getTime() - OLD_ITEM_DAYS * DAY_MS) } },
+    where: { swap: true, swapStatus: "SWAPPED", swapSettledAt: { lt: new Date(now.getTime() - lateAfter * DAY_MS) } },
     select: { id: true },
   });
   for (const r of late) await settleDoorSwap(r.id, "OLD_MISSING", { adminId: null, source: "SWEEP" }).catch((err) => captureError(err, { msg: `[door-swap] late ${r.id}:` }));

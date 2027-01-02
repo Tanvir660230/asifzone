@@ -38,7 +38,7 @@ export function MonthEnd({ initialMonth, canClose }: { initialMonth: string | nu
   const [closing, setClosing] = useState<"close" | "reopen" | null>(null);
   const q = useQuery({ queryKey: financeApi.alertKeys.monthEnd(month ?? "default"), queryFn: () => financeApi.getMonthEnd(month ?? undefined) });
   if (q.isLoading) return <Skeleton className="h-80 w-full" />;
-  if (q.isError || !q.data) return <Alert variant="danger" title="The checklist couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
+  if (q.isError || !q.data) return <Alert variant="danger" loadFailed title="The checklist couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
   const c = q.data;
   const current = c.asOf.slice(0, 7);
   const shift = (n: number) => setMonth(monthKey(monthIndex(c.month) + n));

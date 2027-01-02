@@ -20,6 +20,7 @@ import { importPastChats } from "../../modules/social-inbox/history-import";
 import { learnFromReply } from "../../modules/social-inbox/answers/saved-answers.service";
 import { processFinancialEvent } from "../finance/events.service";
 import { runRulesForEvent } from "../../modules/automation/automation.service";
+import { deliverRuleSms } from "../../modules/automation/rule-sms.service";
 
 export type ConsumerResult = "sent" | "disabled" | "skipped";
 
@@ -224,13 +225,23 @@ export const OUTBOX_CONSUMERS = {
   // Not an external send — its actions go through the same services a person uses — but it needs the same durable,
   // retried delivery after the order transaction, which is what the outbox gives.
   "automation-rules": {
-    eventTypes: ["order.placed.v1", "order.status_changed.v1"],
-    payload: z.object({ orderId: z.string().min(1), trigger: z.enum(["PLACED", "STATUS"]), statusTo: z.string().nullable(), eventKey: z.string().min(1) }),
+    eventTypes: ["order.placed.v1", "order.status_changed.v1", "payment.settled.v1", "order.return_requested.v1"],
+    payload: z.object({ orderId: z.string().min(1), trigger: z.enum(["PLACED", "STATUS", "PAID", "RETURN_ASKED"]), statusTo: z.string().nullable(), eventKey: z.string().min(1) }),
     idempotency: "Each matching rule first claims an AutomationRun row unique on (rule, eventKey); a repeated delivery finds the row and does nothing again.",
     async handle(job) {
       return runRulesForEvent(job);
     },
-  } satisfies OutboxConsumer<{ orderId: string; trigger: "PLACED" | "STATUS"; statusTo: string | null; eventKey: string }>,
+  } satisfies OutboxConsumer<{ orderId: string; trigger: "PLACED" | "STATUS" | "PAID" | "RETURN_ASKED"; statusTo: string | null; eventKey: string }>,
+
+  // An SMS an owner's rule sends to the order's phone (modules/automation/rule-sms.service.ts).
+  "rule-sms": {
+    eventTypes: ["automation.sms_requested.v1"],
+    payload: z.object({ orderId: z.string().min(1), text: z.string().min(1), statusThen: z.string().min(1) }),
+    idempotency: "One intent per rule and event (eventKey), then the outbox row claim, as customer-order-sms.",
+    async handle(job) {
+      return deliverRuleSms(job);
+    },
+  } satisfies OutboxConsumer<{ orderId: string; text: string; statusThen: string }>,
 } as const;
 
 export type OutboxConsumerName = keyof typeof OUTBOX_CONSUMERS;

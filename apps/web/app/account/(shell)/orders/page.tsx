@@ -13,7 +13,7 @@ import { SegmentedControl } from "@/components/ui/tabs";
 import { AccountPageSkeleton } from "@/components/account/account-skeleton";
 import { listMyOrders } from "@/lib/api/customers";
 import { MY_ORDERS_PAGE_SIZE } from "@/components/account/account-prefetch";
-import { formatPrice, formatStoreDate, orderStatusBadgeClass, orderStatusLabel } from "@/lib/format";
+import { formatPrice, formatStoreDate, orderStatusBadgeClass, customerOrderStatusLabel } from "@/lib/format";
 
 // Shared with the account prefetch, so the tab opens on data already loaded.
 const PAGE_SIZE = MY_ORDERS_PAGE_SIZE;
@@ -101,7 +101,7 @@ export default function AccountOrdersPage() {
               title={itemsTitle(order)}
               subtitle={
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <Badge className={orderStatusBadgeClass(order.status)}>{orderStatusLabel(order.status)}</Badge>
+                  <Badge className={orderStatusBadgeClass(order.status)}>{customerOrderStatusLabel(order.status)}</Badge>
                   <span className="font-medium tabular-nums text-fg sm:hidden">{formatPrice(order.total)}</span>
                   <span className="w-full sm:w-auto">
                     {order.orderNumber}, {formatStoreDate(order.createdAt, { day: "numeric", month: "short", year: "numeric" })}

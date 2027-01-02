@@ -4,6 +4,7 @@ import { History, Store } from "lucide-react";
 import type { PrintPrefsSource } from "@clothing-brand/shared";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 const SOURCE_TEXT: Record<PrintPrefsSource, string> = {
   device: "Your last settings on this device",
@@ -36,10 +37,10 @@ export function PrintPrefsBar({ source, summary, recent, onUseShopDefault, onMak
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <p className="text-xs text-fg-muted" data-testid="print-prefs-source" aria-live="polite">
-            {source ? SOURCE_TEXT[source] : "Loading your settings…"}
+            <UiText>{source ? SOURCE_TEXT[source] : "Loading your settings…"}</UiText>
           </p>
           <p className="truncate text-sm font-medium text-fg" data-testid="print-prefs-summary">
-            {summary}
+            <UiText>{summary}</UiText>
           </p>
         </div>
         {(onUseShopDefault || onMakeShopDefault) && (
@@ -60,7 +61,7 @@ export function PrintPrefsBar({ source, summary, recent, onUseShopDefault, onMak
       {recent.length > 0 && (
         <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-line-subtle pt-2.5">
           <span className="flex items-center gap-1 text-xs text-fg-muted">
-            <History size={13} aria-hidden /> Recent
+            <History size={13} aria-hidden /> <UiText>Recent</UiText>
           </span>
           {recent.map((r, i) => (
             <button
@@ -70,7 +71,7 @@ export function PrintPrefsBar({ source, summary, recent, onUseShopDefault, onMak
               data-testid="print-prefs-recent"
               className="ui-tap-min rounded-full border border-line bg-surface-muted px-3 py-1 text-xs font-medium text-fg transition hover:border-line-strong hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              {r.summary}
+              <UiText>{r.summary}</UiText>
             </button>
           ))}
         </div>

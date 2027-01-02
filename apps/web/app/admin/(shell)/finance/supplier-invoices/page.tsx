@@ -100,7 +100,7 @@ export default function SupplierInvoicesPage() {
         </Select>
       </div>
       {list.isLoading && <Skeleton className="h-40 w-full" />}
-      {list.isError && <Alert variant="danger" title="Supplier bills couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
+      {list.isError && <Alert variant="danger" loadFailed title="Supplier bills couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
       {list.data?.invoices.length === 0 && <EmptyState icon={FileText} title={filtered ? "Nothing matches" : "No supplier bills yet"} description={filtered ? "Try other filters." : "Enter a bill when a supplier invoices goods you received or a service you ordered."} />}
       {/* A list, so a table: one bill per row with its lines under the number. The card per bill showed three on a screen. */}
       {list.data && list.data.invoices.length > 0 && (

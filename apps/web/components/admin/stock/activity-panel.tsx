@@ -12,6 +12,7 @@ import { formatBookDate, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ThumbStack } from "./item-thumb";
 import { num, spacedUnit } from "./stock-shared";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * What happened to the stock (docs/STOCK_HUB.md §7), newest first: who did what, to which items (with their pictures), and
@@ -108,7 +109,7 @@ export function DoneToday({ today }: { today: StockActivity["today"] | undefined
     today.counts ? plural(today.counts, "count") : null,
     today.decisions ? plural(today.decisions, "decision") : null,
   ].filter(Boolean);
-  return <p className="text-sm text-fg-muted" data-testid="activity-done-today">{parts.length ? <>Done today: <span className="text-fg">{parts.join(" · ")}</span></> : "Nothing recorded yet today."}</p>;
+  return <p className="text-sm text-fg-muted" data-testid="activity-done-today">{parts.length ? <><UiText>Done today:</UiText> <span className="text-fg"><UiText>{parts.join(" · ")}</UiText></span></> : <UiText>Nothing recorded yet today.</UiText>}</p>;
 }
 
 export function ActivityPanel({ className }: { className?: string }) {
@@ -129,7 +130,7 @@ export function ActivityPanel({ className }: { className?: string }) {
   return (
     <section aria-labelledby="stock-activity" className={cn("space-y-3", className)} data-testid="activity-panel">
       <div className="space-y-1">
-        <h2 id="stock-activity" className="ui-heading">Activity</h2>
+        <h2 id="stock-activity" className="ui-heading"><UiText>Activity</UiText></h2>
         <DoneToday today={q.data?.today} />
       </div>
       <SegmentedControl aria-label="Show activity" value={filter} onChange={setFilter} options={[
@@ -138,14 +139,14 @@ export function ActivityPanel({ className }: { className?: string }) {
       {q.isLoading ? (
         <div className="space-y-4 pt-2" aria-busy="true" aria-label="Loading activity">{[0, 1, 2, 3].map((k) => <div key={k} className="flex gap-3"><Skeleton className="h-8 w-8 rounded-full" /><div className="flex-1 space-y-2"><Skeleton className="h-4 w-4/5" /><Skeleton className="h-3 w-1/3" /></div></div>)}</div>
       ) : q.isError ? (
-        <p className="text-sm text-fg-muted">{getErrorMessage(q.error, "The activity couldn't be loaded.")} <button type="button" onClick={() => q.refetch()} className="font-medium text-fg underline underline-offset-4">Try again</button></p>
+        <p className="text-sm text-fg-muted">{getErrorMessage(q.error, "The activity couldn't be loaded.")} <button type="button" onClick={() => q.refetch()} className="font-medium text-fg underline underline-offset-4"><UiText>Try again</UiText></button></p>
       ) : events.length === 0 ? (
-        <p className="py-6 text-sm text-fg-muted max-sm:py-5" data-testid="activity-empty">{filter === "ALL" ? "Nothing has been recorded here yet. Purchases, fills and counts appear as they happen." : "Nothing of this kind yet."}</p>
+        <p className="py-6 text-sm text-fg-muted max-sm:py-5" data-testid="activity-empty"><UiText>{filter === "ALL" ? "Nothing has been recorded here yet. Purchases, fills and counts appear as they happen." : "Nothing of this kind yet."}</UiText></p>
       ) : (
         <div className="space-y-4">
           {days.map((d) => (
             <div key={d.label}>
-              <p className="text-xs font-medium text-fg-muted">{d.label}</p>
+              <p className="text-xs font-medium text-fg-muted"><UiText>{d.label}</UiText></p>
               {/* a thin line joins the icons of one day */}
               <ol className="relative before:absolute before:bottom-4 before:left-4 before:top-4 before:w-px before:bg-line-subtle">
                 {d.events.map((e) => <Event key={`${e.kind}-${e.id}`} e={e} />)}

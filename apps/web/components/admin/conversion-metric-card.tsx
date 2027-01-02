@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 interface ConversionMetricCardProps {
   label: string;
@@ -33,7 +34,7 @@ export function ConversionMetricCard({ label, value, caption, tone = "default", 
     <Card className="flex h-full flex-col rounded-xl p-4">
       <div className="flex items-center gap-1.5">
         {tone === "warning" && <span className="h-2 w-2 shrink-0 rounded-full bg-warning-solid" aria-hidden />}
-        <p className="min-w-0 flex-1 truncate text-sm font-medium text-fg-muted">{label}</p>
+        <p className="min-w-0 flex-1 truncate text-sm font-medium text-fg-muted"><UiText>{label}</UiText></p>
       </div>
 
       <div className="mt-2 flex flex-wrap items-baseline gap-x-2">

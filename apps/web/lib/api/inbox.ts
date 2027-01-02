@@ -1,4 +1,4 @@
-import type { ConversationChannelName, ConversationConversion, ConversationDetail, ConversationListRow, WhatsAppTemplate, ConversationMessageRow, ConversationReplyInput, PaginatedResult } from "@clothing-brand/shared";
+import type { ConversationChannelName, ConversationConversion, ConversationDetail, ConversationListRow, WhatsAppTemplate, ConversationMessageRow, ConversationReplyInput, PaginatedResult, ReadyAnswer } from "@clothing-brand/shared";
 import { apiFetch, type FetchSignal } from "../api-client";
 
 /** Messages › Inbox (Blueprint V2 R2): conversations with customers. */
@@ -25,6 +25,11 @@ export function getChatConversion(days = 30) {
 
 export function getConversation(id: string) {
   return apiFetch<ConversationDetail>(`/api/v1/admin/conversations/${id}`);
+}
+
+/** The approved saved answers with their live values filled in for this customer. */
+export function listReadyAnswers(id: string) {
+  return apiFetch<{ answers: ReadyAnswer[] }>(`/api/v1/admin/conversations/${id}/answers`);
 }
 
 /** Records the reply and queues it; delivery shows on the message ("sending" → "sent" / "failed"). */
