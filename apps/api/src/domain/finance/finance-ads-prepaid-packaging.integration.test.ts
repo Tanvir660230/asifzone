@@ -231,6 +231,37 @@ describe("ad tags not linked to a campaign", () => {
   });
 });
 
+describe("orders by campaign", () => {
+  it("gives each campaign only its own orders — by tag in any case, by landing page, inside the store's day — and reads the page views once for the whole list", async () => {
+    const s = `s-attr-${RUN}`;
+    const make = async (name: string, extra: object = {}) => (await api().post("/ads/campaigns", { financialAccountId: adAccount, name: `${name} ${RUN}`, startDate: "2026-10-01", endDate: "2026-10-31", ...extra })).body;
+    const [byTag, byPage, none] = [await make("Attr Tag"), await make("Attr Page", { landingPath: `/lp/${s}` }), await make("Attr None")];
+    const p = await createStockedProduct({ stocks: [5], basePrice: 900 });
+    const order = async (sessionId: string, createdAt: Date) => {
+      const o = await placeOrder([{ variantId: p.variants[0]!.id, quantity: 1 }]);
+      await prisma.order.update({ where: { id: o.id }, data: { sessionId, createdAt } });
+    };
+    const first = new Date("2026-09-30T18:30:00Z"); // 1 October, 00:30 in Dhaka
+    const after = new Date("2026-10-31T18:30:00Z"); // 1 November, 00:30 in Dhaka
+    await prisma.pageView.createMany({ data: [
+      { sessionId: `${s}-tag`, path: "/", utmCampaign: byTag.name.toUpperCase(), createdAt: first },
+      { sessionId: `${s}-late`, path: "/", utmCampaign: byTag.name, createdAt: after },
+      { sessionId: `${s}-page`, path: `/lp/${s}?x=1`, createdAt: first },
+    ] });
+    await order(`${s}-tag`, first);
+    await order(`${s}-late`, after);
+    await order(`${s}-page`, first);
+
+    const reads = vi.spyOn(prisma.pageView, "findMany");
+    const list = (await api().get("/ads/campaigns?from=2026-10-01&to=2026-10-31")).body;
+    expect(reads).toHaveBeenCalledTimes(1);
+    reads.mockRestore();
+    const orders = (id: string) => list.campaigns.find((x: { id: string }) => x.id === id).orders;
+    expect([orders(byTag.id), orders(byPage.id), orders(none.id)]).toEqual([1, 1, 0]);
+    await prisma.pageView.deleteMany({ where: { sessionId: { startsWith: s } } });
+  });
+});
+
 describe("prepaid costs", () => {
   it("a year of hosting is paid now and moves into its expense month by month as each month ends", async () => {
     const r = await api().post("/prepaid", { name: "VPS hosting", expenseAccountId: acc["6400"], amount: 12000, serviceStart: "2026-09-15", serviceEnd: "2027-09-14", fromFinancialAccountId: bank, paidOn: "2026-09-15", payee: "Hostinger" }, `ppd-${RUN}`);
