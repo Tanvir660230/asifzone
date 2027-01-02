@@ -7,7 +7,7 @@ import type { PublicIntegrationIds } from "./integrations";
 // rather than redeclared, to avoid a duplicate-export collision via the package's barrel index.ts.
 import type { CustomerTag } from "./schemas/customer";
 import type { OwnTagChip } from "./own-tags";
-import type { OwnFieldShown } from "./own-fields";
+import type { InvoiceField, OwnFieldShown } from "./own-fields";
 import type { HomepageSectionType } from "./schemas/homepage-section";
 import type { StorefrontDesign } from "./storefront-design";
 import type { ProductType } from "./config/product-types";
@@ -735,6 +735,8 @@ export interface Order {
   ownTags?: OwnTagChip[];
   /** The store's own fields (docs/OWN_FIELDS.md): on a list only those shown there. Staff pages only. */
   ownFields?: OwnFieldShown[];
+  /** Of those, the ones the store prints on the invoice. One order only; the customer gets these too. */
+  invoiceFields?: InvoiceField[];
   /** Tags on the customer, shown on the admin order page. */
   customerOwnTags?: OwnTagChip[];
   holdNote?: string | null;

@@ -596,6 +596,8 @@ model OwnField {
   newOrder  String             @default("no") @db.VarChar(4)
   /// Also printed on the packing sheet. Orders only.
   onPacking Boolean            @default(false)
+  /// Also printed on the invoice, which the customer sees too. Orders only.
+  onInvoice Boolean            @default(false)
   hidden    Boolean            @default(false)
   position  Int
   orders    OrderOwnField[]

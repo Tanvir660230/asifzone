@@ -37,6 +37,8 @@ export interface OwnField {
   newOrder: OwnFieldNewOrder;
   /** Orders only: also printed on the packing sheet. */
   onPacking: boolean;
+  /** Orders only: also printed on the invoice, which the customer sees too. */
+  onInvoice: boolean;
   hidden: boolean;
 }
 /** `version` changes with every save: a page opened before someone else's change can't overwrite it. */
@@ -44,6 +46,8 @@ export interface OwnFieldList {
   fields: OwnField[];
   version: string;
 }
+/** One filled-in field as an invoice prints it, and all a customer ever gets of one. */
+export type InvoiceField = Pick<OwnFieldShown, "name" | "text">;
 /** One filled-in field as staff read it: `value` is what is stored, `text` what is shown. */
 export interface OwnFieldShown {
   id: string;
@@ -62,6 +66,7 @@ const ownFieldSchema = z.object({
   inList: z.boolean(),
   newOrder: z.enum(OWN_FIELD_NEW_ORDER).default("no"),
   onPacking: z.boolean().default(false),
+  onInvoice: z.boolean().default(false),
   hidden: z.boolean(),
 });
 export const updateOwnFieldsSchema = z.object({ fields: z.array(ownFieldSchema).max(OWN_FIELDS_MAX), version: z.string().max(64) });
@@ -88,8 +93,8 @@ export function mergeOwnFields(current: readonly OwnField[], next: readonly OwnF
     const choices = f.type === "choice" ? f.choices.map((c) => ({ ...c, label: tidy(c.label) })) : [];
     const kept = new Set(choices.map((c) => c.id));
     choices.push(...(old?.choices ?? []).filter((c) => !kept.has(c.id)).map((c) => ({ ...c, hidden: true })));
-    // An older saved list (put back from the history) has no word on New order or the packing sheet.
-    const order = f.place === "orders" ? { newOrder: f.newOrder ?? "no", onPacking: f.onPacking ?? false } : { newOrder: "no" as const, onPacking: false };
+    // An older saved list (put back from the history) has no word on New order, the packing sheet or the invoice.
+    const order = f.place === "orders" ? { newOrder: f.newOrder ?? "no", onPacking: f.onPacking ?? false, onInvoice: f.onInvoice ?? false } : { newOrder: "no" as const, onPacking: false, onInvoice: false };
     fields.push({ ...f, ...order, name: tidy(f.name), choices });
   }
   const ids = new Set(fields.map((f) => f.id));

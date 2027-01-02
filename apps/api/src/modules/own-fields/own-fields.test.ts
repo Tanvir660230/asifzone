@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mergeOwnFields, offeredOwnFields, orderListQuerySchema, ownFieldText, parseOwnFieldValue, readNewOrderFields, readOwnFieldFilter, type OwnField } from "@clothing-brand/shared";
 
-const field = (id: string, name: string, more: Partial<OwnField> = {}): OwnField => ({ id: `fld_${id}`, name, type: "text", place: "orders", choices: [], inList: false, newOrder: "no", onPacking: false, hidden: false, ...more });
+const field = (id: string, name: string, more: Partial<OwnField> = {}): OwnField => ({ id: `fld_${id}`, name, type: "text", place: "orders", choices: [], inList: false, newOrder: "no", onPacking: false, onInvoice: false, hidden: false, ...more });
 const choice = (id: string, label: string, hidden = false) => ({ id: `opt_${id}`, label, hidden });
 
 describe("the store's own fields", () => {

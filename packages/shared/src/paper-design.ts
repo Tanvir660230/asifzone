@@ -4,7 +4,7 @@ import { z } from "zod";
  * How each printed paper looks (docs/PAPERS.md): Settings › Papers. Only what the store changed is stored; the rest is the
  * built-in look below, which is how every paper printed before this setting existed. Never changes a figure on a paper.
  */
-export const PAPER_KINDS = ["invoice", "voucher", "statement", "payslip"] as const;
+export const PAPER_KINDS = ["invoice", "voucher", "statement", "payslip", "receipt"] as const;
 export type PaperKind = (typeof PAPER_KINDS)[number];
 
 /** A full sheet, or the narrow roll of a receipt printer. */
@@ -36,6 +36,7 @@ export const PAPER_DEFAULTS: PaperDesigns = {
   voucher: BASE,
   statement: BASE,
   payslip: { ...BASE, logo: false, contact: false, signatures: false },
+  receipt: BASE,
 };
 
 const designSchema = z
@@ -49,7 +50,7 @@ const designSchema = z
     note: z.string().trim().max(PAPER_NOTE_MAX, `At most ${PAPER_NOTE_MAX} letters`),
   })
   .partial();
-export const paperDesignSchema = z.object({ invoice: designSchema, voucher: designSchema, statement: designSchema, payslip: designSchema }).partial();
+export const paperDesignSchema = z.object({ invoice: designSchema, voucher: designSchema, statement: designSchema, payslip: designSchema, receipt: designSchema }).partial();
 export type PaperDesignInput = z.infer<typeof paperDesignSchema>;
 
 /** Every paper's look: what the store saved over the built-in one. Anything unreadable falls back to the built-in look. */

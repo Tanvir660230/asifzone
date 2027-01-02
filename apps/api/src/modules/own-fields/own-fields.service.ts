@@ -5,6 +5,7 @@ import {
   parseOwnFieldValue,
   readNewOrderFields,
   readOwnFieldFilter,
+  type InvoiceField,
   type OwnField,
   type OwnFieldChoice,
   type OwnFieldList,
@@ -30,7 +31,7 @@ async function readFields(db: Pick<Prisma.TransactionClient, "ownField">): Promi
     id: r.id, name: r.name, type: r.type as OwnFieldType, place: r.place as OwnFieldPlace,
     // Rebuilt key by key: Postgres returns JSON keys in its own order, and the version is a hash of the text.
     choices: (r.choices as unknown as OwnFieldChoice[]).map((c) => ({ id: c.id, label: c.label, hidden: c.hidden })),
-    inList: r.inList, newOrder: r.newOrder as OwnFieldNewOrder, onPacking: r.onPacking, hidden: r.hidden,
+    inList: r.inList, newOrder: r.newOrder as OwnFieldNewOrder, onPacking: r.onPacking, onInvoice: r.onInvoice, hidden: r.hidden,
   }));
 }
 
@@ -54,7 +55,7 @@ export async function updateOwnFields(input: UpdateOwnFieldsInput, actor: Actor)
     const changes = diffConfig({ fields: current }, { fields: merged.fields }, ["fields"]);
     if (changes.length === 0) return asList(current);
     for (const [position, { id, type, place, choices, ...f }] of merged.fields.entries()) {
-      const data = { name: f.name, inList: f.inList, newOrder: f.newOrder, onPacking: f.onPacking, hidden: f.hidden, position, choices: choices as unknown as Prisma.InputJsonArray };
+      const data = { name: f.name, inList: f.inList, newOrder: f.newOrder, onPacking: f.onPacking, onInvoice: f.onInvoice, hidden: f.hidden, position, choices: choices as unknown as Prisma.InputJsonArray };
       await tx.ownField.upsert({ where: { id }, create: { id, type, place, ...data }, update: data });
     }
     await recordConfigRevision(tx, { scope: "own-fields", changes, adminId: actor.adminId, restoredFromId: actor.restoredFromId ?? null });
@@ -121,12 +122,14 @@ async function valuesOf(place: OwnFieldPlace, ids: string[]): Promise<Array<{ re
   return (await prisma.customerOwnField.findMany({ where: { customerId: { in: ids } }, select: { customerId: true, fieldId: true, value: true } })).map(({ customerId, ...v }) => ({ recordId: customerId, ...v }));
 }
 
-/** What each order or customer holds, in the list's order. `only`: just the fields shown on a list's rows, or on the packing sheet. Staff pages
- * only: a customer never sees them. */
-export async function ownFieldsOf(place: OwnFieldPlace, ids: string[], { only }: { only?: "list" | "packing" } = {}): Promise<Map<string, OwnFieldShown[]>> {
+const SHOWN = { list: "inList", packing: "onPacking", invoice: "onInvoice" } as const;
+
+/** What each order or customer holds, in the list's order. `only`: just the fields shown on a list's rows, the packing sheet or the
+ * invoice. Staff pages only: a customer gets `invoiceFieldsOf` and nothing else. */
+export async function ownFieldsOf(place: OwnFieldPlace, ids: string[], { only }: { only?: keyof typeof SHOWN } = {}): Promise<Map<string, OwnFieldShown[]>> {
   const out = new Map<string, OwnFieldShown[]>();
   if (!ids.length) return out;
-  const fields = (await readFields(prisma)).filter((f) => f.place === place && (!only || (!f.hidden && (only === "list" ? f.inList : f.onPacking))));
+  const fields = (await readFields(prisma)).filter((f) => f.place === place && (!only || (!f.hidden && f[SHOWN[only]])));
   if (!fields.length) return out;
   const held = new Map((await valuesOf(place, ids)).map((v) => [`${v.recordId}|${v.fieldId}`, v.value]));
   for (const id of ids) {
@@ -137,6 +140,12 @@ export async function ownFieldsOf(place: OwnFieldPlace, ids: string[], { only }:
     if (shown.length) out.set(id, shown);
   }
   return out;
+}
+
+/** What one order's invoice prints of the store's own fields: names and words, no ids. */
+export async function invoiceFieldsOf(orderId: string): Promise<InvoiceField[]> {
+  const shown = (await ownFieldsOf("orders", [orderId], { only: "invoice" })).get(orderId) ?? [];
+  return shown.map(({ name, text }) => ({ name, text }));
 }
 
 /** An order list's filter on one field: filled in at all, or holding this value (part of it, for text). */

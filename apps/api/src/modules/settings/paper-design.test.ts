@@ -17,6 +17,12 @@ describe("how the papers look", () => {
     expect(changedPaperDesigns({ ...PAPER_DEFAULTS, payslip: { ...PAPER_DEFAULTS.payslip, signatures: true, note: "  " } })).toEqual({ payslip: { signatures: true } });
   });
 
+  it("gives a payment receipt its own look, like the other papers", () => {
+    const now = readPaperDesigns({ receipt: { size: "80mm" } });
+    expect(now.receipt).toEqual({ ...PAPER_DEFAULTS.receipt, size: "80mm" });
+    expect(changedPaperDesigns(now)).toEqual({ receipt: { size: "80mm" } });
+  });
+
   it("refuses a size no printer page offers and a note too long for the foot", () => {
     expect(paperDesignSchema.safeParse({ invoice: { size: "A5" } }).success).toBe(false);
     expect(paperDesignSchema.safeParse({ invoice: { note: "x".repeat(401) } }).success).toBe(false);

@@ -5,12 +5,13 @@ import { app } from "../../app";
 import { prisma } from "../../config/prisma";
 import { signAccessToken } from "../../lib/jwt";
 import { asOwner, cleanupFixtures, createStockedProduct, placeOrder } from "../../test-fixtures";
-import { getOrderById } from "../orders/order.service";
+import { toCustomerOrder } from "../orders/customer-order-view";
+import { getOrderById, getOrderForCustomer } from "../orders/order.service";
 
 // Settings › Your fields (docs/OWN_FIELDS.md): who may change the list, filling in, filtering, the export, the history.
 
 const CSRF = "vitest-csrf";
-const base = { choices: [], inList: false, newOrder: "no" as const, onPacking: false, hidden: false };
+const base = { choices: [], inList: false, newOrder: "no" as const, onPacking: false, onInvoice: false, hidden: false };
 const NOTE: OwnField = { ...base, id: "fld_testnote", name: "Test gift note", type: "text", place: "orders", inList: true };
 const WRAP: OwnField = { ...base, id: "fld_testwrap", name: "Test wrap", type: "choice", place: "orders", choices: [{ id: "opt_testred", label: "Red", hidden: false }, { id: "opt_testblue", label: "Blue", hidden: false }] };
 const BIRTHDAY: OwnField = { ...base, id: "fld_testbirth", name: "Test birthday", type: "date", place: "customers", inList: true };
@@ -127,5 +128,30 @@ describe("own fields over HTTP", () => {
     expect((await owner.get(`/api/orders/${id}`)).body.order.ownFields.map((f: { text: string }) => f.text)).toEqual(["For Rima", "Blue"]);
     const pick = await owner.post("/api/warehouse/pick-list", { orderIds: [id] });
     expect(pick.body.sheets[0].ownFields.map((f: { name: string; text: string }) => `${f.name}: ${f.text}`)).toEqual(["Test wrap: Blue"]);
+  });
+
+  it("the invoice carries only the fields set to print there, for staff and for the customer alike", async () => {
+    const owner = await asOwner();
+    const { variants } = await createStockedProduct({ stocks: [5] });
+    const order = await placeOrder([{ variantId: variants[0]!.id, quantity: 1 }]);
+    await staff.put(`/api/own-fields/orders/${order.id}`, { values: { [NOTE.id]: "For Rima", [WRAP.id]: "opt_testblue" } });
+    const customerId = (await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).customerId!;
+    const mine = async () => toCustomerOrder(await getOrderForCustomer(customerId, order.id)) as Record<string, unknown>;
+    const onInvoice = async (patch: Partial<OwnField>) => {
+      const now = (await owner.get("/api/own-fields")).body as OwnFieldList;
+      expect((await owner.put("/api/own-fields", { version: now.version, fields: now.fields.map((f) => (f.id === WRAP.id ? { ...f, ...patch } : f)) })).status).toBe(200);
+    };
+    await onInvoice({ onInvoice: false, hidden: false });
+    expect((await mine()).invoiceFields).toEqual([]);
+
+    await onInvoice({ onInvoice: true });
+    // Name and words only: the customer gets neither the other fields nor any field's id.
+    const printed = [{ name: "Test wrap", text: "Blue" }];
+    expect((await mine()).invoiceFields).toEqual(printed);
+    expect(await mine()).not.toHaveProperty("ownFields");
+    expect((await staff.get(`/api/orders/${order.id}`)).body.order.invoiceFields).toEqual(printed);
+
+    await onInvoice({ hidden: true });
+    expect((await mine()).invoiceFields).toEqual([]);
   });
 });

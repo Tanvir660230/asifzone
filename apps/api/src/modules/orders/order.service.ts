@@ -29,7 +29,7 @@ import {
   transitionReasonMissing, sellsPastShelf, checkoutDistrict, readBdAddress, businessDayStartUtc, searchTextForms, shiftDay } from "@clothing-brand/shared";
 import { missingNewOrderParts, NEW_ORDER_PART_ASKED, priceCutNeedsApproval, readAlertNumbers, readNewOrderForm, type PriceCutPolicy } from "@clothing-brand/shared";
 import { ownTagsOfCustomers, ownTagsOfOrders } from "../own-tags/own-tags.service";
-import { checkNewOrderFields, getOwnFields, orderOwnFieldWhere, ownFieldsOf, saveOwnFieldValues } from "../own-fields/own-fields.service";
+import { checkNewOrderFields, getOwnFields, invoiceFieldsOf, orderOwnFieldWhere, ownFieldsOf, saveOwnFieldValues } from "../own-fields/own-fields.service";
 import { APPROVE_PRICE_CUT, getApprovalPolicy, requestPriceCut } from "../../domain/orders/price-approval.service";
 import type {
   CheckoutInput,
@@ -961,7 +961,7 @@ export async function getOrderById(id: string) {
  * exchange replacement, and the customer's cached delivery score. Read-only, and only for the admin detail view (not every
  * internal getOrderById caller). */
 export async function getAdminOrderContext(order: { id: string; customerId: string | null; customerPhone?: string; sessionId?: string | null; heardFrom?: string | null; conversationId?: string | null; receivedBackAt?: Date | null }) {
-  const [returnRequests, courierLosses, exchangeSource, deliveryScores, inHistory, duplicates, courierChecks, sources, counted, ownTags, customerOwnTags, ownFields] = await Promise.all([
+  const [returnRequests, courierLosses, exchangeSource, deliveryScores, inHistory, duplicates, courierChecks, sources, counted, ownTags, customerOwnTags, ownFields, invoiceFields] = await Promise.all([
     prisma.returnRequest.findMany({
       where: { orderId: order.id },
       orderBy: { createdAt: "desc" },
@@ -979,6 +979,7 @@ export async function getAdminOrderContext(order: { id: string; customerId: stri
     ownTagsOfOrders([order.id]),
     order.customerId ? ownTagsOfCustomers([order.customerId]) : Promise.resolve(new Map<string, never>()),
     ownFieldsOf("orders", [order.id]),
+    invoiceFieldsOf(order.id),
   ]);
   return {
     /** Items counted on the shelf after the parcel was scanned back — asked when it is received (parcel-scans/counted-since.ts). */
@@ -988,6 +989,7 @@ export async function getAdminOrderContext(order: { id: string; customerId: stri
     /** The store's own tags (docs/OWN_TAGS.md), on the order and on its customer. */
     ownTags: ownTags.get(order.id) ?? [],
     ownFields: ownFields.get(order.id) ?? [],
+    invoiceFields,
     customerOwnTags: order.customerId ? (customerOwnTags.get(order.customerId) ?? []) : [],
     /** The phone's stored Steadfast checks, newest first (the Courier record card's trend). */
     courierChecks,
@@ -1076,7 +1078,7 @@ export async function getOrderForCustomer(customerId: string, orderId: string) {
     include: { exchangeOrder: { select: { id: true, orderNumber: true, status: true, total: true, createdAt: true } } },
   });
 
-  return { ...order, items, returnRequests };
+  return { ...order, items, returnRequests, invoiceFields: await invoiceFieldsOf(orderId) };
 }
 
 /** Guest order tracking — requires the phone on the order too, so an order number alone (visible in a shared link, browser history, etc.) isn't enough to see someone else's address. */
