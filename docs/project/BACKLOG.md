@@ -60,7 +60,7 @@ Walk each page with its real task first, count the taps, then remove steps.
 |---|---|---|---|
 | B1 | New order (**in review**) | Fewer fields before saving, repeat a past order, fix mistakes in place | M |
 | B2 | Order page (**in review**) | The next action always in the same place. The 5-step flow stays | M |
-| B3 | Inbox | Order, stock and saved answers beside the chat | M |
+| B3 | Inbox (**in review**) | Order, stock and saved answers beside the chat | M |
 | B4 | Stock and New purchase (**in review**) | One way in for goods. Asks for "Units on the bill" even when the lines already add up: is it needed? | M |
 | B5 | Money | Plain words instead of accounting words; one "what do I owe, what am I owed" view | L |
 | B6 | Every page | Loading, empty and error states, 375 px, keyboard, one look for buttons and filters | M |
@@ -184,3 +184,12 @@ Suggested order: A1, B1, A2, A3, B2, A4, A6, B4, A5, B3, A8, A7, A9, B5, A11, A1
 - Kind and place are fixed after saving and nothing is deleted, so a change in Settings can't spoil what staff already filled in.
 - On the orders list the line sits under the product, where it has room, and the tags moved there too: two tags side by side widened
   the Status column.
+
+### B3 Inbox
+
+- Shopify Inbox shows the [customer's profile and order history inside the chat](https://changelog.shopify.com/posts/provide-a-better-shopper-experience-with-richer-customer-context-in-shopify-inbox),
+  and a product link can be sent from it. Gorgias fills order data into [ready-made replies](https://docs.gorgias.com/macros/macro-variables).
+- Found here: saved answers were used only by the automatic draft. To use one by hand, or to quote a price or a tracking link, staff left the chat.
+  At 1280 × 800 the header and the reply box left almost no room for the messages, and a long chat opened at its oldest message.
+- Chosen: three buttons over the reply box, one tap to add the words, a person still sends. Closed until asked for.
+- Details: [INBOX_HELPER.md](../INBOX_HELPER.md).

@@ -20,6 +20,7 @@ Start with [MASTER_SYSTEM_INVENTORY.md](MASTER_SYSTEM_INVENTORY.md), the platfor
 - [METRICS_REGISTRY.md](METRICS_REGISTRY.md): every reported number
 - [OWN_TAGS.md](OWN_TAGS.md): the store's own tags on orders and customers
 - [OWN_FIELDS.md](OWN_FIELDS.md): the store's own fields on orders and customers
+- [INBOX_HELPER.md](INBOX_HELPER.md): saved answers, products and orders beside a chat
 - [SAVED_VIEWS.md](SAVED_VIEWS.md): saved filters on a list, and the one it opens with
 - [REASON_LISTS.md](REASON_LISTS.md): the reasons staff pick from, and how a store makes them its own
 - [BUSINESS_DECISIONS.md](BUSINESS_DECISIONS.md): decisions the owner has made

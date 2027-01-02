@@ -319,6 +319,7 @@ GET /api/tasks/people → (self)
 GET /api/v1/admin/attention → (self)
 GET /api/v1/admin/conversations/ → content.manage
 GET /api/v1/admin/conversations/:id → content.manage
+GET /api/v1/admin/conversations/:id/answers → customers.message
 GET /api/v1/admin/conversations/conversion → content.manage
 GET /api/v1/admin/conversations/whatsapp-templates → customers.message
 GET /api/v1/admin/home-layout → (self)
