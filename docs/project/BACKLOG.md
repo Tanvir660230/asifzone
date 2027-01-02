@@ -285,4 +285,5 @@ Suggested order: A1, B1, A2, A3, B2, A4, A6, B4, A5, B3, A8, A7, A9, B5, A11, A1
 - Found too: on Reports the notice also counted the menu's badges, so it could say seven parts failed when no report had.
 - Chosen: one notice in the admin frame instead of one per page, which leaves the frame's own requests out and stays away when the page already says it.
 - Sign in, register, reset and checkout: the button waits until the page is ready. Pressed earlier, the browser sent the form itself and emptied it.
-- Left: one look for filters across lists, and the same measuring for pages about one record (an order, a product), which the menu doesn't list.
+- Pages about one record: 7 of the 15 kinds measured with a demo record, 14 with a record that isn't there. A customer's page said "Loading…" for ever, and a money account and a reconciliation said "not found" when only the server was unreachable. `RecordNotShown` tells the two apart.
+- Left: one look for filters across lists, and the record pages the demo data has nothing for (a supplier's account, purchase order, reconciliation, landing page, product family, goods receipt, purchase, tailor).

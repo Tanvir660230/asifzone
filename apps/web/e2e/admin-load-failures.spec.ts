@@ -50,3 +50,18 @@ test("a menu badge that failed is not a part of the page", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Suppliers", level: 1 })).toBeVisible();
   await expect(page.getByText(partNotice)).toHaveCount(0);
 });
+
+test("one customer: gone is said as gone, a failed load can be tried again", async ({ page }) => {
+  test.setTimeout(240_000);
+  await login(page);
+  await page.goto("/admin/customers/not-a-customer", NAV);
+  await expect(page.getByText("This customer isn't here")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("link", { name: "All customers" })).toBeVisible();
+  await page.route(/\/api\/customers\/admin\/not-a-customer/, (r) => r.fulfill(down));
+  await page.reload(NAV);
+  await expect(page.getByText("The customer couldn't load")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("This customer isn't here")).toHaveCount(0);
+  await page.unroute(/\/api\/customers\/admin\/not-a-customer/);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("This customer isn't here")).toBeVisible({ timeout: 30_000 });
+});

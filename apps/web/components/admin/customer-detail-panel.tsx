@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  UserX,
   Gift,
   Phone,
   PhoneCall,
@@ -36,6 +37,7 @@ import { SmsComposer } from "@/components/admin/sms-composer";
 import * as adminCustomersApi from "@/lib/api/admin-customers";
 import { formatPrice, formatStoreDate, formatStoreDateTime, orderStatusLabel } from "@/lib/format";
 import { ApiError } from "@/lib/api-client";
+import { RecordNotShown } from "@/components/admin/record-not-shown";
 import { cn } from "@/lib/utils";
 import { useCapability } from "@/hooks/use-capability";
 import { OwnFieldsCard } from "@/components/admin/own-fields/own-fields-card";
@@ -76,7 +78,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
   const smsTextareaRef = useRef<HTMLTextAreaElement>(null);
   const hasAutoFocusedSms = useRef(false);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["admin-customer", id],
     queryFn: () => adminCustomersApi.getCustomer(id),
   });
@@ -138,6 +140,14 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
   });
 
   const outerClassName = variant === "page" ? "space-y-5" : "space-y-5 p-5";
+
+  if (isError && !data) {
+    return (
+      <div className={outerClassName}>
+        <RecordNotShown error={error} onRetry={() => void refetch()} icon={UserX} goneTitle="This customer isn't here" failedTitle="The customer couldn't load" backHref="/admin/customers" backLabel="All customers" />
+      </div>
+    );
+  }
 
   if (isLoading || !data) {
     return (
@@ -419,6 +429,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
         <CardContent className="space-y-2">
           <Textarea
             rows={3}
+            aria-label="Internal notes"
             placeholder="Internal notes — not visible to the customer (e.g. &quot;Wants blue color&quot;, &quot;Call before delivery&quot;)"
             value={notesValue}
             onChange={(e) => setNotesDraft(e.target.value)}
@@ -474,12 +485,14 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
             <div className="flex items-center gap-2">
               <Input
                 type="number"
+                aria-label="Points to add or take away"
                 placeholder="+/- points"
                 value={pointsDelta}
                 onChange={(e) => setPointsDelta(e.target.value)}
                 className="w-28"
               />
               <Input
+                aria-label="Reason for the points"
                 placeholder="Reason"
                 value={pointsReason}
                 onChange={(e) => setPointsReason(e.target.value)}
