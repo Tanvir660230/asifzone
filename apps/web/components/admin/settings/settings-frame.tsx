@@ -14,6 +14,7 @@ import {
   MapPin,
   Megaphone,
   Tag,
+  Tags,
   Workflow,
   MessageSquareText,
   Activity,
@@ -22,6 +23,8 @@ import {
   Truck,
   Users,
   Wallet,
+  ListChecks,
+  ListPlus,
   type LucideIcon,
 } from "lucide-react";
 import { PageHeader } from "@/components/admin/page-header";
@@ -41,6 +44,9 @@ const ICONS: Record<SettingsIcon, LucideIcon> = {
   integrations: Plug,
   ads: Megaphone,
   labels: Tag,
+  reasons: ListChecks,
+  tags: Tags,
+  fields: ListPlus,
   sms: MessageSquareText,
   team: Users,
   audit: History,

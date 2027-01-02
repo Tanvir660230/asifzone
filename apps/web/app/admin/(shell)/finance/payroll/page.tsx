@@ -519,14 +519,14 @@ function EmployeeModal({ employee, components, onClose }: { employee: Employee; 
     payoutDetails: employee?.payoutDetails ?? "", joinDate: employee?.joinDate ?? "", leaveDate: employee?.leaveDate ?? "",
   });
   const usable = components.filter((c) => c.isActive || employee?.payItems.some((i) => i.componentId === c.id));
+  // from the employee, not from the component list: the list can still be loading when this opens, and a line of pay it
+  // doesn't show yet must not be saved away
   const [items, setItems] = useState<Record<string, { on: boolean; value: string }>>(() =>
-    Object.fromEntries(usable.map((c) => {
-      const item = employee?.payItems.find((i) => i.componentId === c.id);
-      return [c.id, { on: Boolean(item), value: item ? String(c.calculation === "FIXED" ? item.amount ?? "" : item.ratePct ?? "") : "" }];
-    })));
+    Object.fromEntries((employee?.payItems ?? []).map((i) => [i.componentId, { on: true, value: String(i.amount ?? i.ratePct ?? "") }])));
+  const listed = (employee?.payItems ?? []).every((i) => usable.some((c) => c.id === i.componentId));
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
   const fixedMissing = usable.some((c) => items[c.id]?.on && c.calculation === "FIXED" && !(Number(items[c.id]!.value) >= 0 && items[c.id]!.value !== ""));
-  const valid = form.name.trim().length >= 2 && /^\d{4}-\d{2}-\d{2}$/.test(form.joinDate) && (!form.leaveDate || form.leaveDate >= form.joinDate) && !fixedMissing;
+  const valid = form.name.trim().length >= 2 && /^\d{4}-\d{2}-\d{2}$/.test(form.joinDate) && (!form.leaveDate || form.leaveDate >= form.joinDate) && !fixedMissing && listed;
   const save = useMutation({
     mutationFn: () => financeApi.saveEmployee(employee?.id ?? null, {
       ...form, name: form.name.trim(), leaveDate: form.leaveDate || null,
@@ -565,7 +565,7 @@ function EmployeeModal({ employee, components, onClose }: { employee: Employee; 
               </div>
             );
           })}
-          {!usable.length && <p className="text-sm text-fg-muted">No pay components yet.</p>}
+          {!listed ? <p className="text-sm text-fg-muted">Loading the lines of pay…</p> : !usable.length && <p className="text-sm text-fg-muted">No pay components yet.</p>}
         </fieldset>
       </div>
     </Modal>

@@ -44,7 +44,7 @@ function PartialDelivery({ order, detail, canManage }: { order: Order; detail: O
     );
   }
   return (
-    <div className="space-y-3 rounded-xl border border-warning-line bg-warning-soft/50 p-3.5" data-testid="partial-delivery">
+    <div className="scroll-mt-20 space-y-3 rounded-xl border border-warning-line bg-warning-soft/50 p-3.5 md:scroll-mt-32" data-testid="partial-delivery">
       <p className="flex items-start gap-2 text-sm text-warning-fg">
         <PackageX size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
         The courier reported a partial delivery. Enter how many units of each item the customer sent back; leave 0 for anything they kept. The units go back into stock when you receive the parcel — check for damage then.
