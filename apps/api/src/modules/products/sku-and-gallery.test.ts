@@ -47,6 +47,31 @@ describe("findDuplicateSkus", () => {
   });
 });
 
+describe("pickGalleryImages — a product with sizes only", () => {
+  const images = [{ id: "all", sortOrder: 0 }, { id: "s1", sortOrder: 1 }, { id: "s5", sortOrder: 2 }];
+  const own = (imageId: string) => [{ imageId, sortOrder: 0 }];
+  const variants = [
+    { size: "1 litre", color: "", images: own("s1") },
+    { size: "2 litre", color: "", images: [] as { imageId: string; sortOrder: number }[] },
+    { size: "5 litre", color: "", images: own("s5") },
+  ];
+  const ids = (selection: { size?: string | null; color?: string | null }, vs = variants) => pickGalleryImages(images, vs, selection).map((x) => x.id);
+
+  it("shows the chosen size's own photo first, then the shared ones", () => {
+    expect(ids({ size: "5 litre", color: null })).toEqual(["s5", "all"]);
+    expect(ids({ size: "1 litre", color: "" })).toEqual(["s1", "all"]);
+  });
+
+  it("keeps the whole gallery when nothing is chosen or the size has no photo of its own", () => {
+    expect(ids({ size: null, color: null })).toEqual(["all", "s1", "s5"]);
+    expect(ids({ size: "2 litre", color: null })).toEqual(["all", "s1", "s5"]);
+  });
+
+  it("waits for the colour when the product has colours", () => {
+    expect(ids({ size: "1 litre", color: null }, variants.map((v) => ({ ...v, color: "Black" })))).toEqual(["all", "s1", "s5"]);
+  });
+});
+
 describe("pickGalleryImages", () => {
   const img = (id: string, sortOrder: number) => ({ id, sortOrder });
   const images = [img("shared", 0), img("b1", 1), img("b2", 2), img("w1", 3), img("w2", 4)];

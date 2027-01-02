@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from "react";
 import type { CompletenessCheckKey, ProductStatus, WizardStepId } from "@clothing-brand/shared";
 import type { ProductFormState } from "@/components/admin/product-form-state";
 import type { StagedImage } from "@/components/admin/image-uploader";
@@ -8,7 +9,10 @@ import type { StagedImage } from "@/components/admin/image-uploader";
  * the same two-phase split the existing "new product" page already relies on. */
 export interface WizardState extends ProductFormState {
   stagedImages: StagedImage[];
-  onStagedChange: (next: StagedImage[]) => void;
+  onStagedChange: Dispatch<SetStateAction<StagedImage[]>>;
+  /** "Always in stock", chosen before the product exists; applied as its selling rule once the draft is created. */
+  alwaysInStock: boolean;
+  onAlwaysInStockChange: (on: boolean) => void;
   /** Stock costing is live and the product tracks stock: its stock changes only on the Stock page (docs/STOCK_HUB.md),
    * so the form shows it read-only and never sends it. */
   stockLocked: boolean;

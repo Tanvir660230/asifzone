@@ -140,6 +140,42 @@ test("Buy Now with nothing chosen opens the popup, then the quick order sheet wi
   await expect(page.getByText(name).first()).toBeAttached();
 });
 
+test("the order sheet shows the chosen size's own photo, not the cover", async ({ page }, testInfo) => {
+  const headers = { "X-CSRF-Token": csrf };
+  const categoryId = (await (await api.get(`/api/products/${productId}`)).json()).product.categoryId;
+  const created = await api.post("/api/products", {
+    headers,
+    data: {
+      name: `Picker Attar ${testInfo.project.name} ${RUN}`, categoryId, basePrice: 330, productType: "FRAGRANCE", // sizes only, no colour
+      variants: ["6ml", "12ml"].map((size, i) => ({ sku: `ATR-${RUN}-${testInfo.project.name}-${i}`, size, stock: 9 })),
+    },
+  });
+  expect(created.status(), await created.text()).toBe(201);
+  const attar = (await created.json()).product;
+  try {
+    for (const file of ["cover.png", "twelve.png"]) {
+      const up = await api.post(`/api/products/${attar.id}/images`, { headers, multipart: { images: { name: file, mimeType: "image/png", buffer: PNG } } });
+      expect(up.ok(), await up.text()).toBeTruthy();
+    }
+    const { images, variants } = (await (await api.get(`/api/products/${attar.id}`)).json()).product as { images: Array<{ id: string; url: string }>; variants: Array<{ id: string; sku: string; size: string; stock: number }> };
+    const twelve = images[1]!;
+    const saved = await api.patch(`/api/products/${attar.id}`, {
+      headers,
+      data: { status: "PUBLISHED", variants: variants.map((v) => ({ id: v.id, sku: v.sku, size: v.size, stock: v.stock, imageIds: v.size === "12ml" ? [twelve.id] : [] })) },
+    });
+    expect(saved.ok(), await saved.text()).toBeTruthy();
+
+    await page.goto(`/product/${attar.slug}`);
+    await page.locator("main").getByRole("button", { name: "Buy Now", exact: true }).first().click();
+    await picker(page).getByRole("button", { name: "12ml", exact: true }).click();
+    await picker(page).getByRole("button", { name: "Buy Now", exact: true }).click();
+    const file = twelve.url.split("/").pop()!;
+    await expect.poll(async () => decodeURIComponent((await quickOrder(page).locator("img").first().getAttribute("src")) ?? "")).toContain(file);
+  } finally {
+    await api.delete(`/api/products/${attar.id}`, { headers });
+  }
+});
+
 test("a colour without a colour code is a named pill; one with a code is a swatch", async ({ page }) => {
   await openPdp(page);
   const colors = page.locator("main").getByRole("group", { name: "Color" }).first();

@@ -104,6 +104,44 @@ test.describe("product wizard: dynamic steps, create, autosave", () => {
     }
   });
 
+  test("2b. a new product: a nearly-right photo is trimmed to the store's shape, and Always in stock is applied to the draft", async ({ page }) => {
+    await login(page);
+    await page.goto("/admin/products/new");
+    await page.getByLabel("Product name").fill(`Always On ${RUN}`);
+    await page.getByLabel("Category").selectOption({ index: 1 });
+    await page.getByLabel("Product type").selectOption({ label: TYPE_NAME });
+    await page.getByRole("button", { name: "Continue" }).click(); // -> Media
+    // 1100 × 1402: a little taller than the 5:6 frame, so a strip is cut off the top and bottom.
+    const jpeg = await page.evaluate(() => {
+      const c = document.createElement("canvas");
+      c.width = 1100;
+      c.height = 1402;
+      c.getContext("2d")!.fillRect(0, 0, 1100, 1402);
+      return c.toDataURL("image/jpeg").split(",")[1]!;
+    });
+    await page.locator('input[type="file"]').setInputFiles({ name: "jar.jpg", mimeType: "image/jpeg", buffer: Buffer.from(jpeg, "base64") });
+    await expect(page.getByText("Drag to reorder")).toBeVisible(); // trimmed and waiting
+    await page.getByRole("button", { name: "Continue" }).click(); // -> Pricing
+    await page.getByLabel("Base price (BDT)").fill("500");
+    const alwaysOn = page.getByRole("switch", { name: "Always in stock" });
+    await expect(alwaysOn).toHaveAttribute("aria-checked", "false");
+    await alwaysOn.click();
+    await expect(alwaysOn).toHaveAttribute("aria-checked", "true");
+    await page.getByRole("button", { name: "Continue" }).click(); // creates the draft
+    await expect(page).toHaveURL(/\/admin\/products\/[^/]+\/edit/);
+    const id = page.url().match(/products\/([^/]+)\/edit/)![1]!;
+    const read = async () => (await (await page.request.get(`${API}/api/products/${id}`)).json()).product;
+    await expect.poll(async () => (await read()).stockPolicy).toBe("UNLIMITED");
+    await expect.poll(async () => (await read()).images.map((i: { width: number; height: number }) => `${i.width}x${i.height}`)).toEqual(["1100x1320"]);
+
+    // And off again from the saved product.
+    await stepChip(page, "pricing").click();
+    await expect(alwaysOn).toHaveAttribute("aria-checked", "true");
+    await alwaysOn.click();
+    await expect(alwaysOn).toHaveAttribute("aria-checked", "false");
+    await expect.poll(async () => (await read()).stockPolicy).toBe("TRACKED");
+  });
+
   test("3. Back preserves what was typed on an earlier step", async ({ page }) => {
     await login(page);
     await page.goto("/admin/products/new");

@@ -22,6 +22,7 @@ const ownImageIds = (v: GalleryVariant): string[] => {
 /**
  * - the exact variant (size + colour) if it has its own images, else any variant of the chosen colour that has some;
  * - then the product's *shared* images (assigned to no variant), so a lifestyle shot still appears with every colour;
+ * - a product with sizes only (no colours): the chosen size's own images, then the shared ones;
  * - nothing chosen yet, or no variant of that colour has images → the whole gallery, unchanged.
  */
 export function pickGalleryImages<T extends GalleryImage>(
@@ -30,9 +31,11 @@ export function pickGalleryImages<T extends GalleryImage>(
   selection: { size?: string | null; color?: string | null },
 ): T[] {
   const ordered = [...images].sort((a, b) => a.sortOrder - b.sortOrder);
-  if (!selection.color) return ordered;
+  const sizesOnly = variants.every((v) => !v.color);
+  if (sizesOnly ? !selection.size : !selection.color) return ordered;
 
-  const ofColor = variants.filter((v) => v.color === selection.color);
+  // Sizes only: just the size itself counts — another size's photo would show the wrong pack.
+  const ofColor = variants.filter((v) => (sizesOnly ? v.size === selection.size : v.color === selection.color));
   const exact = selection.size ? ofColor.find((v) => v.size === selection.size) : undefined;
   const chosen = (exact && ownImageIds(exact).length ? exact : ofColor.find((v) => ownImageIds(v).length > 0)) ?? null;
   if (!chosen) return ordered;

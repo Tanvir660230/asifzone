@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { formatHeight, isAvailable, maxSellableQuantity, recommendSize, type Product, type ProductVariant, type SizeGuideData, type VariantDimension } from "@clothing-brand/shared";
+import { formatHeight, isAvailable, maxSellableQuantity, recommendSize, type ProductVariant, type SizeGuideData, type VariantDimension } from "@clothing-brand/shared";
 import { readFitAnswers, type FitAnswers } from "@/lib/fit-memory";
 import { SizeFinder } from "./size-finder";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { trackFunnelEvent } from "@/lib/analytics";
 import { useAddToCart } from "@/hooks/use-add-to-cart";
 import { readSizeMemory, recordSize, suggestSize } from "@/lib/size-memory";
 import { BUY } from "@/lib/buy-copy";
+import type { BuyableProduct } from "@/lib/variant-image";
 import { storeLayout } from "@/lib/theme-layout";
 import { WishlistButton } from "./wishlist-button";
 import { StockAlertButton } from "./stock-alert-button";
@@ -25,7 +26,7 @@ interface VariantSelectorProps {
   productName: string;
   imageUrl: string | null;
   /** Server-resolved prices + whether stock is tracked (D5: untracked = always available). */
-  product: Pick<Product, "pricing" | "basePrice" | "compareAtPrice" | "trackInventory">;
+  product: BuyableProduct;
   lowStockThreshold: number;
   restockDate: string | null;
   /** The type's variant dimensions (labels and which of size/colour it uses), from the product's

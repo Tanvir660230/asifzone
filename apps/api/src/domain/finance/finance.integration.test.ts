@@ -342,7 +342,7 @@ describe("financial core — posted-entry immutability", () => {
     expect(res.body.correction).toMatchObject({ kind: "CORRECTION", correctsEntryId: original.id, totalDebit: 450 });
     const after = (await owner.get(`/journals/${original.id}`)).body;
     expect(after).toMatchObject({ status: "POSTED", totalDebit: 500, reversedBy: { id: res.body.reversal.id }, correctedBy: { id: res.body.correction.id } });
-    const ledger = (await owner.get(`/accounts/${acc["6300"]}/ledger?from=2026-08-06&to=2026-12-31`)).body;
+    const ledger = (await owner.get(`/accounts/${acc["6300"]}/ledger?from=2026-08-06&to=2099-12-31`)).body;
     expect(ledger.closingBalance - ledger.openingBalance).toBe(450);
   });
 });

@@ -13,6 +13,7 @@ import { toast } from "@/components/ui/toast";
 import { resolvePreviewProduct } from "@/lib/wizard/resolve-preview";
 import { setPendingUploads } from "@/lib/wizard/pending-uploads";
 import { productEditHref } from "@/lib/admin-routes";
+import { setAlwaysInStock as saveAlwaysInStock } from "./always-in-stock-field";
 import { stepForCheck, stepForField } from "./step-meta";
 import type { WizardActions, WizardState } from "./types";
 
@@ -27,6 +28,7 @@ const AUTOSAVE_DELAY_MS = 900;
 interface LocalDraft {
   values: Partial<CreateProductInput>;
   step?: WizardStepId;
+  alwaysInStock?: boolean;
 }
 function readLocalDraft(): LocalDraft | null {
   try {
@@ -38,9 +40,9 @@ function readLocalDraft(): LocalDraft | null {
     return null;
   }
 }
-function writeLocalDraft(values: Partial<CreateProductInput>, step: WizardStepId) {
+function writeLocalDraft(values: Partial<CreateProductInput>, step: WizardStepId, alwaysInStock: boolean) {
   try {
-    window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ values, step, savedAt: new Date().toISOString() }));
+    window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ values, step, alwaysInStock, savedAt: new Date().toISOString() }));
   } catch {
     // best-effort only — localStorage can be unavailable (private mode, quota)
   }
@@ -88,6 +90,9 @@ export function useProductBuilder({ categories, initial }: UseProductBuilderOpti
   const [relationNames, setRelationNames] = useState<Record<string, string>>(() =>
     Object.fromEntries((initial?.relations ?? []).flatMap((r) => (r.products ?? []).map((p) => [p.id, p.name] as const))),
   );
+  const [alwaysInStock, setAlwaysInStock] = useState(false);
+  const alwaysInStockRef = useRef(alwaysInStock);
+  alwaysInStockRef.current = alwaysInStock;
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("idle");
@@ -104,7 +109,7 @@ export function useProductBuilder({ categories, initial }: UseProductBuilderOpti
   // Read from the catalog's own stock policy (catalog.read), so an editor without finance access gets the same lock.
   const policy = useQuery({ queryKey: ["products", "stock-policy"], queryFn: productsApi.getStockPolicy, staleTime: 60_000 });
   const stockLocked = Boolean(policy.data?.stockViaHub) && form.watch("trackInventory") !== false;
-  const state: WizardState = { ...formState, stagedImages, onStagedChange: setStagedImages, stockLocked };
+  const state: WizardState = { ...formState, stagedImages, onStagedChange: setStagedImages, alwaysInStock, onAlwaysInStockChange: setAlwaysInStock, stockLocked };
 
   /** With stock locked: existing variants send no stock (nothing to change), new ones start at 0. */
   function withoutStock(values: CreateProductInput): CreateProductInput {
@@ -211,6 +216,7 @@ export function useProductBuilder({ categories, initial }: UseProductBuilderOpti
   function resumeDraft() {
     if (!recovery) return;
     form.reset({ ...form.getValues(), ...recovery.values });
+    if (recovery.alwaysInStock) setAlwaysInStock(true);
     if (recovery.step) setPendingStep(recovery.step); // may be a dynamic step that appears once the type resolves
     setRecovery(null);
   }
@@ -228,10 +234,10 @@ export function useProductBuilder({ categories, initial }: UseProductBuilderOpti
         window.history.replaceState(null, "", url);
       }
     } else if (!recovery && (form.getValues("name") || form.getValues("categoryId"))) {
-      writeLocalDraft(form.getValues(), currentStepId);
+      writeLocalDraft(form.getValues(), currentStepId, alwaysInStock);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentStepId, mode]);
+  }, [currentStepId, mode, alwaysInStock]);
 
   /* ── saving ─────────────────────────────────────────────────────────────────────────────── */
 
@@ -263,7 +269,7 @@ export function useProductBuilder({ categories, initial }: UseProductBuilderOpti
   const createdRef = useRef(false);
   flushRef.current = () => {
     if (mode === "edit") void persist().catch(() => {}); // fire-and-forget: the request completes even though this page is gone
-    else if (!createdRef.current) writeLocalDraft(form.getValues(), currentStepId);
+    else if (!createdRef.current) writeLocalDraft(form.getValues(), currentStepId, alwaysInStock);
   };
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const currentStepRef = useRef(currentStepId);
@@ -275,7 +281,7 @@ export function useProductBuilder({ categories, initial }: UseProductBuilderOpti
       debounceRef.current = setTimeout(() => {
         debounceRef.current = null;
         if (mode === "new") {
-          if (!createdRef.current) writeLocalDraft(values as Partial<CreateProductInput>, currentStepRef.current);
+          if (!createdRef.current) writeLocalDraft(values as Partial<CreateProductInput>, currentStepRef.current, alwaysInStockRef.current);
           return;
         }
         setSaveState("saving");
@@ -410,6 +416,10 @@ export function useProductBuilder({ categories, initial }: UseProductBuilderOpti
       const { product } = await productsApi.createProduct({ ...values, status: "DRAFT" });
       createdRef.current = true;
       clearLocalDraft();
+      if (alwaysInStock && values.trackInventory !== false) {
+        // The draft exists either way: a refused rule is said, and waits for a retry on the product's Pricing step.
+        await saveAlwaysInStock(product.id, true).catch((err) => toast.error(`Always in stock is still off: ${describeApiError(err, "it couldn't be saved")}. Turn it on again under Inventory.`));
+      }
       if (stagedImages.length) {
         // The edit page's Media step uploads them one by one with progress and a Retry for any that fail.
         setPendingUploads(product.id, stagedImages.map((s) => s.file));

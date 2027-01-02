@@ -29,6 +29,7 @@ import { buildCategoryOptions } from "@/components/admin/product-form-state";
 import { CourierNotePicker, inheritedCourierNoteIds } from "@/components/admin/courier-note-picker";
 import { FreeDeliveryField } from "@/components/admin/free-delivery-field";
 import { SoldOutField } from "@/components/admin/sold-out-field";
+import { AlwaysInStockField } from "./always-in-stock-field";
 import { StockingField } from "@/components/admin/stock/stocking-field";
 import { CostSheetField } from "@/components/admin/cost-sheet/cost-sheet-field";
 import { KitPanel } from "@/components/admin/stock/kit-panel";
@@ -402,6 +403,7 @@ export function PricingStep({ state, categories }: StepProps & { categories: Cat
       </FormSection>
 
       <FormSection title="Inventory" description="Stock tracking and the low-stock warning.">
+        <AlwaysInStockField initial={initial} draft={state.alwaysInStock} onDraftChange={state.onAlwaysInStockChange} tracked={form.watch("trackInventory") !== false} />
         <label className="flex items-start gap-2.5 text-sm text-fg">
           <Checkbox className="mt-0.5" {...register("trackInventory")} />
           <span>

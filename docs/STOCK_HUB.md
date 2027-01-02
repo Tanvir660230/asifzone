@@ -425,7 +425,8 @@ carry because the purchase is already in the books (the owner's capital). `POST 
 Tahafi's jackets are fetched from the supplier (YG Fashion) after they sell, and the owner wants every size always on sale.
 Until now that meant stock counting off (D5), so nothing — purchases, goods receipts, the supplier's balance, reorder —
 could work for them. A **stock-tracked product sold from the shelf** may now take the same selling rule fill to order has
-(`Product.stockPolicy`, set in Stock › item › Selling rule):
+(`Product.stockPolicy`, set in Stock › item › Selling rule, or with **Always in stock** in the product form › Pricing ›
+Inventory, which switches between Keep selling and Stop at zero):
 
 | Rule | Shop | Stock |
 |---|---|---|

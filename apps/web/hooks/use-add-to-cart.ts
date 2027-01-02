@@ -1,23 +1,25 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { maxSellableQuantity, type Product, type ProductVariant } from "@clothing-brand/shared";
+import { maxSellableQuantity, type ProductVariant } from "@clothing-brand/shared";
 import { useCartStore } from "@/store/cart";
 import { useExpressCheckoutStore } from "@/store/express-checkout";
 import { useQuickOrderStore } from "@/store/quick-order";
 import { pixelAddToCart } from "@/lib/pixels";
 import { trackFunnelEvent } from "@/lib/analytics";
 import { variantDisplayPrice } from "@/lib/pricing-display";
+import { variantImageUrl, type BuyableProduct } from "@/lib/variant-image";
 
 interface UseAddToCartParams {
   selectedVariant: ProductVariant | undefined;
   productId: string;
   productSlug: string;
   productName: string;
+  /** The product's cover, for a line whose size or colour has no photo of its own. */
   imageUrl: string | null;
   /** The product's server-resolved prices and stored prices — the cart line's price is a display cache of the server
    * price only; every total is re-quoted by the server (PRICING_INVARIANTS §7). */
-  product: Pick<Product, "pricing" | "basePrice" | "compareAtPrice" | "trackInventory">;
+  product: BuyableProduct;
 }
 
 /** Shared "add this variant to the cart" / "buy it now" logic — used by both the inline PDP buttons
@@ -41,7 +43,7 @@ export function useAddToCart({ selectedVariant, productId, productSlug, productN
       size: variant.size,
       color: variant.color,
       price: Number(variantDisplayPrice(product, variant.id).price),
-      imageUrl,
+      imageUrl: variantImageUrl(product, variant, imageUrl),
       // D5: an untracked product has no stock ceiling (only the per-line maximum).
       maxStock: maxSellableQuantity(product.trackInventory, variant.stock),
     };

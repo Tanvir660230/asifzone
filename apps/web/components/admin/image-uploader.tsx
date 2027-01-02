@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type DragEvent } from "react";
+import { useEffect, useRef, useState, type Dispatch, type DragEvent, type SetStateAction } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   DndContext,
@@ -22,6 +22,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { X, Upload, Sparkles, Star, GripVertical, RotateCw, Ruler, CircleCheck, TriangleAlert } from "lucide-react";
 import type { ProductImage } from "@clothing-brand/shared";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { resolveImageUrl } from "@/lib/image-url";
 import * as productsApi from "@/lib/api/products";
@@ -31,6 +32,7 @@ import { takePendingUploads } from "@/lib/wizard/pending-uploads";
 import { toast } from "@/components/ui/toast";
 import { useCapability } from "@/hooks/use-capability";
 import { cn } from "@/lib/utils";
+import { fitPhoto } from "@/lib/fit-photo";
 import { checkFit, imageSpec, ratioLabel, shapeName, type ImageSpec } from "@/lib/image-specs";
 
 const ACCEPTED_TYPES = "image/jpeg,image/png,image/webp";
@@ -47,7 +49,7 @@ interface ImageUploaderProps {
   productId?: string;
   images?: ProductImage[];
   staged?: StagedImage[];
-  onStagedChange?: (next: StagedImage[]) => void;
+  onStagedChange?: Dispatch<SetStateAction<StagedImage[]>>;
 }
 
 /** A file on its way up (live mode): shown in the grid with its progress, or with its error and a Retry. */
@@ -70,6 +72,7 @@ function filesToStaged(files: File[]): StagedImage[] {
 
 export function ImageUploader({ productId, images = [], staged = [], onStagedChange }: ImageUploaderProps) {
   const staticMode = !productId;
+  const spec = imageSpec("productPhoto");
   const queryClient = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -77,6 +80,8 @@ export function ImageUploader({ productId, images = [], staged = [], onStagedCha
   const [captionDrafts, setCaptionDrafts] = useState<Record<string, string>>({});
   const [generatingId, setGeneratingId] = useState<string | null>(null);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
+  const [cutToFit, setCutToFit] = useState(true);
+  const [preparing, setPreparing] = useState(0);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -173,17 +178,28 @@ export function ImageUploader({ productId, images = [], staged = [], onStagedCha
   }
 
   async function handleFilesSelected(fileList: FileList | File[] | null) {
-    const files = fileList ? Array.from(fileList) : [];
-    if (!files.length) return;
+    const picked = fileList ? Array.from(fileList) : [];
+    if (!picked.length) return;
     setError(null);
+    // Cleared once the files are read out, so the same photo can be picked again.
+    if (inputRef.current) inputRef.current.value = "";
 
-    if (staticMode) {
-      onStagedChange?.([...staged, ...filesToStaged(files)]);
-      return;
+    let files = picked;
+    if (cutToFit) {
+      setPreparing((n) => n + picked.length);
+      files = [];
+      // One at a time: a phone photo is tens of megabytes once opened.
+      for (const file of picked) files.push(await fitPhoto(file, spec));
+      setPreparing((n) => n - picked.length);
     }
 
+    if (staticMode) {
+      // Trimming takes a moment: photos added or removed meanwhile are kept as they are now.
+      const added = filesToStaged(files);
+      onStagedChange?.((now) => [...now, ...added]);
+      return;
+    }
     enqueue(files);
-    if (inputRef.current) inputRef.current.value = "";
   }
 
   function handleDrop(e: DragEvent<HTMLDivElement>) {
@@ -225,9 +241,8 @@ export function ImageUploader({ productId, images = [], staged = [], onStagedCha
     }
   }
 
-  // Product photos fill the installed theme's card/gallery frame (square in classic, 4:5 in honey); the thumbnails here
-  // take that shape too, so what is cut off is visible before it reaches the store.
-  const spec = imageSpec("productPhoto");
+  // The thumbnails take the product page's photo shape, so how a photo sits in it is visible before it reaches the store.
+  const thumbFit = spec.fit === "contain" ? "object-contain" : "object-cover";
   const thumbAspect = `${spec.ratio[0]} / ${spec.ratio[1]}`;
 
   const sortableIds = staticMode ? staged.map((s) => s.key) : images.map((img) => img.id);
@@ -242,7 +257,7 @@ export function ImageUploader({ productId, images = [], staged = [], onStagedCha
           <span className="font-medium tabular-nums text-fg">
             {spec.width} × {spec.height} px · {ratioLabel(spec.ratio)} {shapeName(spec.ratio)}
           </span>{" "}
-          — {spec.usedIn} show every photo in this shape; other shapes get cut to fit. Use at least {spec.minWidth} px wide.
+          — the shape {spec.usedIn} shows photos in. Use at least {spec.minWidth} px wide.
         </span>
       </p>
       <div
@@ -266,7 +281,7 @@ export function ImageUploader({ productId, images = [], staged = [], onStagedCha
               ? staged.map((item, index) => (
                   <SortableThumb key={item.key} id={item.key} aspect={thumbAspect} isMain={index === 0} onSetMain={() => setMain(index)}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={item.previewUrl} alt="" className="h-full w-full object-cover" />
+                    <img src={item.previewUrl} alt="" className={cn("h-full w-full", thumbFit)} />
                     <button
                       onClick={() => removeStaged(item.key)}
                       className="absolute right-1.5 top-1.5 rounded-full bg-accent/70 p-1.5 text-accent-fg backdrop-blur-sm opacity-0 transition-opacity duration-fast group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
@@ -283,7 +298,7 @@ export function ImageUploader({ productId, images = [], staged = [], onStagedCha
                       <img
                         src={resolveImageUrl(img.url)}
                         alt={img.altText ?? ""}
-                        className="h-full w-full object-cover"
+                        className={cn("h-full w-full", thumbFit)}
                       />
                       <button
                         onClick={() => deleteMutation.mutate(img.id)}
@@ -338,7 +353,7 @@ export function ImageUploader({ productId, images = [], staged = [], onStagedCha
           queue.map((item) => (
             <div key={item.key} style={{ aspectRatio: thumbAspect }} className="ui-inset relative overflow-hidden" data-testid="upload-item" data-status={item.status}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={item.previewUrl} alt="" className={cn("h-full w-full object-cover", item.status !== "failed" && "opacity-50")} />
+              <img src={item.previewUrl} alt="" className={cn("h-full w-full", thumbFit, item.status !== "failed" && "opacity-50")} />
               {item.status === "failed" ? (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-surface/90 p-2 text-center backdrop-blur-sm" role="alert">
                   <p className="text-xs font-medium text-danger-fg">Couldn&rsquo;t upload {item.file.name}</p>
@@ -393,6 +408,15 @@ export function ImageUploader({ productId, images = [], staged = [], onStagedCha
         <Button type="button" variant="outline" size="sm" onClick={() => inputRef.current?.click()}>
           <Upload size={14} aria-hidden="true" /> Upload images
         </Button>
+        <label className="flex min-h-8 items-center gap-2 text-xs text-fg">
+          <Checkbox checked={cutToFit} onChange={(e) => setCutToFit(e.target.checked)} data-testid="cut-to-fit" />
+          Trim photos that are nearly {ratioLabel(spec.ratio)} to fit
+        </label>
+        {preparing > 0 && (
+          <span className="text-xs text-fg-muted" role="status">
+            Preparing {preparing} photo{preparing === 1 ? "" : "s"}…
+          </span>
+        )}
         {count > 0 && <span className="text-xs text-fg-muted">Drag to reorder · the first photo is the cover</span>}
         {inFlightCount > 0 && (
           <span className="text-xs text-fg-muted" role="status" data-testid="upload-status">
