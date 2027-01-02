@@ -14,6 +14,8 @@ import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { itemsInShort } from "@/lib/admin/call-items";
 import type { CallOptions } from "./softphone-provider";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "+", "0", "⌫"];
 
@@ -26,12 +28,13 @@ interface Person {
   last: { startedAt: string; direction: "OUT" | "IN"; result: PhoneCallResult } | null;
 }
 
-function lastCallText(last: NonNullable<Person["last"]>): string {
+function lastCallText(last: NonNullable<Person["last"]>, t: (phrase: string) => string): string {
   const what = last.direction === "IN" ? (last.result === "ANSWERED" ? "They called" : "Missed call") : PHONE_CALL_RESULT_LABELS[last.result];
-  return `${what} ${timeAgo(last.startedAt)}`;
+  return `${t(what)} ${t(timeAgo(last.startedAt))}`;
 }
 
 function PersonRow({ person, busy, onCall }: { person: Person; busy: boolean; onCall: (p: Person) => void }) {
+  const t = useUiWords();
   const title = person.name ?? groupPhone(person.phone);
   const items = itemsInShort(person.items);
   // Didn't pick up last time: the button says it is a second try.
@@ -45,7 +48,7 @@ function PersonRow({ person, busy, onCall }: { person: Person; busy: boolean; on
         <p className="truncate text-xs text-fg-muted">
           {person.name && <span className="tabular-nums">{groupPhone(person.phone)}</span>}
           {person.name && person.last && ", "}
-          {person.last ? <span className={cn(again && "text-warning-fg")}>{lastCallText(person.last)}</span> : !person.name && "Not a customer yet"}
+          {person.last ? <span className={cn(again && "text-warning-fg")}>{lastCallText(person.last, t)}</span> : !person.name && t("Not a customer yet")}
         </p>
       </div>
       <Button
@@ -53,8 +56,8 @@ function PersonRow({ person, busy, onCall }: { person: Person; busy: boolean; on
         className="h-11 w-11 shrink-0 rounded-full bg-success-solid hover:brightness-95"
         disabled={busy}
         onClick={() => onCall(person)}
-        aria-label={`${again ? "Call again" : "Call"} ${title}`}
-        title={again ? "Call again" : "Call"}
+        aria-label={`${t(again ? "Call again" : "Call")} ${title}`}
+        title={t(again ? "Call again" : "Call")}
       >
         <Icon size={18} aria-hidden="true" />
       </Button>
@@ -67,6 +70,7 @@ function PersonRow({ person, busy, onCall }: { person: Person; busy: boolean; on
  * Every row says what they ordered. A number nobody ordered with can be typed or pasted in any form and called too.
  */
 export function CallFinder({ initial = "", recentCount, busy, autoFocus, onCall }: { initial?: string; recentCount: number; busy: boolean; autoFocus?: boolean; onCall: (number: string, options: CallOptions) => void }) {
+  const t = useUiWords();
   const [value, setValue] = useState(initial);
   const [keypad, setKeypad] = useState(false);
   const typed = value.trim();
@@ -125,8 +129,8 @@ export function CallFinder({ initial = "", recentCount, busy, autoFocus, onCall 
           autoFocus={autoFocus}
           autoComplete="off"
           enterKeyHint={number ? "go" : "search"}
-          placeholder="Name, number or order"
-          aria-label="Who to call"
+          placeholder={t("Name, number or order")}
+          aria-label={t("Who to call")}
           wrapperClassName="min-w-0 flex-1"
           className="!h-11"
           data-testid="dial-pad-input"
@@ -137,22 +141,22 @@ export function CallFinder({ initial = "", recentCount, busy, autoFocus, onCall 
           className="h-11 w-11 shrink-0 aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-surface"
           onClick={() => setKeypad((k) => !k)}
           aria-pressed={keypad}
-          aria-label="Keypad"
-          title="Keypad"
+          aria-label={t("Keypad")}
+          title={t("Keypad")}
         >
           <Grid3x3 size={17} aria-hidden="true" />
         </Button>
       </div>
 
       {keypad && (
-        <div className="mt-3 grid grid-cols-3 gap-1.5" role="group" aria-label="Keypad">
+        <div className="mt-3 grid grid-cols-3 gap-1.5" role="group" aria-label={t("Keypad")}>
           {KEYS.map((k) => (
             <Button
               key={k}
               variant="outline"
               className="h-11 text-base tabular-nums"
               onClick={() => setValue((v) => (k === "⌫" ? v.slice(0, -1) : v + k))}
-              aria-label={k === "⌫" ? "Delete last digit" : k}
+              aria-label={k === "⌫" ? t("Delete last digit") : k}
             >
               {k === "⌫" ? <Delete size={18} aria-hidden="true" /> : k}
             </Button>
@@ -161,7 +165,7 @@ export function CallFinder({ initial = "", recentCount, busy, autoFocus, onCall 
       )}
 
       <div className="mt-3" aria-live="polite" aria-busy={waiting || recent.isPending}>
-        {!searching && rows.length > 0 && <p className="text-xs font-medium text-fg-muted">Your last calls</p>}
+        {!searching && rows.length > 0 && <p className="text-xs font-medium text-fg-muted"><UiText>Your last calls</UiText></p>}
         {(waiting && !unknown) || (!searching && recent.isPending) ? (
           <div className="space-y-2 pt-2">
             <Skeleton className="h-14 w-full" />
@@ -175,11 +179,11 @@ export function CallFinder({ initial = "", recentCount, busy, autoFocus, onCall 
           </ul>
         ) : (
           <p className="py-3 text-sm text-fg-muted">
-            {(searching ? found.isError : recent.isError)
+            <UiText>{(searching ? found.isError : recent.isError)
               ? "Couldn't load this. Check the internet and try again."
               : searching
                 ? "Nobody matches. Try part of the name or the number."
-                : "People you call show here, ready to call again."}
+                : "People you call show here, ready to call again."}</UiText>
           </p>
         )}
       </div>

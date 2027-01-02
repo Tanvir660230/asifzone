@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableCell, TableContainer, TableHead, TableHeaderCell, TableRow } from "@/components/ui/table";
 import { getCallStats } from "@/lib/api/phone-calls";
 import { IncomingHoursChart } from "./incoming-hours-chart";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 const pct = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : "—");
 function talk(sec: number) {
@@ -23,6 +24,7 @@ const MIN_CALLS_FOR_HOUR = 5;
  * the hours customers answer most; and when customers ring — and how many of those rings nobody answered. Owner only,
  * like Team. */
 export function CallReportCard({ days = 30 }: { days?: number }) {
+  const t = useUiWords();
   const q = useQuery({
     queryKey: ["phone-call-stats", days],
     queryFn: () => {
@@ -45,8 +47,8 @@ export function CallReportCard({ days = 30 }: { days?: number }) {
   return (
     <Card data-testid="call-report">
       <CardHeader>
-        <CardTitle>Calls</CardTitle>
-        <p className="text-sm text-fg-muted">Every call on the store line in this period: who called, how many picked up, and when customers ring.</p>
+        <CardTitle><UiText>Calls</UiText></CardTitle>
+        <p className="text-sm text-fg-muted"><UiText>Every call on the store line in this period: who called, how many picked up, and when customers ring.</UiText></p>
       </CardHeader>
       <CardContent>
         {q.isError ? (
@@ -59,42 +61,41 @@ export function CallReportCard({ days = 30 }: { days?: number }) {
           <div className="space-y-4">
             <dl className="grid grid-cols-3 gap-3 text-sm">
               <div>
-                <dt className="text-fg-muted">Calls</dt>
+                <dt className="text-fg-muted"><UiText>Calls</UiText></dt>
                 <dd className="text-lg font-semibold tabular-nums text-fg">{q.data.totals.calls}</dd>
               </div>
               <div>
-                <dt className="text-fg-muted">Picked up</dt>
+                <dt className="text-fg-muted"><UiText>Picked up</UiText></dt>
                 <dd className="text-lg font-semibold tabular-nums text-fg">{pct(q.data.totals.answered, q.data.totals.calls)}</dd>
               </div>
               <div>
-                <dt className="text-fg-muted">Talk time</dt>
-                <dd className="text-lg font-semibold tabular-nums text-fg">{talk(q.data.totals.talkSec)}</dd>
+                <dt className="text-fg-muted"><UiText>Talk time</UiText></dt>
+                <dd className="text-lg font-semibold tabular-nums text-fg"><UiText>{talk(q.data.totals.talkSec)}</UiText></dd>
               </div>
             </dl>
             {bestHours.length > 0 && (
               <p className="text-sm text-fg-muted">
-                Customers answer most at{" "}
-                <span className="font-medium text-fg">{bestHours.map((h) => `${hourLabel(h.hour)} (${pct(h.answered, h.calls)})`).join(", ")}</span>.
+                <UiText>Customers answer most at <span className="font-medium text-fg">{bestHours.map((h) => `${hourLabel(h.hour)} (${pct(h.answered, h.calls)})`).join(", ")}</span>.</UiText>
               </p>
             )}
             {q.data.incoming.calls > 0 && (
-              <section className="space-y-2" aria-label="When customers call">
+              <section className="space-y-2" aria-label={t("When customers call")}>
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="text-sm font-medium text-fg">When customers call</h3>
+                  <h3 className="text-sm font-medium text-fg"><UiText>When customers call</UiText></h3>
                   <p className="text-sm text-fg-muted tabular-nums">
-                    {q.data.incoming.calls} calls in · <span className={q.data.incoming.missed > 0 ? "font-medium text-warning-fg" : undefined}>{pct(q.data.incoming.missed, q.data.incoming.calls)} missed</span>
+                    <UiText>{q.data.incoming.calls} calls in</UiText> · <span className={q.data.incoming.missed > 0 ? "font-medium text-warning-fg" : undefined}><UiText>{pct(q.data.incoming.missed, q.data.incoming.calls)} missed</UiText></span>
                   </p>
                 </div>
                 <IncomingHoursChart hours={q.data.incomingByHour} />
                 {missedHours.length > 0 && (
                   <p className="text-sm text-fg-muted">
-                    Most missed at <span className="font-medium text-fg">{missedHours.map((h) => `${hourLabel(h.hour)} (${h.missed})`).join(", ")}</span> — have someone on the phone then.
+                    <UiText>Most missed at <span className="font-medium text-fg">{missedHours.map((h) => `${hourLabel(h.hour)} (${h.missed})`).join(", ")}</span> — have someone on the phone then.</UiText>
                   </p>
                 )}
               </section>
             )}
             <TableContainer>
-              <Table aria-label="Calls by person">
+              <Table aria-label={t("Calls by person")}>
                 <TableHead>
                   <tr>
                     <TableHeaderCell>Person</TableHeaderCell>
@@ -110,7 +111,7 @@ export function CallReportCard({ days = 30 }: { days?: number }) {
                       <TableCell className="font-medium text-fg">{s.name}</TableCell>
                       <TableCell align="right" className="tabular-nums">{s.calls}</TableCell>
                       <TableCell align="right" className="tabular-nums">{pct(s.answered, s.calls)}</TableCell>
-                      <TableCell align="right" className="tabular-nums">{talk(s.talkSec)}</TableCell>
+                      <TableCell align="right" className="tabular-nums"><UiText>{talk(s.talkSec)}</UiText></TableCell>
                       <TableCell align="right" className="tabular-nums">{s.confirmed}</TableCell>
                     </TableRow>
                   ))}

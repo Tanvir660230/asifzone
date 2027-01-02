@@ -20,6 +20,8 @@ import * as mfg from "@/lib/api/manufacturing";
 import type { StageProgress } from "@/lib/api/manufacturing";
 import { formatBookDate } from "@/lib/format";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const num = (n: number) => n.toLocaleString(DISPLAY_LOCALE);
 
@@ -28,6 +30,7 @@ const num = (n: number) => n.toLocaleString(DISPLAY_LOCALE);
  * Progress only: stock moves at delivery, with QC there. A wrong count is fixed with a minus, never by editing history.
  */
 export function ProductionStages({ orderId, can }: { orderId: string; can: (c: string) => boolean }) {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const q = useQuery({ queryKey: mfg.stageKeys.progress(orderId), queryFn: () => mfg.getStageProgress(orderId) });
   const [moving, setMoving] = useState<{ index: number } | null>(null);
@@ -43,36 +46,36 @@ export function ProductionStages({ orderId, can }: { orderId: string; can: (c: s
       data-testid="production-stages"
     >
       {q.isLoading && <Skeleton className="h-40 w-full" />}
-      {q.isError && <Alert variant="danger" title="Progress couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
+      {q.isError && <Alert variant="danger" loadFailed title="Progress couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
       {p && (
         <Card className="overflow-hidden p-0">
           {p.stages.length === 0 ? (
-            <p className="px-4 py-5 text-sm text-fg-muted">No stages yet. {can("manufacturing.approve") ? "Add Cutting, Sewing and Finishing under Stages." : "Ask the owner to add them."}</p>
+            <p className="px-4 py-5 text-sm text-fg-muted">{say(can("manufacturing.approve") ? "No stages yet. Add Cutting, Sewing and Finishing under Stages." : "No stages yet. Ask the owner to add them.")}</p>
           ) : (
             <ul>
-              <Row label="Not started" count={p.notStarted} muted />
+              <Row label={say("Not started")} count={p.notStarted} muted />
               {p.stages.map((s) => {
                 const i = active.findIndex((a) => a.id === s.id);
                 return (
                   <Row
                     key={s.id}
-                    label={s.isActive ? s.name : `${s.name} (switched off)`}
+                    label={s.isActive ? s.name : fill(say("{name} (switched off)"), { name: s.name })}
                     count={s.atStage}
-                    detail={`${num(s.reached)} reached`}
+                    detail={say(`${num(s.reached)} reached`)}
                     action={p.canMove && i >= 0 && can("manufacturing.manage") ? <Button size="sm" variant="outline" onClick={() => setMoving({ index: i })} data-testid={`stage-move-${i}`}><ArrowRight className="h-4 w-4" aria-hidden="true" /> Move here</Button> : undefined}
                   />
                 );
               })}
-              <Row label="Delivered" count={p.deliveredUnits} muted />
+              <Row label={say("Delivered")} count={p.deliveredUnits} muted />
             </ul>
           )}
-          {!p.canMove && p.stages.length > 0 && <p className="border-t border-line-subtle px-4 py-3 text-sm text-fg-muted">Approve the plan to record progress.</p>}
+          {!p.canMove && p.stages.length > 0 && <p className="border-t border-line-subtle px-4 py-3 text-sm text-fg-muted"><UiText>Approve the plan to record progress.</UiText></p>}
         </Card>
       )}
       {p && p.bySize && p.stages.length > 0 && <SizeGrid progress={p} />}
       {p && p.moves.length > 0 && (
         <details className="text-sm">
-          <summary className="cursor-pointer py-1 text-fg-muted hover:text-fg">Progress history ({num(p.moves.length)})</summary>
+          <summary className="cursor-pointer py-1 text-fg-muted hover:text-fg"><UiText>Progress history ({num(p.moves.length)})</UiText></summary>
           <ul className="mt-1 divide-y divide-line-subtle">
             {p.moves.map((m) => (
               <li key={m.id} className="flex flex-wrap justify-between gap-x-3 py-2">
@@ -115,7 +118,7 @@ function SizeGrid({ progress }: { progress: StageProgress }) {
   const cols = progress.stages;
   return (
     <div className="space-y-2" data-testid="stage-size-grid">
-      <h3 className="ui-group-label">By size</h3>
+      <h3 className="ui-group-label"><UiText>By size</UiText></h3>
       <TableContainer>
         <Table>
           <TableHead>
@@ -141,15 +144,16 @@ function SizeGrid({ progress }: { progress: StageProgress }) {
           </tbody>
         </Table>
       </TableContainer>
-      {progress.wholeRunMoves > 0 && <p className="text-xs text-fg-muted">Some moves were saved for the whole run, without a size; they count in the totals above, not here.</p>}
+      {progress.wholeRunMoves > 0 && <p className="text-xs text-fg-muted"><UiText>Some moves were saved for the whole run, without a size; they count in the totals above, not here.</UiText></p>}
     </div>
   );
 }
 
 function MoveModal({ orderId, progress, index, onClose, onDone }: { orderId: string; progress: StageProgress; index: number; onClose: () => void; onDone: (p: StageProgress) => void }) {
+  const say = useUiWords();
   const active = progress.stages.filter((s) => s.isActive);
   const stage = active[index]!;
-  const from = index === 0 ? "Not started" : active[index - 1]!.name;
+  const from = index === 0 ? say("Not started") : active[index - 1]!.name;
   // Per size (optional): a run of several sizes can count each size on its own; "All sizes" counts the run as one.
   const [lineId, setLineId] = useState(progress.bySize && progress.lines.length > 1 ? progress.lines[0]!.id : "");
   const line = progress.lines.find((l) => l.id === lineId) ?? null;
@@ -161,15 +165,15 @@ function MoveModal({ orderId, progress, index, onClose, onDone }: { orderId: str
   const valid = qty.trim() !== "" && Number.isInteger(n) && n !== 0;
   const move = useMutation({
     mutationFn: () => mfg.moveToStage(orderId, { stageId: stage.id, quantity: n, note: note.trim() || null, lineId: line?.id ?? null }),
-    onSuccess: (p) => { toast.success(n > 0 ? `${num(n)}${line ? ` ${line.label}` : ""} moved to ${stage.name}` : `${stage.name} corrected`); onDone(p); },
+    onSuccess: (p) => { toast.success(n > 0 ? fill(say("{pieces} moved to {stage}"), { pieces: `${num(n)}${line ? ` ${line.label}` : ""}`, stage: stage.name }) : fill(say("{stage} corrected"), { stage: stage.name })); onDone(p); },
     onError: (err) => toast.error(getErrorMessage(err, "Couldn't record it")),
   });
   return (
     <Modal
       open
       onClose={onClose}
-      title={`Move to ${stage.name}`}
-      description={`From ${from}: ${num(Math.max(0, available))}${line ? ` of size ${line.label}` : ""} can move.`}
+      title={fill(say("Move to {stage}"), { stage: stage.name })}
+      description={line ? fill(say("From {stage}: {count} of size {size} can move."), { stage: from, count: num(Math.max(0, available)), size: line.label }) : fill(say("From {stage}: {count} can move."), { stage: from, count: num(Math.max(0, available)) })}
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={move.isPending} disabled={!valid} onClick={() => move.mutate()} data-testid="stage-move-save">Save</Button></>}
     >
       <div className="space-y-4">
@@ -188,7 +192,7 @@ function MoveModal({ orderId, progress, index, onClose, onDone }: { orderId: str
               }}
               data-testid="stage-size"
             >
-              <option value="">All sizes</option>
+              <option value=""><UiText>All sizes</UiText></option>
               {progress.lines.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
             </Select>
           </Field>
@@ -204,6 +208,7 @@ function MoveModal({ orderId, progress, index, onClose, onDone }: { orderId: str
 
 /** The owner's list of stages: rename, add, switch off (never delete — their history stays). */
 function StagesModal({ onClose }: { onClose: () => void }) {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const q = useQuery({ queryKey: mfg.stageKeys.list(), queryFn: mfg.listStages });
   const [name, setName] = useState("");
@@ -219,14 +224,14 @@ function StagesModal({ onClose }: { onClose: () => void }) {
         <ul className="divide-y divide-line-subtle">
           {stages.map((s, i) => (
             <li key={s.id} className="flex items-center gap-2 py-2">
-              <Input aria-label={`Stage ${i + 1} name`} defaultValue={s.name} onBlur={(e) => { const v = e.target.value.trim(); if (v.length >= 2 && v !== s.name) update.mutate({ id: s.id, body: { name: v } }); }} />
-              <Button size="sm" variant="ghost" aria-label={`Move ${s.name} up`} disabled={i === 0 || update.isPending} onClick={() => { const prev = stages[i - 1]!; update.mutate({ id: s.id, body: { sortOrder: prev.sortOrder } }); update.mutate({ id: prev.id, body: { sortOrder: s.sortOrder === prev.sortOrder ? s.sortOrder + 1 : s.sortOrder } }); }}>↑</Button>
-              <Switch aria-label={`${s.name} on`} checked={s.isActive} onChange={(on) => update.mutate({ id: s.id, body: { isActive: on } })} />
+              <Input aria-label={say(`Stage ${i + 1} name`)} defaultValue={s.name} onBlur={(e) => { const v = e.target.value.trim(); if (v.length >= 2 && v !== s.name) update.mutate({ id: s.id, body: { name: v } }); }} />
+              <Button size="sm" variant="ghost" aria-label={fill(say("Move {name} up"), { name: s.name })} disabled={i === 0 || update.isPending} onClick={() => { const prev = stages[i - 1]!; update.mutate({ id: s.id, body: { sortOrder: prev.sortOrder } }); update.mutate({ id: prev.id, body: { sortOrder: s.sortOrder === prev.sortOrder ? s.sortOrder + 1 : s.sortOrder } }); }}>↑</Button>
+              <Switch aria-label={fill(say("{name} on"), { name: s.name })} checked={s.isActive} onChange={(on) => update.mutate({ id: s.id, body: { isActive: on } })} />
             </li>
           ))}
         </ul>
         <div className="flex gap-2">
-          <Input aria-label="New stage" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Embroidery" />
+          <Input aria-label={say("New stage")} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Embroidery" />
           <Button variant="outline" disabled={name.trim().length < 2} loading={add.isPending} onClick={() => add.mutate()}>Add</Button>
         </div>
       </div>

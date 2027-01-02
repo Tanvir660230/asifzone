@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { bulkReceiveParcels } from "@/lib/api/parcel-scans";
 import { settleIdempotencyKey } from "@/lib/idempotency";
 import { invalidateOrderQueries } from "./order-domain";
+import { UiText } from "@/components/ui/ui-text";
 
 type Condition = "GOOD" | "DAMAGED";
 
@@ -195,7 +196,7 @@ function ParcelGroup({ title, rows, openable = false, markCounted = false }: { t
             </div>
             {openable && r.orderNumber && (
               <Link href={`/admin/orders/${r.orderId}`} target="_blank" aria-label={`Open order ${r.orderNumber} in a new tab`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "shrink-0 max-sm:min-h-[44px]")}>
-                Open
+                <UiText>Open</UiText>
               </Link>
             )}
           </li>

@@ -17,6 +17,8 @@ import { AppError } from "../../lib/app-error";
 import { paginate } from "../../lib/paginate";
 import { generateOrderNumber } from "../../lib/order-number";
 import { applyOrderTransition, runTransitionSideEffects } from "../orders/order.service";
+import { automationIntents } from "../automation/automation.intents";
+import { recordOutboxEvents } from "../../domain/outbox/outbox";
 import { notifyStockMoved, recordReturnDecision, recordSale } from "../inventory/inventory.service";
 import { fillMoved, fillToOrderFloors, withFillToOrder } from "../../domain/stock/fill-capacity.service";
 import { quoteCart } from "../../domain/pricing/pricing.service";
@@ -97,16 +99,20 @@ export async function createReturnRequest(customerId: string, input: CreateRetur
   }
 
   try {
-    const created = await prisma.returnRequest.create({
-      data: {
-        orderId: input.orderId,
-        customerId,
-        type: input.type,
-        reason: input.reason,
-        note: input.note ?? null,
-        ...exchangeFields,
-      },
-      include,
+    const created = await prisma.$transaction(async (tx) => {
+      const request = await tx.returnRequest.create({
+        data: {
+          orderId: input.orderId,
+          customerId,
+          type: input.type,
+          reason: input.reason,
+          note: input.note ?? null,
+          ...exchangeFields,
+        },
+        include,
+      });
+      await recordOutboxEvents(tx, await automationIntents(tx, { orderId: input.orderId, trigger: "RETURN_ASKED", requestId: request.id }));
+      return request;
     });
     // Staff hear about it on the bell — a request nobody sees is a customer nobody calls. Best effort: the request stands.
     const swap = exchangeFields ? `${exchangeFields.originalSizeSnapshot}/${exchangeFields.originalColorSnapshot} → ${exchangeFields.requestedSizeSnapshot}/${exchangeFields.requestedColorSnapshot} · ` : "";

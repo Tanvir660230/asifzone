@@ -12,6 +12,8 @@ import { IconButton } from "@/components/ui/icon-button";
 import { cn } from "@/lib/utils";
 import { SECTION_META } from "./section-meta";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 interface OutlineProps {
   sections: StudioSection[];
@@ -30,6 +32,7 @@ interface OutlineProps {
 /** The page's sections top to bottom — what's on, what's scheduled, what needs attention. Drag (or Alt+↑/↓ on a focused
  * row) to reorder; the eye switches a section off without deleting it. */
 export function Outline({ sections, selectedId, checks, emptyIds, deviceLabel, onSelect, onMove, onToggle, onAdd, readOnly = false }: OutlineProps) {
+  const t = useUiWords();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -55,10 +58,10 @@ export function Outline({ sections, selectedId, checks, emptyIds, deviceLabel, o
   return (
     <div className="flex h-full flex-col">
       <div className="flex-1 overflow-y-auto px-3 py-3">
-        <p className="px-2 pb-2 text-caption font-semibold text-fg-subtle">Sections · top to bottom</p>
+        <p className="px-2 pb-2 text-caption font-semibold text-fg-subtle"><UiText>Sections · top to bottom</UiText></p>
         <DndContext id="studio-outline-dnd" sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-            <ol className="space-y-1" aria-label="Homepage sections, top to bottom">
+            <ol className="space-y-1" aria-label={t("Homepage sections, top to bottom")}>
               {sections.map((section, i) => (
                 <OutlineRow
                   key={section.id}
@@ -91,7 +94,7 @@ export function Outline({ sections, selectedId, checks, emptyIds, deviceLabel, o
 function summaryOf(section: StudioSection) {
   const c = section.config as Record<string, unknown>;
   const text = [c.heading, c.headline, c.title, c.titleTemplate, c.eyebrow].find((v) => typeof v === "string" && v.trim());
-  return (text as string | undefined) ?? SECTION_META[section.type].description;
+  return text as string | undefined;
 }
 
 /** Sections that appear only in some situations, and what that situation is. */
@@ -102,10 +105,10 @@ const CONDITIONAL: Partial<Record<StudioSection["type"], string>> = {
   TESTIMONIALS: "Appears once you have approved reviews",
 };
 
-function absentReason(section: StudioSection, deviceLabel: string) {
+function absentReason(section: StudioSection, deviceLabel: string, t: (phrase: string) => string) {
   const showOn = (section.config.appearance as { showOn?: string } | undefined)?.showOn;
-  if (showOn === "desktop" || showOn === "mobile") return `Hidden on ${deviceLabel}`;
-  return CONDITIONAL[section.type] ?? "Nothing to show yet — add content";
+  if (showOn === "desktop" || showOn === "mobile") return fill(t("Hidden on {device}"), { device: t(deviceLabel) });
+  return t(CONDITIONAL[section.type] ?? "Nothing to show yet — add content");
 }
 
 function scheduleBadge(section: StudioSection) {
@@ -137,6 +140,7 @@ function OutlineRow({
   onMoveBy: (offset: -1 | 1) => void;
   readOnly: boolean;
 }) {
+  const t = useUiWords();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: section.id, disabled: readOnly });
   const meta = SECTION_META[section.type];
   const Icon = meta.icon;
@@ -158,7 +162,7 @@ function OutlineRow({
         <button
           type="button"
           className="flex h-10 w-6 shrink-0 cursor-grab touch-none [@media(pointer:coarse)]:h-12 [@media(pointer:coarse)]:w-9 items-center justify-center text-fg-subtle opacity-60 hover:opacity-100 active:cursor-grabbing"
-          aria-label={`Reorder ${meta.label}`}
+          aria-label={fill(t("Reorder {name}"), { name: t(meta.label) })}
           onKeyDown={(e) => {
             // A keyboard alternative to dragging that doesn't need dnd-kit's pick-up mode.
             if (e.altKey && e.key === "ArrowUp") onMoveBy(-1);
@@ -181,36 +185,36 @@ function OutlineRow({
           {level && (
             <span
               className={cn("absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-surface", level === "error" ? "bg-danger-solid" : "bg-warning-solid")}
-              aria-label={level === "error" ? "Needs fixing" : "Has a suggestion"}
+              aria-label={t(level === "error" ? "Needs fixing" : "Has a suggestion")}
             />
           )}
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate text-sm font-medium text-fg">{meta.label}</span>
+            <span className="truncate text-sm font-medium text-fg"><UiText>{meta.label}</UiText></span>
             {!section.isActive && (
               <Badge variant="neutral" className="shrink-0">
-                Off
+                <UiText>Off</UiText>
               </Badge>
             )}
             {section.isActive && schedule && (
               <Badge variant={schedule.variant} className="shrink-0">
-                {schedule.label}
+                <UiText>{schedule.label}</UiText>
               </Badge>
             )}
           </span>
           {/* Why a switched-on section isn't on the preview right now — said on its own line so the name stays readable. */}
           {hiddenHere ? (
-            <span className="block truncate text-xs text-fg-subtle">{absentReason(section, deviceLabel)}</span>
+            <span className="block truncate text-xs text-fg-subtle">{absentReason(section, deviceLabel, t)}</span>
           ) : (
-            <span className="block truncate text-xs text-fg-muted">{summaryOf(section)}</span>
+            <span className="block truncate text-xs text-fg-muted">{summaryOf(section) ?? <UiText>{meta.description}</UiText>}</span>
           )}
         </span>
       </button>
       {!readOnly && (
         <IconButton
           size="sm"
-          aria-label={section.isActive ? `Switch off ${meta.label}` : `Switch on ${meta.label}`}
+          aria-label={fill(t(section.isActive ? "Switch off {name}" : "Switch on {name}"), { name: t(meta.label) })}
           aria-pressed={!section.isActive}
           onClick={onToggle}
           // Touch screens have no hover: the switch is always there.

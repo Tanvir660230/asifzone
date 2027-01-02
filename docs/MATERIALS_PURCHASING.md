@@ -36,6 +36,8 @@ item and 50 on another; nothing converts between materials).
   a used one is archived (hidden from pickers, still named by its receipts) and its size can't change (`409
   PURCHASE_UNIT_IN_USE` — add a new label instead). Sending an archived label again restores it.
 - "Units on the bill" (`documentTotal`) is counted as the bill shows it: 10 litre + 5 bundles + 1,000 pcs = 1,015.
+  It is asked when a purchase has more than one item or size. Settings › Orders & delivery › Buying changes that to always or
+  optional (`StoreSetting.billUnitsCheck`, `packages/shared/src/bill-check.ts`). A count that is typed must match, whatever the setting.
 
 ## §3 Discount, damaged on arrival, extras
 

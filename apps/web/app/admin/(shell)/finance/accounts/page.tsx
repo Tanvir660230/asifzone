@@ -22,6 +22,7 @@ import { useCreateParam } from "@/hooks/use-create-param";
 import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import { formatBookDate, formatPrice } from "@/lib/format";
+import { UiText } from "@/components/ui/ui-text";
 
 /** Money accounts (docs/FINANCE_PHASE_2.md §10): cash, banks, wallets and gateways with their ledger balances, the money
  * movements between them, and the movements waiting for approval. */
@@ -75,7 +76,7 @@ export default function FinanceAccountsPage() {
     >
       {(pending.data?.movements.length ?? 0) > 0 && (
         <Card className="p-4" data-testid="pending-approvals">
-          <h2 className="ui-group-label mb-3">Waiting for approval</h2>
+          <h2 className="ui-group-label mb-3"><UiText>Waiting for approval</UiText></h2>
           <ul className="divide-y divide-line-subtle text-sm">
             {pending.data!.movements.map((m) => (
               <li key={m.id} className="flex flex-wrap items-center gap-3 py-2">
@@ -88,7 +89,7 @@ export default function FinanceAccountsPage() {
                     <Button size="sm" variant="ghost" onClick={() => decide.mutate({ id: m.id, approve: false })}>{m.receiverAdminId ? "Cancel" : "Reject"}</Button>
                     {/* A handover waits for the person receiving the cash — they confirm it in My cash. */}
                     {m.receiverAdminId ? (
-                      <Link href="/admin/finance/my-cash" className="self-center text-xs text-fg-muted hover:underline">Waiting for the receiver to confirm</Link>
+                      <Link href="/admin/finance/my-cash" className="self-center text-xs text-fg-muted hover:underline"><UiText>Waiting for the receiver to confirm</UiText></Link>
                     ) : (
                       <Button size="sm" loading={decide.isPending} onClick={() => decide.mutate({ id: m.id, approve: true })}>Approve</Button>
                     )}
@@ -97,7 +98,7 @@ export default function FinanceAccountsPage() {
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-fg-muted">Above an account&apos;s approval amount, the person who asked can&apos;t approve their own movement.</p>
+          <p className="mt-2 text-xs text-fg-muted"><UiText>Above an account&apos;s approval amount, the person who asked can&apos;t approve their own movement.</UiText></p>
         </Card>
       )}
 
@@ -111,7 +112,7 @@ export default function FinanceAccountsPage() {
                 <TableHeaderCell>Reference</TableHeaderCell>
                 <TableHeaderCell align="right">Opening</TableHeaderCell>
                 <TableHeaderCell align="right">Balance</TableHeaderCell>
-                <TableHeaderCell className="whitespace-nowrap">Reconciled to</TableHeaderCell>
+                <TableHeaderCell className="whitespace-nowrap">Checked up to</TableHeaderCell>
                 <TableHeaderCell>Status</TableHeaderCell>
               </tr>
             </TableHead>
@@ -129,11 +130,11 @@ export default function FinanceAccountsPage() {
                   <TableCell className="text-fg-muted">{a.accountReference ?? (a.accountNumberLast4 ? `••••${a.accountNumberLast4}` : "—")}</TableCell>
                   <TableCell align="right" className="tabular-nums text-fg-muted">{formatPrice(a.openingBalance)}</TableCell>
                   <TableCell align="right" className={a.currentBalance < 0 ? "font-semibold tabular-nums text-danger-fg" : "font-semibold tabular-nums"}>{formatPrice(a.currentBalance)}</TableCell>
-                  <TableCell className="whitespace-nowrap text-fg-muted">{a.lastReconciledThrough ? formatBookDate(a.lastReconciledThrough) : "never"}</TableCell>
+                  <TableCell className="whitespace-nowrap text-fg-muted"><UiText>{a.lastReconciledThrough ? formatBookDate(a.lastReconciledThrough) : "never"}</UiText></TableCell>
                   <TableCell>
                     {/* only the exception is marked: an account that is switched off */}
-                    {!a.isActive && <Badge variant="neutral">Inactive</Badge>}
-                    {a.pendingMovements > 0 && <Badge variant="warning" className="ml-1">{a.pendingMovements} pending</Badge>}
+                    {!a.isActive && <Badge variant="neutral"><UiText>Inactive</UiText></Badge>}
+                    {a.pendingMovements > 0 && <Badge variant="warning" className="ml-1"><UiText>{a.pendingMovements} pending</UiText></Badge>}
                   </TableCell>
                 </TableRow>
               ))}
@@ -143,7 +144,7 @@ export default function FinanceAccountsPage() {
         {accounts.data && list.length === 0 && <EmptyState icon={Landmark} title="No money accounts yet" description="Add your cash box, bank accounts and wallets." />}
         {list.length > 0 && (
           <div className="flex justify-end border-t border-line-subtle px-4 py-3 text-sm">
-            <span className="text-fg-muted">Total in active accounts</span>
+            <span className="text-fg-muted"><UiText>Total in active accounts</UiText></span>
             <span className="ml-3 font-semibold tabular-nums">{formatPrice(total)}</span>
           </div>
         )}

@@ -4,7 +4,7 @@
  * queues, most urgent first). A template, not a model call: the same numbers always read the same way. Pure; money in
  * major units.
  */
-import { currencySymbol } from "@clothing-brand/shared";
+import { ALERT_NUMBERS, currencySymbol } from "@clothing-brand/shared";
 import type { Anomaly } from "./anomalies";
 import type { OpsCounts } from "./ops-pulse";
 import type { OpsQueues } from "./ops-pulse.service";
@@ -23,8 +23,10 @@ export interface BriefInput {
   /** The books' own warnings now (finance alerts: ad spend missing, courier money unpaid, events not posted…), most
    * severe first. Absent when the books haven't started or the viewer's store has no finance. */
   moneyAlerts?: Array<{ severity: "critical" | "warning" | "info"; title: string; count: number }>;
-  /** Ready-made items that run out within RUN_OUT_DAYS at their recent pace (Stock hub's own daysLeft). */
+  /** Ready-made items that run out within runOutDays at their recent pace (Stock hub's own daysLeft). */
   runningOut?: Array<{ name: string; daysLeft: number }>;
+  /** The store's number for that (Settings › Warnings). */
+  runOutDays?: number;
   /** The day on the phones (the call report's own numbers): calls staff made, calls that came in, who recorded how many
    * confirmations, and the automatic confirm calls. Absent when the call log can't be read. */
   calls?: BriefCalls | null;
@@ -55,18 +57,15 @@ function callLines(calls: BriefCalls): string[] {
   return out;
 }
 
-/** How far ahead the brief warns about stock running out — a week is enough time to reorder or restock most items. */
-export const RUN_OUT_DAYS = 7;
-
 /** "4 items run out within 7 days: A (today), B (2 days), C (4 days) and 1 more — reorder in Stock › Today". */
-function runOutLine(items: Array<{ name: string; daysLeft: number }>): string | null {
+function runOutLine(items: Array<{ name: string; daysLeft: number }>, withinDays: number): string | null {
   if (!items.length) return null;
   const sorted = [...items].sort((a, b) => a.daysLeft - b.daysLeft);
   const when = (d: number) => (d < 1 ? "today" : `${Math.floor(d)} day${Math.floor(d) === 1 ? "" : "s"}`);
   const named = sorted.slice(0, 3).map((i) => `${i.name} (${when(i.daysLeft)})`).join(", ");
   const more = sorted.length > 3 ? ` and ${sorted.length - 3} more` : "";
   const head = sorted.length === 1 ? "1 item runs out" : `${sorted.length} items run out`;
-  return `${head} within ${RUN_OUT_DAYS} days: ${named}${more} — reorder in Stock › Today`;
+  return `${head} within ${withinDays} day${withinDays === 1 ? "" : "s"}: ${named}${more} — reorder in Stock › Today`;
 }
 
 export interface DailyBrief {
@@ -139,7 +138,7 @@ export function composeBrief(input: BriefInput): DailyBrief {
     todo.push(a.count > 1 ? `${a.title} (${count(a.count)})` : a.title);
   }
   if (queues.holdsDue) todo.push(`${plural(queues.holdsDue, "call-back is", "call-backs are")} due`);
-  const runOut = runOutLine(input.runningOut ?? []);
+  const runOut = runOutLine(input.runningOut ?? [], input.runOutDays ?? ALERT_NUMBERS.runOutDays.fallback);
   if (runOut) todo.push(runOut);
   if (queues.readyToBook) todo.push(`${plural(queues.readyToBook, "confirmed order")} not sent to the courier yet`);
   if (queues.awaitingConfirmation) todo.push(`${plural(queues.awaitingConfirmation, "order")} waiting to be confirmed`);

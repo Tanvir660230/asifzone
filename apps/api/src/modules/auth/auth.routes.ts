@@ -4,6 +4,8 @@ import {
   googleLoginSchema,
   createAdminInviteSchema,
   acceptAdminInviteSchema,
+  createOwnRoleSchema,
+  updateOwnRoleSchema,
   updateAdminActiveSchema,
   updateAdminSchema,
   setAdminPasswordSchema,
@@ -30,6 +32,9 @@ import {
   listAdmins,
   setAdminActive,
   updateAdmin,
+  createOwnRole,
+  updateOwnRole,
+  deleteOwnRole,
   setAdminPassword,
   listAdminInvites,
   createAdminInvite,
@@ -90,6 +95,10 @@ authRouter.patch(
 );
 authRouter.delete("/admins/:id/2fa", requireAdmin, requirePermission("users.manage"), resetAdminTwoStep);
 authRouter.post("/admins/:id/sessions/revoke", requireAdmin, requirePermission("users.manage"), revokeAdminSessions);
+// Roles the store makes itself; they come with the team list above.
+authRouter.post("/own-roles", requireAdmin, requirePermission("users.manage"), validate(createOwnRoleSchema), createOwnRole);
+authRouter.patch("/own-roles/:id", requireAdmin, requirePermission("users.manage"), validate(updateOwnRoleSchema), updateOwnRole);
+authRouter.delete("/own-roles/:id", requireAdmin, requirePermission("users.manage"), deleteOwnRole);
 authRouter.get("/admin-invites", requireAdmin, requirePermission("users.manage"), listAdminInvites);
 authRouter.post(
   "/admin-invites",

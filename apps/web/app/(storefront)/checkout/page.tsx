@@ -55,6 +55,7 @@ import { PhoneReadback } from "@/components/ui/phone-readback";
 import { clearCheckoutPrefill, peekCheckoutPrefill } from "@/lib/checkout-prefill";
 import { CheckoutLines } from "@/components/storefront/checkout-lines";
 import { CartThumb } from "@/components/storefront/cart-thumb";
+import { useHydrated } from "@/hooks/use-hydrated";
 
 const checkoutFormSchema = checkoutSchema.omit({ items: true, couponCode: true });
 type CheckoutFormValues = ReturnType<typeof checkoutFormSchema.parse>;
@@ -72,6 +73,7 @@ export default function CheckoutPage() {
 // — split into an outer wrapper + this inner component rather than wrapping the whole tree lower
 // down, same pattern as account/(auth)/login/page.tsx.
 function CheckoutForm() {
+  const hydrated = useHydrated();
   const router = useRouter();
   const searchParams = useSearchParams();
   const cartItems = useCartStore((s) => s.items);
@@ -917,7 +919,7 @@ function CheckoutForm() {
           {/* The tahafi preset on phones: the button rides at the bottom of the screen while the form scrolls, so the
               order is always one tap away; it settles in place at the end of the form. */}
           <div className={cn(stickyPlaceOrder && "sticky bottom-[calc(var(--dock-offset,0px)+0.75rem)] z-raised rounded-full shadow-floatLg lg:static lg:shadow-none")}>
-            <Button type="submit" variant="brass" size="lg" className="w-full" disabled={isSubmitting || !anyPaymentMethodEnabled}>
+            <Button type="submit" variant="brass" size="lg" className="w-full" disabled={!hydrated || isSubmitting || !anyPaymentMethodEnabled}>
               {isSubmitting
                 ? "Placing order…"
                 : useStoreCredit && storeBalance > 0 && quote

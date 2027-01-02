@@ -89,7 +89,7 @@ export default function InventoryPage() {
   }
 
   return (
-    <ListPage loadErrors
+    <ListPage
       title="Stock history & adjustments"
       action={
         <div className="flex gap-2">

@@ -9,6 +9,7 @@ import { SegmentedControl } from "@/components/ui/tabs";
 import * as opsApi from "@/lib/api/ops";
 import { formatCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 const DAYS = 7;
 /** Below this many visits a percentile still moves a lot — shown, but marked as early. */
@@ -50,15 +51,16 @@ function formatVital(metric: WebVitalMetric, value: number): string {
 }
 
 function MetricCell({ label, help, row }: { label: string; help: string; row?: opsApi.VitalRow }) {
+  const say = useUiWords();
   return (
     <div className="min-w-0">
-      <p className="truncate text-xs text-fg-muted" title={help}>
-        {label}
+      <p className="truncate text-xs text-fg-muted" title={say(help)}>
+        <UiText>{label}</UiText>
       </p>
       {row ? (
         <p className="mt-1 flex flex-col items-start gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-1.5">
           <span className="text-base font-semibold tabular-nums text-fg">{formatVital(row.metric, row.p75)}</span>
-          <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", RATING[row.rating].className)}>{RATING[row.rating].label}</span>
+          <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", RATING[row.rating].className)}><UiText>{RATING[row.rating].label}</UiText></span>
         </p>
       ) : (
         <p className="mt-1 text-base text-fg-subtle">—</p>
@@ -70,6 +72,7 @@ function MetricCell({ label, help, row }: { label: string; help: string; row?: o
 /** Admin › System health › Site speed (Site health): how fast the store is for real customers over the last 7 days, per
  * kind of page, on phones or computers. Each number is the 75th percentile — three in four visits were at least this fast. */
 export function SiteSpeedSection() {
+  const say = useUiWords();
   const [device, setDevice] = useState<DeviceKind>("mobile");
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: opsApi.vitalsKeys.window(DAYS), queryFn: () => opsApi.getVitals(DAYS), refetchInterval: 5 * 60_000 });
 
@@ -81,25 +84,25 @@ export function SiteSpeedSection() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="max-w-xl">
           <h2 id="speed-heading" className="ui-heading">
-            Site speed
+            <UiText>Site speed</UiText>
           </h2>
           <p className="text-sm text-fg-muted">
-            How fast the store is for real customers in the last {DAYS} days: how soon the main content shows, how quickly a tap gets a response, and
-            how much the page jumps. Three in four visits were at least this fast.
+            <UiText>How fast the store is for real customers in the last {DAYS} days: how soon the main content shows, how quickly a tap gets a response, and
+            how much the page jumps. Three in four visits were at least this fast.</UiText>
           </p>
         </div>
-        <SegmentedControl aria-label="Device" options={DEVICE_OPTIONS} value={device} onChange={setDevice} />
+        <SegmentedControl aria-label={say("Device")} options={DEVICE_OPTIONS} value={device} onChange={setDevice} />
       </div>
       <div className="ui-card overflow-hidden">
         {isError && !data ? (
           <ErrorState onRetry={() => refetch()} className="py-10" />
         ) : isLoading || !data ? (
-          <div className="h-40 animate-pulse bg-accent/[0.03]" aria-busy="true" aria-label="Loading" />
+          <div className="h-40 animate-pulse bg-accent/[0.03]" aria-busy="true" aria-label={say("Loading")} />
         ) : pages.length === 0 ? (
           <EmptyState
             icon={Gauge}
             title="Collecting speed data"
-            description={`Numbers appear after a few dozen ${device === "mobile" ? "phone" : "computer"} visits from customers.`}
+            description={device === "mobile" ? "Numbers appear after a few dozen phone visits from customers." : "Numbers appear after a few dozen computer visits from customers."}
             className="py-10"
           />
         ) : (
@@ -110,10 +113,10 @@ export function SiteSpeedSection() {
               return (
                 <li key={kind} data-testid="speed-row" className="grid gap-3 px-5 py-4 sm:grid-cols-[minmax(0,12rem)_1fr] sm:items-center sm:gap-6">
                   <div>
-                    <p className="text-base font-medium text-fg">{PAGE_LABEL[kind]}</p>
+                    <p className="text-base font-medium text-fg"><UiText>{PAGE_LABEL[kind]}</UiText></p>
                     <p className="text-xs text-fg-subtle">
-                      {formatCount(visits)} visit{visits === 1 ? "" : "s"}
-                      {visits < FEW_VISITS ? " · early numbers" : ""}
+                      <UiText>{formatCount(visits)} visit{visits === 1 ? "" : "s"}
+                      {visits < FEW_VISITS ? " · early numbers" : ""}</UiText>
                     </p>
                   </div>
                   <div className="grid grid-cols-3 gap-3">

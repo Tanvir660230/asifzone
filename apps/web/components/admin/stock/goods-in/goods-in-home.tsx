@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ChevronRight, PackageOpen, Plus } from "lucide-react";
 import type { GoodsInSummary } from "@clothing-brand/shared";
@@ -20,6 +20,7 @@ import { getStockOverview } from "@/lib/api/stock";
 import * as goodsInApi from "@/lib/api/goods-in";
 import { formatStoreDateTime, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * Stock › Goods in: a supplier's delivery counted in on the phone, the same way as a stock count. Deliveries being counted
@@ -28,7 +29,7 @@ import { cn } from "@/lib/utils";
 export function GoodsInHome() {
   const { can } = useCapabilities();
   const q = useQuery({ queryKey: goodsInApi.goodsInKeys.list, queryFn: goodsInApi.listGoodsIn, refetchInterval: 30_000 });
-  const [starting, setStarting] = useState(false);
+  const [starting, setStarting] = useState(useSearchParams().get("start") === "1"); // from Record purchase's "Count the delivery instead"
   const canStart = can("purchasing.receive");
 
   return (
@@ -54,7 +55,7 @@ export function GoodsInHome() {
         <div className="space-y-8 max-sm:space-y-4">
           <section aria-labelledby="goods-in-open">
             <h2 id="goods-in-open" className="ui-subheading mb-2.5">
-              Being counted
+              <UiText>Being counted</UiText>
             </h2>
             {q.data.drafts.length === 0 ? (
               <EmptyState
@@ -74,7 +75,7 @@ export function GoodsInHome() {
           {q.data.recent.length > 0 && (
             <section aria-labelledby="goods-in-done">
               <h2 id="goods-in-done" className="ui-subheading mb-2.5">
-                Done
+                <UiText>Done</UiText>
               </h2>
               <ul className="space-y-2">
                 {q.data.recent.map((d) => (
@@ -85,7 +86,7 @@ export function GoodsInHome() {
           )}
         </div>
       )}
-      {starting && <StartSheet suppliers={q.data?.suppliers ?? []} onClose={() => setStarting(false)} />}
+      {starting && canStart && <StartSheet suppliers={q.data?.suppliers ?? []} onClose={() => setStarting(false)} />}
     </ListPage>
   );
 }
@@ -108,7 +109,7 @@ function Row({ s }: { s: GoodsInSummary }) {
             {s.createdBy ? ` · ${s.createdBy}` : ""}
           </p>
         </div>
-        {s.status === "DRAFT" && <span className="shrink-0 rounded-full bg-info-soft px-2 py-0.5 text-xs font-medium text-info-fg">Open</span>}
+        {s.status === "DRAFT" && <span className="shrink-0 rounded-full bg-info-soft px-2 py-0.5 text-xs font-medium text-info-fg"><UiText>Open</UiText></span>}
         <ChevronRight size={18} className="shrink-0 text-fg-subtle" aria-hidden="true" />
       </Link>
     </li>
@@ -169,9 +170,12 @@ function StartSheet({ suppliers, onClose }: { suppliers: string[]; onClose: () =
           if (ok) start.mutate();
         }}
       >
+        <p className="text-sm text-fg-muted">
+          <UiText>Have the bill with its prices?</UiText> <Link href="/admin/stock/purchases/new" className="font-medium text-accent underline-offset-4 hover:underline" data-testid="goods-in-bill-instead"><UiText>Record it from the bill instead</UiText></Link>
+        </p>
         <div className="space-y-2">
           <label htmlFor="goods-in-supplier" className="text-sm font-medium text-fg">
-            From
+            <UiText>From</UiText>
           </label>
           <Input id="goods-in-supplier" value={supplier} onChange={(e) => setSupplier(e.target.value)} placeholder="Supplier, e.g. YG Fashion" maxLength={120} autoComplete="off" />
           {suppliers.length > 0 && (
@@ -192,22 +196,22 @@ function StartSheet({ suppliers, onClose }: { suppliers: string[]; onClose: () =
         </div>
         <div className="space-y-2">
           <label htmlFor="goods-in-ref" className="text-sm font-medium text-fg">
-            Memo number <span className="font-normal text-fg-muted">(optional)</span>
+            <UiText>Memo number</UiText> <span className="font-normal text-fg-muted"><UiText>(optional)</UiText></span>
           </label>
           <Input id="goods-in-ref" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="From the supplier's memo" maxLength={100} autoComplete="off" />
         </div>
         <div className="space-y-2">
           <p className="text-sm font-medium text-fg">
-            What came <span className="font-normal text-fg-muted">(optional — or scan as you count)</span>
+            <UiText>What came</UiText> <span className="font-normal text-fg-muted"><UiText>(optional — or scan as you count)</UiText></span>
           </p>
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find products" aria-label="Find products" />
           <div className="ui-inset max-h-[32vh] overflow-y-auto">
             {overview.isError ? (
-              <p className="px-3 py-6 text-center text-sm text-fg-muted max-sm:py-5">Couldn&apos;t load the products — you can still start and scan.</p>
+              <p className="px-3 py-6 text-center text-sm text-fg-muted max-sm:py-5"><UiText>Couldn&apos;t load the products — you can still start and scan.</UiText></p>
             ) : overview.isLoading ? (
               <Skeleton className="m-3 h-20 rounded-lg" />
             ) : products.length === 0 ? (
-              <p className="px-3 py-6 text-center text-sm text-fg-muted max-sm:py-5">No products match.</p>
+              <p className="px-3 py-6 text-center text-sm text-fg-muted max-sm:py-5"><UiText>No products match.</UiText></p>
             ) : (
               <ul className="divide-y divide-line-subtle">
                 {products.map((p) => (

@@ -3,7 +3,6 @@
 import { formatVariantLabel } from "@clothing-brand/shared";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Info } from "lucide-react";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table } from "@/components/ui/table";
@@ -15,6 +14,8 @@ import * as inventoryApi from "@/lib/api/inventory";
 import * as categoriesApi from "@/lib/api/categories";
 import { cn } from "@/lib/utils";
 import { productEditHref } from "@/lib/admin-routes";
+import { stockReasonLabel } from "@/lib/admin/stock-reasons";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 type RangeOption = 7 | 30 | 90 | "all";
 const RANGE_OPTIONS: RangeOption[] = [7, 30, 90, "all"];
@@ -24,6 +25,7 @@ function toBarItems<T>(rows: T[] | undefined, opts: { key: (r: T) => string; lab
 }
 
 export default function InventoryIntelligencePage() {
+  const t = useUiWords();
   const [range, setRange] = useState<RangeOption>(30);
   const apiDays = range === "all" ? undefined : range;
   const legacyDays = range === "all" ? 365 : range;
@@ -41,8 +43,8 @@ export default function InventoryIntelligencePage() {
     <div className="space-y-8 max-sm:space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="ui-heading">Inventory insights</h2>
-          <p className="mt-1 text-sm text-fg-muted">What&apos;s moving, what&apos;s stuck, what&apos;s low, and where the ledger drifts from reality.</p>
+          <h2 className="ui-heading"><UiText>Inventory insights</UiText></h2>
+          <p className="mt-1 text-sm text-fg-muted"><UiText>What&apos;s moving, what&apos;s stuck, what&apos;s low, and where the ledger drifts from reality.</UiText></p>
         </div>
         <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-line-subtle bg-surface-muted/60 p-1">
           {RANGE_OPTIONS.map((opt) => (
@@ -54,7 +56,7 @@ export default function InventoryIntelligencePage() {
                 range === opt ? "bg-accent text-accent-fg shadow-sm" : "text-fg-muted hover:text-fg",
               )}
             >
-              {opt === "all" ? "All" : `${opt}D`}
+              <UiText>{opt === "all" ? "All" : `${opt}D`}</UiText>
             </button>
           ))}
         </div>
@@ -63,7 +65,7 @@ export default function InventoryIntelligencePage() {
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
-            <CardTitle>Inventory turnover</CardTitle>
+            <CardTitle><UiText>Inventory turnover</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
@@ -74,18 +76,18 @@ export default function InventoryIntelligencePage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Low stock ({lowStock?.variants.length ?? "—"})</CardTitle>
+            <CardTitle><UiText>{lowStock ? `Low stock (${lowStock.variants.length})` : "Low stock"}</UiText></CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!lowStock || lowStock.variants.length === 0 ? (
-              <p className="py-8 text-center text-sm text-fg-subtle">Nothing low on stock right now.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle"><UiText>Nothing low on stock right now.</UiText></p>
             ) : (
               <Table className="min-w-[320px]">
                 <thead>
                   <tr className="ui-card-table-head">
-                    <th className="pb-2 pr-4">Product</th>
-                    <th className="pb-2 pr-4">Size / Color</th>
-                    <th className="pb-2">Stock</th>
+                    <th className="pb-2 pr-4"><UiText>Product</UiText></th>
+                    <th className="pb-2 pr-4"><UiText>Size / Color</UiText></th>
+                    <th className="pb-2"><UiText>Stock</UiText></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -112,25 +114,25 @@ export default function InventoryIntelligencePage() {
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
-            <CardTitle>{`Slow moving (${range === "all" ? "365d" : `${range}D`})`}</CardTitle>
+            <CardTitle><UiText>{`Slow moving (${range === "all" ? "365d" : `${range}D`})`}</UiText></CardTitle>
           </CardHeader>
           <CardContent>{slowMoving && <SlowMovingTable products={slowMoving.products} />}</CardContent>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Dead stock (zero sales, 90d)</CardTitle>
+            <CardTitle><UiText>Dead stock (zero sales, 90d)</UiText></CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!deadStock || deadStock.variants.length === 0 ? (
-              <p className="py-8 text-center text-sm text-fg-subtle">No dead stock — everything sold at least once in the last 90 days.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle"><UiText>No dead stock — everything sold at least once in the last 90 days.</UiText></p>
             ) : (
               <Table className="min-w-[380px]">
                 <thead>
                   <tr className="ui-card-table-head">
-                    <th className="pb-2 pr-4">Product</th>
-                    <th className="pb-2 pr-4">SKU</th>
-                    <th className="pb-2 pr-4">Stock</th>
-                    <th className="pb-2">Tied-up value</th>
+                    <th className="pb-2 pr-4"><UiText>Product</UiText></th>
+                    <th className="pb-2 pr-4"><UiText>SKU</UiText></th>
+                    <th className="pb-2 pr-4"><UiText>Stock</UiText></th>
+                    <th className="pb-2"><UiText>Tied-up value</UiText></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -156,30 +158,30 @@ export default function InventoryIntelligencePage() {
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
-            <CardTitle>Stock movement by reason</CardTitle>
+            <CardTitle><UiText>Stock movement by reason</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
-              items={toBarItems(movements?.reasons, { key: (r) => r.reason, label: (r) => r.reason, value: (r) => r.units, valueLabel: (r) => `${r.units} units · ${r.movements} moves` })}
+              items={toBarItems(movements?.reasons, { key: (r) => r.reason, label: (r) => t(stockReasonLabel(r.reason)), value: (r) => r.units, valueLabel: (r) => `${r.units} units · ${r.movements} moves` })}
               emptyLabel="No stock movements recorded yet for this range."
             />
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Ledger vs. actual (discrepancies)</CardTitle>
+            <CardTitle><UiText>Ledger vs. actual (discrepancies)</UiText></CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!discrepancies || discrepancies.discrepancies.length === 0 ? (
-              <p className="py-8 text-center text-sm text-fg-subtle">No discrepancies — the stock ledger matches actual stock everywhere.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle"><UiText>No discrepancies — the stock ledger matches actual stock everywhere.</UiText></p>
             ) : (
               <Table className="min-w-[380px]">
                 <thead>
                   <tr className="ui-card-table-head">
-                    <th className="pb-2 pr-4">SKU</th>
-                    <th className="pb-2 pr-4">Product</th>
-                    <th className="pb-2 pr-4">Current stock</th>
-                    <th className="pb-2">Ledger sum</th>
+                    <th className="pb-2 pr-4"><UiText>SKU</UiText></th>
+                    <th className="pb-2 pr-4"><UiText>Product</UiText></th>
+                    <th className="pb-2 pr-4"><UiText>Current stock</UiText></th>
+                    <th className="pb-2"><UiText>Ledger sum</UiText></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -201,7 +203,7 @@ export default function InventoryIntelligencePage() {
       {/* Moved here from the dashboard's old "Catalog Performance" tab. */}
       <Card>
         <CardHeader>
-          <CardTitle>Stock by category</CardTitle>
+          <CardTitle><UiText>Stock by category</UiText></CardTitle>
         </CardHeader>
         <CardContent>
           {categoriesData && categoryStock && (
@@ -223,14 +225,6 @@ export default function InventoryIntelligencePage() {
             />
           )}
         </CardContent>
-      </Card>
-
-      <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
-        <Info size={18} className="mt-0.5 shrink-0 text-info-fg" />
-        <p className="text-sm text-info-fg">
-          Reorder points and supplier tracking aren&apos;t shown — there&apos;s no supplier model and no per-variant reorder threshold in
-          the schema today (only a per-product low-stock threshold, already used for the Low Stock list above).
-        </p>
       </Card>
     </div>
   );

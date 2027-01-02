@@ -19,6 +19,8 @@ import { DataTable, type DataTableColumn } from "@/components/admin/data-table";
 import { useCanManageCatalog } from "@/hooks/use-can-manage-catalog";
 import * as catalogApi from "@/lib/api/catalog";
 import { describeApiError } from "@/lib/api-client";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 interface Draft {
   name: string;
@@ -32,6 +34,7 @@ interface Draft {
 const EMPTY: Draft = { name: "", description: "", templateId: "", parentId: "", sortOrder: 0, isActive: true };
 
 export default function ProductTypesPage() {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const canManage = useCanManageCatalog();
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
@@ -87,7 +90,7 @@ export default function ProductTypesPage() {
   }
 
   async function handleDelete(type: catalogApi.ManagedType) {
-    if (!(await confirm(`Delete the "${type.name}" product type? This cannot be undone.`))) return;
+    if (!(await confirm(fill(say("Delete “{name}”? This cannot be undone."), { name: type.name })))) return;
     try {
       await catalogApi.deleteType(type.id);
       refresh();
@@ -109,7 +112,7 @@ export default function ProductTypesPage() {
             <div className="font-medium text-fg">{t.name}</div>
             <div className="text-xs text-fg-subtle">
               {t.key}
-              {t.parentId && ` · in ${types.find((p) => p.id === t.parentId)?.name ?? "…"}`}
+              {t.parentId && ` · ${fill(say("in {name}"), { name: types.find((p) => p.id === t.parentId)?.name ?? "…" })}`}
             </div>
           </div>
         ),
@@ -122,8 +125,8 @@ export default function ProductTypesPage() {
         className: "w-40",
         cell: (t) => (
           <div className="flex flex-wrap gap-1.5">
-            <Badge variant={t.isActive ? "success" : "neutral"}>{t.isActive ? "Active" : "Archived"}</Badge>
-            {t.isSystem && <Badge>Built-in</Badge>}
+            <Badge variant={t.isActive ? "success" : "neutral"}><UiText>{t.isActive ? "Active" : "Archived"}</UiText></Badge>
+            {t.isSystem && <Badge><UiText>Built-in</UiText></Badge>}
           </div>
         ),
       },
@@ -145,8 +148,10 @@ export default function ProductTypesPage() {
       }
       intro={
         <>
-          A product type (Panjabi, Watch, Cap…) points at a <strong>template</strong> that decides its fields, size guide and
+          <UiText>
+          A product type (Panjabi, Watch, Cap…) points at a <strong><UiText>template</UiText></strong> that decides its fields, size guide and
           variant options. New types appear in the product editor immediately — no developer needed.
+          </UiText>
         </>
       }
       footnote={!canManage && "Only the store owner can change catalog setup."}
@@ -165,8 +170,8 @@ export default function ProductTypesPage() {
         rowActions={canManage ? rowActions : undefined}
       />
 
-      <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Add product type" : `Edit ${editing ? editing.name : ""}`} widthClassName="max-w-lg">
-        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
+      <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Add product type" : fill(say("Edit {name}"), { name: editing?.name ?? "" })} widthClassName="max-w-lg">
+        {error && <p className="mb-3 text-sm text-danger-fg"><UiText>{error}</UiText></p>}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -192,13 +197,13 @@ export default function ProductTypesPage() {
                 </option>
               ))}
             </Select>
-            <p className="mt-1 text-xs text-fg-subtle">The template decides which fields, size guide and variant options products of this type have.</p>
+            <p className="mt-1 text-xs text-fg-subtle"><UiText>The template decides which fields, size guide and variant options products of this type have.</UiText></p>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <Label htmlFor="type-parent">Family (optional)</Label>
               <Select id="type-parent" value={draft.parentId} onChange={(e) => setDraft({ ...draft, parentId: e.target.value })}>
-                <option value="">None</option>
+                <option value=""><UiText>None</UiText></option>
                 {parentOptions.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
@@ -213,7 +218,7 @@ export default function ProductTypesPage() {
           </div>
           <label className="flex items-center gap-2 text-sm text-fg">
             <Checkbox checked={draft.isActive} onChange={(e) => setDraft({ ...draft, isActive: e.target.checked })} />
-            Active — offered when creating products (archived types keep their existing products)
+            <UiText>Active — offered when creating products (archived types keep their existing products)</UiText>
           </label>
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={() => setEditing(null)}>

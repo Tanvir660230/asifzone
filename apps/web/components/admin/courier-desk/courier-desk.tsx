@@ -26,6 +26,7 @@ import {
 } from "@/lib/api/admin-courier";
 import { formatStoreDateTime } from "@/lib/format";
 import { DeskGroup, DeskRow, DeskSection, ago, money } from "./desk-parts";
+import { UiText } from "@/components/ui/ui-text";
 
 const APPROVAL_WORDS: Record<string, string> = {
   delivered_approval_pending: "Rider says delivered",
@@ -59,7 +60,7 @@ export function CourierDesk() {
         description="Add this store's Steadfast API keys to see its parcels, returns and payouts here."
         action={
           <Link href="/admin/settings?pane=integrations" className="text-sm font-medium text-fg underline underline-offset-4">
-            Open Settings › Integrations
+            <UiText>Open Settings › Integrations</UiText>
           </Link>
         }
       />
@@ -76,8 +77,8 @@ function DeskBody({ d }: { d: Desk }) {
         <div className="flex gap-2 rounded-xl border border-warning-line bg-warning-soft p-3 text-sm text-warning-fg" role="status" data-testid="webhook-quiet">
           <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           <p>
-            Steadfast hasn&apos;t sent an update in 3 days. In the Steadfast panel, check that the webhook (Notify URL) points at this store — without it, cancel
-            requests, returns and panel changes don&apos;t reach this page.
+            <UiText>Steadfast hasn&apos;t sent an update in 3 days. In the Steadfast panel, check that the webhook (Notify URL) points at this store — without it, cancel
+            requests, returns and panel changes don&apos;t reach this page.</UiText>
           </p>
         </div>
       )}
@@ -103,7 +104,7 @@ function JumpChip({ href, label, count, urgent }: { href: string; label: string;
       href={href}
       className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-surface px-3.5 text-sm font-medium text-fg ring-1 ring-inset ring-line-subtle hover:bg-surface-hover"
     >
-      {label}
+      <UiText>{label}</UiText>
       {count !== undefined && <span className={urgent ? "rounded-full bg-warning-soft px-1.5 text-xs tabular-nums text-warning-fg" : "text-xs tabular-nums text-fg-muted"}>{count}</span>}
     </a>
   );
@@ -114,7 +115,7 @@ function PanelSection({ d, count }: { d: Desk; count: number }) {
     <DeskSection id="panel" title="Do in the Steadfast panel" count={count} hint="Only the panel can do these. Each one leaves this list by itself once Steadfast reports it." testId="desk-panel">
       {count === 0 ? (
         <p className="flex items-center gap-2 text-sm text-fg-muted">
-          <CheckCircle2 size={16} className="text-success-fg" aria-hidden="true" /> Nothing waiting in the panel.
+          <CheckCircle2 size={16} className="text-success-fg" aria-hidden="true" /> <UiText>Nothing waiting in the panel.</UiText>
         </p>
       ) : (
         <>
@@ -183,7 +184,7 @@ function ReturnsSection({ d }: { d: Desk }) {
       testId="desk-returns"
     >
       {d.returns.handovers.length === 0 ? (
-        <p className="text-sm text-fg-muted">No return lists from Steadfast in the last 30 days.</p>
+        <p className="text-sm text-fg-muted"><UiText>No return lists from Steadfast in the last 30 days.</UiText></p>
       ) : (
         <ul className="space-y-2">
           {d.returns.handovers.map((h) => (
@@ -201,7 +202,7 @@ function ReturnsSection({ d }: { d: Desk }) {
         />
       )}
       <Link href="/admin/orders/returns-in" className={`${buttonVariants({ variant: "outline", size: "sm" })} mt-4`}>
-        <PackageCheck size={14} aria-hidden="true" /> Scan returns in
+        <PackageCheck size={14} aria-hidden="true" /> <UiText>Scan returns in</UiText>
       </Link>
     </DeskSection>
   );
@@ -219,7 +220,7 @@ function HandoverRow({ h }: { h: DeskHandover }) {
               {h.itemCount} parcel{h.itemCount === 1 ? "" : "s"} handed back · {h.scanned} scanned{h.resolved ? ` · ${h.resolved} checked` : ""}
             </span>
           </span>
-          {all ? <Badge variant="success">All in</Badge> : <Badge variant="warning">{h.missing.length} not scanned</Badge>}
+          {all ? <Badge variant="success"><UiText>All in</UiText></Badge> : <Badge variant="warning">{h.missing.length} not scanned</Badge>}
         </summary>
         {!all && (
           <ul className="divide-y divide-line-subtle border-t border-line-subtle">
@@ -296,17 +297,17 @@ function MoneySection({ d }: { d: Desk }) {
         <>
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-xs text-fg-muted">Balance</p>
+              <p className="text-xs text-fg-muted"><UiText>Balance</UiText></p>
               <p className="text-2xl font-semibold tabular-nums text-fg" data-testid="desk-balance">
                 {money(d.money.balance)}
               </p>
               {d.money.lastPayoutRequestAt && <p className="text-xs text-fg-muted">Last payout asked {ago(d.money.lastPayoutRequestAt)}</p>}
             </div>
             <a href={STEADFAST_PANEL_PAYMENTS_URL} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })}>
-              <ExternalLink size={13} aria-hidden="true" /> Ask for a payout
+              <ExternalLink size={13} aria-hidden="true" /> <UiText>Ask for a payout</UiText>
             </a>
           </div>
-          <p className="mt-2 text-xs text-fg-muted">Steadfast takes payout requests in its panel only. A paid payout comes into the books by itself.</p>
+          <p className="mt-2 text-xs text-fg-muted"><UiText>Steadfast takes payout requests in its panel only. A paid payout comes into the books by itself.</UiText></p>
           {d.money.payouts.length > 0 && (
             <ul className="mt-3 divide-y divide-line-subtle rounded-xl ring-1 ring-inset ring-line-subtle">
               {d.money.payouts.map((p) => (
@@ -349,7 +350,7 @@ function PickupSection({ d }: { d: Desk }) {
           )}
           {canSettings && (
             <button type="button" className="mt-1 min-h-[44px] text-sm text-info-fg hover:underline" onClick={() => setEditing(true)}>
-              Change pickup place
+              <UiText>Change pickup place</UiText>
             </button>
           )}
           {canCourier && <PickupForm />}
@@ -358,11 +359,11 @@ function PickupSection({ d }: { d: Desk }) {
       ) : canSettings ? (
         <PickupSettingsForm initial={d.pickups} onDone={() => setEditing(false)} cancellable={d.pickups.configured} />
       ) : (
-        <p className="text-sm text-fg-muted">Ask an owner to set the pickup place before calling a pickup from here.</p>
+        <p className="text-sm text-fg-muted"><UiText>Ask an owner to set the pickup place before calling a pickup from here.</UiText></p>
       )}
       {d.pickups.recent.length > 0 && (
         <div className="mt-4">
-          <p className="mb-1 text-xs font-medium text-fg-muted">Recent pickups</p>
+          <p className="mb-1 text-xs font-medium text-fg-muted"><UiText>Recent pickups</UiText></p>
           <ul className="space-y-1 text-sm text-fg">
             {d.pickups.recent.map((p, i) => (
               <li key={`${p.at}-${i}`}>
@@ -388,7 +389,7 @@ function AutoPickupNote({ auto, canSettings }: { auto: Desk["pickups"]["auto"]; 
     <p className="mt-3 text-sm text-fg-muted" data-testid="auto-pickup-note">
       {auto.on ? (
         <>
-          <span className="text-fg">Automatic pickup is on</span> — asked at {time}, {days}
+          <span className="text-fg"><UiText>Automatic pickup is on</UiText></span> — asked at {time}, {days}
           {auto.minParcels > 1 ? `, when ${auto.minParcels} or more parcels are waiting` : ", when parcels are waiting"}.
         </>
       ) : (
@@ -398,7 +399,7 @@ function AutoPickupNote({ auto, canSettings }: { auto: Desk["pickups"]["auto"]; 
         <>
           {" "}
           <Link href="/admin/settings?pane=integrations" className="text-info-fg hover:underline">
-            Change in Settings
+            <UiText>Change in Settings</UiText>
           </Link>
         </>
       )}
@@ -468,7 +469,7 @@ function PickupSettingsForm({ initial, onDone, cancellable }: { initial: Desk["p
       }}
       data-testid="pickup-settings"
     >
-      <p className="text-sm text-fg-muted">Where Steadfast&apos;s rider collects parcels. Set it once; then &ldquo;Call a pickup&rdquo; is one tap.</p>
+      <p className="text-sm text-fg-muted"><UiText>Where Steadfast&apos;s rider collects parcels. Set it once; then &ldquo;Call a pickup&rdquo; is one tap.</UiText></p>
       <Field htmlFor="pickup-address" label="Pickup address" required>
         <Input id="pickup-address" value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="street-address" maxLength={400} />
       </Field>

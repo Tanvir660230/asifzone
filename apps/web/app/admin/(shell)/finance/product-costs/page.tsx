@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Calculator } from "lucide-react";
+import { ErrorPanelMark } from "@/components/ui/error-panel-mark";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,10 +24,13 @@ import * as api from "@/lib/api/cost-sheets";
 import type { CostLineKind, CostLineMode, CostProfile } from "@/lib/api/cost-sheets";
 import { formatPrice, storeCurrencySymbol } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 /** Product costs (docs/COST_SHEET.md): every size's cost per sale, profit and margin before ads, worst first — and the shop
  * and category defaults the sheets inherit. A plan, not the books. */
 export default function ProductCostsPage() {
+  const say = useUiWords();
   const { can, ready } = useCapabilities();
   const allowed = can("costing.view");
   const q = useQuery({ queryKey: api.costSheetKeys.list(), queryFn: api.listProductCosts, enabled: allowed });
@@ -51,9 +55,9 @@ export default function ProductCostsPage() {
     >
       {q.data && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Card className="p-4"><p className="text-sm text-fg-muted">Sizes with every cost known</p><p className="text-2xl font-semibold tabular-nums text-fg">{rows.length - unknown} of {rows.length}</p></Card>
-          <Card className="p-4"><p className="text-sm text-fg-muted">Below their target</p><p className={cn("text-2xl font-semibold tabular-nums", below ? "text-warning-fg" : "text-fg")}>{below}</p></Card>
-          <Card className="p-4"><p className="text-sm text-fg-muted">Returns, last 60 days</p><p className="text-2xl font-semibold tabular-nums text-fg">{q.data.returnRateActual === null ? "—" : `${q.data.returnRateActual}%`}</p></Card>
+          <Card className="p-4"><p className="text-sm text-fg-muted"><UiText>Sizes with every cost known</UiText></p><p className="text-2xl font-semibold tabular-nums text-fg"><UiText>{rows.length - unknown} of {rows.length}</UiText></p></Card>
+          <Card className="p-4"><p className="text-sm text-fg-muted"><UiText>Below their target</UiText></p><p className={cn("text-2xl font-semibold tabular-nums", below ? "text-warning-fg" : "text-fg")}>{below}</p></Card>
+          <Card className="p-4"><p className="text-sm text-fg-muted"><UiText>Returns, last 60 days</UiText></p><p className="text-2xl font-semibold tabular-nums text-fg">{q.data.returnRateActual === null ? "—" : `${q.data.returnRateActual}%`}</p></Card>
         </div>
       )}
       <SearchInput value={search} onChange={setSearch} placeholder="Search product, size or SKU" wrapperClassName="w-full sm:w-80" />
@@ -73,21 +77,21 @@ export default function ProductCostsPage() {
             </TableHead>
             <tbody>
               {q.isLoading && <TableSkeleton rows={6} cols={7} />}
-              {q.isError && <TableMessageRow colSpan={7}>Product costs couldn&apos;t be loaded. <Button size="sm" variant="ghost" onClick={() => q.refetch()}>Retry</Button></TableMessageRow>}
-              {q.isSuccess && rows.length === 0 && <TableMessageRow colSpan={7}>{search ? "No product matches." : "No products on sale yet."}</TableMessageRow>}
+              {q.isError && <TableMessageRow colSpan={7}><ErrorPanelMark /><UiText>Product costs couldn&apos;t be loaded.</UiText> <Button size="sm" variant="ghost" onClick={() => q.refetch()}>Retry</Button></TableMessageRow>}
+              {q.isSuccess && rows.length === 0 && <TableMessageRow colSpan={7}><UiText>{search ? "No product matches." : "No products on sale yet."}</UiText></TableMessageRow>}
               {rows.map(({ p, s }) => (
                 <TableRow key={s.variantId} data-testid="product-cost-row">
                   <TableCell><Link href={`/admin/products/${p.productId}/edit?step=pricing`} className="tap-target font-medium text-fg hover:underline">{p.name}</Link> <span className="text-fg-muted">{s.label}</span></TableCell>
                   <TableCell align="right" className="tabular-nums">{formatPrice(s.price)}</TableCell>
-                  <TableCell align="right" className={cn("tabular-nums", s.making === null && "text-warning-fg")}>{s.making === null ? "unknown" : formatPrice(s.making)}</TableCell>
+                  <TableCell align="right" className={cn("tabular-nums", s.making === null && "text-warning-fg")}><UiText>{s.making === null ? "unknown" : formatPrice(s.making)}</UiText></TableCell>
                   <TableCell align="right" className="tabular-nums">{formatPrice(s.selling)}</TableCell>
                   <TableCell align="right" className={cn("font-semibold tabular-nums", s.profit < 0 ? "text-danger-fg" : "text-fg")}>{formatPrice(s.profit)}{!s.complete && " −?"}</TableCell>
                   <TableCell align="right" className="tabular-nums" title={!s.complete ? "Not known until every cost is in" : undefined}>{s.marginPct === null || !s.complete ? "—" : `${s.marginPct.toFixed(1)}%`}</TableCell>
                   <TableCell>
                     <span className="flex flex-wrap gap-1">
-                      {s.profit < 0 && <Badge variant="danger">Loss</Badge>}
-                      {s.profit >= 0 && s.belowTarget && <Badge variant="warning">Below target</Badge>}
-                      {!s.complete && <Badge variant="warning">{s.unknown.map((k) => api.KIND_LABEL[k]).join(", ")} unknown</Badge>}
+                      {s.profit < 0 && <Badge variant="danger"><UiText>Loss</UiText></Badge>}
+                      {s.profit >= 0 && s.belowTarget && <Badge variant="warning"><UiText>Below target</UiText></Badge>}
+                      {!s.complete && <Badge variant="warning">{fill(say("{names} unknown"), { names: s.unknown.map((k) => say(api.KIND_LABEL[k])).join(", ") })}</Badge>}
                     </span>
                   </TableCell>
                 </TableRow>
@@ -111,6 +115,7 @@ const n = (s: string) => (s.trim() === "" ? null : Number(s));
 
 /** The shop's defaults and each category's: assumptions and any cost set for every product under them. */
 function DefaultsModal({ onClose }: { onClose: () => void }) {
+  const say = useUiWords();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: api.costSheetKeys.defaults(), queryFn: api.getCostDefaults });
   const [target, setTarget] = useState("shop");
@@ -139,37 +144,37 @@ function DefaultsModal({ onClose }: { onClose: () => void }) {
       {q.isError && <Alert variant="danger">{getErrorMessage(q.error, "The defaults couldn't be loaded")}</Alert>}
       {q.data && (
         <div className="space-y-5">
-          <Select aria-label="Defaults for" value={target} onChange={(e) => { setTarget(e.target.value); setDraft(null); }}>
-            <option value="shop">The whole shop</option>
-            {q.data.categories.map((c) => <option key={c.id} value={c.id}>Category: {c.name}</option>)}
+          <Select aria-label={say("Defaults for")} value={target} onChange={(e) => { setTarget(e.target.value); setDraft(null); }}>
+            <option value="shop"><UiText>The whole shop</UiText></option>
+            {q.data.categories.map((c) => <option key={c.id} value={c.id}>{say("Category")}: {c.name}</option>)}
           </Select>
           <div className="grid gap-3 sm:grid-cols-2">
             {fields.map((f) => (
               <label key={f.key} className="flex items-center justify-between gap-3 text-sm text-fg">
-                {f.label}
-                <span className="flex items-center gap-1.5"><Input inputMode="decimal" className="w-20 text-right tabular-nums" value={d[f.key]} placeholder={String(f.placeholder ?? "")} onChange={(e) => set({ [f.key]: e.target.value })} aria-label={f.label} /><span className="text-fg-muted">%</span></span>
+                <UiText>{f.label}</UiText>
+                <span className="flex items-center gap-1.5"><Input inputMode="decimal" className="w-20 text-right tabular-nums" value={d[f.key]} placeholder={say(String(f.placeholder ?? ""))} onChange={(e) => set({ [f.key]: e.target.value })} aria-label={say(f.label)} /><span className="text-fg-muted">%</span></span>
               </label>
             ))}
           </div>
           <div className="space-y-2">
-            <p className="text-sm font-medium text-fg">Costs set for every product here</p>
+            <p className="text-sm font-medium text-fg"><UiText>Costs set for every product here</UiText></p>
             {EDITABLE.map((k) => {
               const l = d.lines[k] ?? { mode: "AUTO" as CostLineMode, amount: "" };
               return (
                 <div key={k} className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle py-2 last:border-b-0">
-                  <span className="text-sm text-fg">{api.KIND_LABEL[k]}</span>
+                  <span className="text-sm text-fg"><UiText>{api.KIND_LABEL[k]}</UiText></span>
                   <span className="flex items-center gap-2">
-                    <Select aria-label={`${api.KIND_LABEL[k]}: how`} className="w-auto" value={l.mode} onChange={(e) => set({ lines: { ...d.lines, [k]: { ...l, mode: e.target.value as CostLineMode } } })}>
-                      <option value="AUTO">{target === "shop" ? "Auto" : "Follow the shop"}</option>
-                      <option value="FIXED">{storeCurrencySymbol()} per sale</option>
-                      <option value="PERCENT_OF_PRICE">% of price</option>
+                    <Select aria-label={fill(say("{name}: how"), { name: say(api.KIND_LABEL[k]) })} className="w-auto" value={l.mode} onChange={(e) => set({ lines: { ...d.lines, [k]: { ...l, mode: e.target.value as CostLineMode } } })}>
+                      <option value="AUTO"><UiText>{target === "shop" ? "Auto" : "Follow the shop"}</UiText></option>
+                      <option value="FIXED"><UiText>{storeCurrencySymbol()} per sale</UiText></option>
+                      <option value="PERCENT_OF_PRICE"><UiText>% of price</UiText></option>
                     </Select>
-                    {l.mode !== "AUTO" && <Input aria-label={`${api.KIND_LABEL[k]}: amount`} inputMode="decimal" className="w-24 tabular-nums" value={l.amount} onChange={(e) => set({ lines: { ...d.lines, [k]: { ...l, amount: e.target.value } } })} />}
+                    {l.mode !== "AUTO" && <Input aria-label={fill(say("{name}: amount"), { name: say(api.KIND_LABEL[k]) })} inputMode="decimal" className="w-24 tabular-nums" value={l.amount} onChange={(e) => set({ lines: { ...d.lines, [k]: { ...l, amount: e.target.value } } })} />}
                   </span>
                 </div>
               );
             })}
-            <p className="text-xs text-fg-muted">Making is worked out per product from its recipe or stock cost — set it on the product if you need to.</p>
+            <p className="text-xs text-fg-muted"><UiText>Making is worked out per product from its recipe or stock cost — set it on the product if you need to.</UiText></p>
           </div>
         </div>
       )}

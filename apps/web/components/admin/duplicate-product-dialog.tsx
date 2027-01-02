@@ -12,6 +12,7 @@ import { Modal } from "@/components/ui/modal";
 import * as productsApi from "@/lib/api/products";
 import { describeApiError } from "@/lib/api-client";
 import { productEditHref } from "@/lib/admin-routes";
+import { UiText } from "@/components/ui/ui-text";
 
 interface DuplicateProductDialogProps {
   product: { id: string; name: string } | null;
@@ -57,10 +58,10 @@ export function DuplicateProductDialog({ product, onClose }: DuplicateProductDia
       {result ? (
         <div className="space-y-4" data-testid="duplicate-result">
           <p className="text-sm text-fg">
-            <strong>{result.name}</strong> was created as a draft. It has its own SKUs, slug and images, and isn&rsquo;t visible on the store until you publish it.
+            <strong>{result.name}</strong> <UiText>was created as a draft. It has its own SKUs, slug and images, and isn&rsquo;t visible on the store until you publish it.</UiText>
           </p>
           <p className="text-sm text-fg-muted">
-            Brought over: {Object.entries(result.copied).map(([k, n]) => `${n} ${k}`).join(", ") || "the basics"}.
+            <UiText>Brought over: {Object.entries(result.copied).map(([k, n]) => `${n} ${k}`).join(", ") || "the basics"}.</UiText>
           </p>
           {result.warnings.length > 0 && (
             <ul className="list-disc space-y-1 rounded-lg border border-warning-line bg-warning-soft p-3 pl-7 text-sm text-fg" data-testid="duplicate-warnings">
@@ -95,14 +96,14 @@ export function DuplicateProductDialog({ product, onClose }: DuplicateProductDia
           </div>
 
           <fieldset>
-            <legend className="mb-1 text-sm font-medium text-fg">Also copy</legend>
+            <legend className="mb-1 text-sm font-medium text-fg"><UiText>Also copy</UiText></legend>
             <div className="space-y-2.5">
               {DUPLICATE_COPY_OPTIONS.map((o) => (
                 <label key={o.key} className="flex cursor-pointer items-start gap-2.5">
                   <Checkbox className="mt-0.5" checked={copy[o.key]} onChange={(e) => setCopy((c) => ({ ...c, [o.key]: e.target.checked }))} aria-label={o.label} />
                   <span>
-                    <span className="block text-sm text-fg">{o.label}</span>
-                    <span className="block text-xs text-fg-muted">{o.help}</span>
+                    <span className="block text-sm text-fg"><UiText>{o.label}</UiText></span>
+                    <span className="block text-xs text-fg-muted"><UiText>{o.help}</UiText></span>
                   </span>
                 </label>
               ))}
@@ -110,8 +111,8 @@ export function DuplicateProductDialog({ product, onClose }: DuplicateProductDia
           </fieldset>
 
           <p className="rounded-lg bg-surface-muted p-3 text-xs text-fg-muted">
-            Always copied: category, type, prices, descriptions, brand, details and every variant&rsquo;s options and prices. Never copied: SKUs (new ones are generated), barcodes,
-            the URL slug, reviews, orders and history. The copy is a draft.
+            <UiText>Always copied: category, type, prices, descriptions, brand, details and every variant&rsquo;s options and prices. Never copied: SKUs (new ones are generated), barcodes,
+            the URL slug, reviews, orders and history. The copy is a draft.</UiText>
           </p>
 
           {error && (

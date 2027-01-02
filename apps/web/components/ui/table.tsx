@@ -1,5 +1,6 @@
 import type { HTMLAttributes, ReactNode, TdHTMLAttributes, ThHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 import { HScrollShadow } from "./h-scroll-shadow";
 import { Skeleton } from "./skeleton";
 
@@ -49,9 +50,11 @@ export function TableHead({ className, ...props }: HTMLAttributes<HTMLTableSecti
   return <thead className={cn("ui-table-head", className)} {...props} />;
 }
 
-export function TableHeaderCell({ className, align, ...props }: ThHTMLAttributes<HTMLTableCellElement> & { align?: Align }) {
+export function TableHeaderCell({ className, align, children, ...props }: ThHTMLAttributes<HTMLTableCellElement> & { align?: Align }) {
   return (
-    <th scope="col" className={cn("px-4 py-3", align === "right" && "text-right", align === "center" && "text-center", className)} {...props} />
+    <th scope="col" className={cn("px-4 py-3", align === "right" && "text-right", align === "center" && "text-center", className)} {...props}>
+      <UiText>{children}</UiText>
+    </th>
   );
 }
 

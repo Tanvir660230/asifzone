@@ -12,6 +12,7 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as stockApi from "@/lib/api/stock";
 import type { StockItem, StockPolicy } from "@/lib/api/stock";
 import { num, spacedUnit, variantWords, type ProductGroup } from "./stock-shared";
+import { UiText } from "@/components/ui/ui-text";
 
 /** How each policy reads to the owner — the same words on the row and in the sheet. Fill to order (attar). */
 export const POLICY_WORDS: Record<StockPolicy, { label: string; detail: string }> = {
@@ -91,7 +92,7 @@ export function PolicySheet({ product, filled = true, onClose }: { product: Prod
     >
       <form id="stock-policy-form" className="space-y-5" onSubmit={(e) => { e.preventDefault(); submit(); }} noValidate>
         <fieldset className="space-y-2">
-          <legend className="ui-label">Sells</legend>
+          <legend className="ui-label"><UiText>Sells</UiText></legend>
           {POLICIES.map((p) => (
             <label key={p} className="ui-inset flex cursor-pointer items-start gap-3 p-3 has-[:checked]:border-line-strong has-[:checked]:bg-surface-muted">
               <input type="radio" name="stock-policy" value={p} checked={policy === p} onChange={() => setPolicy(p)} className="mt-1" data-testid={`policy-${p.toLowerCase()}`} />
@@ -111,13 +112,13 @@ export function PolicySheet({ product, filled = true, onClose }: { product: Prod
 
         {perSize && (
           <div className="space-y-2">
-            <p className="ui-label">Per size <span className="font-normal text-fg-muted">(optional)</span></p>
+            <p className="ui-label"><UiText>Per size</UiText> <span className="font-normal text-fg-muted"><UiText>(optional)</UiText></span></p>
             <ul className="space-y-2">
               {product.items.map((i) => (
                 <li key={i.variantId} className="grid grid-cols-[minmax(0,1fr)_12rem] items-center gap-3 max-sm:grid-cols-1">
                   <span className="text-sm text-fg">{spacedUnit(variantWords(i))}</span>
                   <Select aria-label={`${variantWords(i)} — sells`} value={sizes[i.variantId] ?? ""} onChange={(e) => setSizes((s) => ({ ...s, [i.variantId]: e.target.value as StockPolicy | "" }))}>
-                    <option value="">Same as the product</option>
+                    <option value=""><UiText>Same as the product</UiText></option>
                     {POLICIES.map((p) => <option key={p} value={p}>{words[p].label}</option>)}
                   </Select>
                 </li>

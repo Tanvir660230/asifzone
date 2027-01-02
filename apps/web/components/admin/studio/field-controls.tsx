@@ -19,6 +19,8 @@ import { resolveImageUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
 import type { StoreLayout } from "@/lib/theme-layout";
 import { getAt, setAt, visibleFields, type FieldDef } from "./section-fields";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 export interface FieldContext {
   /** id prefix, unique per section, so labels link to their controls. */
@@ -71,6 +73,7 @@ function FieldControl({
   context: FieldContext;
   path: string;
 }) {
+  const t = useUiWords();
   const id = `${context.idPrefix}-${path.replace(/\./g, "-")}`;
   const value = getAt(config, field.key);
   const error = context.errors[path];
@@ -83,14 +86,14 @@ function FieldControl({
       const near = text.length >= field.max * 0.8;
       const hint = (
         <span className="flex justify-between gap-3">
-          <span>{field.hint}</span>
+          <span><UiText>{field.hint}</UiText></span>
           {near && <span className={cn("shrink-0 tabular-nums", text.length > field.max && "text-danger-fg")}>{text.length}/{field.max}</span>}
         </span>
       );
       return (
         <Field htmlFor={id} label={field.label} hint={field.hint || near ? hint : undefined} error={error}>
           {field.kind === "text" ? (
-            <Input id={id} value={text} placeholder={field.placeholder} onChange={(e) => set(e.target.value, true)} />
+            <Input id={id} value={text} placeholder={field.placeholder} placeholderAsIs onChange={(e) => set(e.target.value, true)} />
           ) : (
             <Textarea id={id} value={text} rows={field.rows ?? 3} placeholder={field.placeholder} onChange={(e) => set(e.target.value, true)} />
           )}
@@ -103,15 +106,15 @@ function FieldControl({
         <Field htmlFor={id} label={field.label} hint={field.hint ?? "A page of your store (/search, /category/…) or a full web address."} error={error}>
           <Input id={id} list={listId} spellCheck={false} autoComplete="off" value={typeof value === "string" ? value : ""} placeholder="/search" onChange={(e) => set(e.target.value, true)} />
           <datalist id={listId}>
-            <option value="/search">All products</option>
-            <option value="/search?sort=newest">Newest products</option>
+            <option value="/search"><UiText>All products</UiText></option>
+            <option value="/search?sort=newest"><UiText>Newest products</UiText></option>
             {context.categories.map((c) => (
               <option key={c.slug} value={`/category/${c.slug}`}>
                 {c.name}
               </option>
             ))}
-            <option value="/track-order">Track order</option>
-            <option value="/contact">Contact</option>
+            <option value="/track-order"><UiText>Track order</UiText></option>
+            <option value="/contact"><UiText>Contact</UiText></option>
           </datalist>
         </Field>
       );
@@ -121,12 +124,12 @@ function FieldControl({
       return (
         <div>
           <p className="ui-label mb-1.5" id={`${id}-label`}>
-            {field.label}
+            <UiText>{field.label}</UiText>
           </p>
           {/* A segmented row while the options fit the inspector's width; more (or longer) ones wrap as a grid of choices. */}
           {field.options.length <= 4 && field.options.reduce((n, o) => n + o.label.length, 0) <= 28 ? (
             <SegmentedControl
-              aria-label={field.label}
+              aria-label={t(field.label)}
               size="sm"
               className="w-full"
               options={field.options.map((o) => ({ value: o.value, label: o.label }))}
@@ -135,7 +138,7 @@ function FieldControl({
               onChange={(next) => set(next === field.defaultValue ? undefined : next)}
             />
           ) : (
-            <div role="group" aria-label={field.label} className="grid grid-cols-2 gap-2">
+            <div role="group" aria-label={t(field.label)} className="grid grid-cols-2 gap-2">
               {field.options.map((o) => (
                 <button
                   key={String(o.value)}
@@ -147,13 +150,13 @@ function FieldControl({
                     current === o.value ? "border-accent bg-accent/10 font-medium text-fg" : "border-line text-fg-muted hover:border-line-strong hover:text-fg",
                   )}
                 >
-                  {o.label}
+                  <UiText>{o.label}</UiText>
                 </button>
               ))}
             </div>
           )}
-          {field.hint && <p className="ui-field-hint mt-1.5">{field.hint}</p>}
-          {error && <p className="ui-field-error mt-1.5">{error}</p>}
+          {field.hint && <p className="ui-field-hint mt-1.5"><UiText>{field.hint}</UiText></p>}
+          {error && <p className="ui-field-error mt-1.5"><UiText>{error}</UiText></p>}
         </div>
       );
     }
@@ -163,7 +166,7 @@ function FieldControl({
       return (
         <Field htmlFor={id} label={field.label} error={error}>
           <Select id={id} value={typeof value === "string" ? value : ""} onChange={(e) => set(e.target.value)}>
-            <option value="">Choose a category…</option>
+            <option value=""><UiText>Choose a category…</UiText></option>
             {context.categories.map((c) => (
               <option key={c.slug} value={c.slug}>
                 {c.name}
@@ -180,12 +183,12 @@ function FieldControl({
         <div className="flex items-center justify-between gap-4 rounded-xl border border-line bg-surface px-4 py-3">
           <div>
             <p className="text-sm font-medium text-fg" id={`${id}-label`}>
-              {field.label}
+              <UiText>{field.label}</UiText>
             </p>
-            {field.hint && <p className="text-xs text-fg-muted">{field.hint}</p>}
+            {field.hint && <p className="text-xs text-fg-muted"><UiText>{field.hint}</UiText></p>}
           </div>
           {/* The default isn't stored, so the config holds only the store's actual choices. */}
-          <Switch aria-label={field.label} checked={on} onChange={(next) => set(next === field.defaultValue ? undefined : next)} />
+          <Switch aria-label={t(field.label)} checked={on} onChange={(next) => set(next === field.defaultValue ? undefined : next)} />
         </div>
       );
     }
@@ -227,13 +230,14 @@ function ColorField({
   error?: string;
   onValue: (hex: string, typing?: boolean) => void;
 }) {
+  const t = useUiWords();
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
   const current = value.toLowerCase();
   return (
     <div>
-      <p className="ui-label mb-1.5">{field.label}</p>
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label={`${field.label} suggestions`}>
+      <p className="ui-label mb-1.5"><UiText>{field.label}</UiText></p>
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label={fill(t("{name} suggestions"), { name: t(field.label) })}>
         <button
           type="button"
           onClick={() => onValue("")}
@@ -243,7 +247,7 @@ function ColorField({
             !value ? "border-accent bg-accent/10 text-fg" : "border-line text-fg-muted hover:border-line-strong",
           )}
         >
-          Theme
+          <UiText>Theme</UiText>
         </button>
         {field.swatches.map((hex) => (
           <button
@@ -264,7 +268,7 @@ function ColorField({
       <div className="mt-3 flex items-center gap-2">
         <input
           type="color"
-          aria-label="Pick any colour"
+          aria-label={t("Pick any colour")}
           value={isHexColor(value) ? value : "#222222"}
           onChange={(e) => onValue(e.target.value, true)}
           className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-line bg-surface p-1"
@@ -275,7 +279,7 @@ function ColorField({
           placeholder="#1F3A5F"
           spellCheck={false}
           autoComplete="off"
-          aria-label={`${field.label} hex value`}
+          aria-label={fill(t("{name} hex value"), { name: t(field.label) })}
           onChange={(e) => {
             const next = e.target.value.trim();
             setText(next);
@@ -284,8 +288,8 @@ function ColorField({
           }}
         />
       </div>
-      {field.hint && <p className="ui-field-hint mt-1.5">{field.hint}</p>}
-      {error && <p className="ui-field-error mt-1.5">{error}</p>}
+      {field.hint && <p className="ui-field-hint mt-1.5"><UiText>{field.hint}</UiText></p>}
+      {error && <p className="ui-field-error mt-1.5"><UiText>{error}</UiText></p>}
     </div>
   );
 }
@@ -377,14 +381,14 @@ function ImageField({
             field.hint
           ) : size ? (
             <span className={cn(lowRes && "text-warning-fg")}>
-              {size.w}×{size.h}px{lowRes ? " — small for a large screen; it may look soft. Use 1600px or wider." : ""}
+              <UiText>{lowRes ? `${size.w}×${size.h}px — small for a large screen; it may look soft. Use 1600px or wider.` : `${size.w}×${size.h}px`}</UiText>
             </span>
           ) : (
             field.aspectHint
           )
         }
       />
-      {error && <p className="ui-field-error">{error}</p>}
+      {error && <p className="ui-field-error"><UiText>{error}</UiText></p>}
       {url && field.altKey && (
         <Field htmlFor={`${id}-alt`} label="Describe the photo" hint="For screen readers and Google Images, e.g. “Model in a navy linen panjabi”." error={altError}>
           <Input
@@ -413,6 +417,7 @@ function ItemsField({
   path: string;
   error?: string;
 }) {
+  const t = useUiWords();
   const [open, setOpen] = useState<number | null>(null);
   const move = (from: number, to: number) => {
     const next = [...items];
@@ -425,7 +430,7 @@ function ItemsField({
   return (
     <div>
       <p className="ui-label mb-1.5">
-        {field.label} <span className="font-normal text-fg-subtle">· {items.length} of {field.max}</span>
+        <UiText>{field.label}</UiText> <span className="font-normal text-fg-subtle">· <UiText>{items.length} of {field.max}</UiText></span>
       </p>
       <ol className="space-y-2">
         {items.map((item, i) => {
@@ -441,17 +446,17 @@ function ItemsField({
                   className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left text-sm text-fg"
                 >
                   <ChevronDown size={15} aria-hidden="true" className={cn("shrink-0 text-fg-subtle transition-transform duration-fast", expanded && "rotate-180")} />
-                  <span className="truncate">{field.summary(item)}</span>
+                  <span className="truncate"><UiText>{field.summary(item)}</UiText></span>
                 </button>
-                <IconButton size="md" aria-label={`Move ${field.itemLabel} up`} disabled={i === 0} onClick={() => move(i, i - 1)}>
+                <IconButton size="md" aria-label={fill(t("Move {name} up"), { name: t(field.itemLabel) })} disabled={i === 0} onClick={() => move(i, i - 1)}>
                   <ArrowUp size={15} />
                 </IconButton>
-                <IconButton size="md" aria-label={`Move ${field.itemLabel} down`} disabled={i === items.length - 1} onClick={() => move(i, i + 1)}>
+                <IconButton size="md" aria-label={fill(t("Move {name} down"), { name: t(field.itemLabel) })} disabled={i === items.length - 1} onClick={() => move(i, i + 1)}>
                   <ArrowDown size={15} />
                 </IconButton>
                 <IconButton
                   size="md"
-                  aria-label={`Remove ${field.itemLabel}`}
+                  aria-label={fill(t("Remove {name}"), { name: t(field.itemLabel) })}
                   disabled={items.length <= field.min}
                   onClick={() => {
                     onItems(items.filter((_, j) => j !== i));
@@ -487,10 +492,10 @@ function ItemsField({
             setOpen(items.length);
           }}
         >
-          <Plus size={15} aria-hidden="true" /> Add {field.itemLabel}
+          <Plus size={15} aria-hidden="true" /> {fill(t("Add {name}"), { name: t(field.itemLabel) })}
         </Button>
       )}
-      {error && <p className="ui-field-error mt-1.5">{error}</p>}
+      {error && <p className="ui-field-error mt-1.5"><UiText>{error}</UiText></p>}
     </div>
   );
 }

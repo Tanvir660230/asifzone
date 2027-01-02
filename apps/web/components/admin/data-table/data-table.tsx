@@ -14,6 +14,7 @@ import { useShortcut } from "@/hooks/use-shortcut";
 import { cn } from "@/lib/utils";
 import { useColumnVisibility } from "./use-column-visibility";
 import type { DataTableColumn, DataTableRowAction, DataTableSort } from "./types";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * The admin's one data table (P1.7), built on the `Table*` primitives (components/ui/table.tsx). Declarative columns;
@@ -204,7 +205,7 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
                 {columns.map((col, i) => (
                   <label key={col.id} className={cn("flex items-center gap-2 rounded-md px-2 py-1.5 text-sm", i === 0 || col.hideable === false ? "opacity-60" : "cursor-pointer hover:bg-surface-muted")}>
                     <Checkbox checked={!hidden.has(col.id) || i === 0 || col.hideable === false} disabled={i === 0 || col.hideable === false} onChange={() => toggle(col.id)} />
-                    {col.label ?? (typeof col.header === "string" ? col.header : col.id)}
+                    <UiText>{col.label ?? (typeof col.header === "string" ? col.header : col.id)}</UiText>
                   </label>
                 ))}
               </Popover>
@@ -246,11 +247,11 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
                     <TableHeaderCell key={col.id} align={col.align} className={col.className} aria-sort={col.sortable ? (sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : "none") : undefined}>
                       {col.sortable && onSortChange ? (
                         <button type="button" onClick={() => cycleSort(col.id)} className={cn("inline-flex items-center gap-1", sorted ? "text-fg" : "hover:text-fg")}>
-                          {col.header}
+                          <UiText>{col.header}</UiText>
                           <Icon size={12} aria-hidden />
                         </button>
                       ) : (
-                        col.header
+                        <UiText>{col.header}</UiText>
                       )}
                     </TableHeaderCell>
                   );
@@ -286,7 +287,7 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
                       <dl className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
                         {metaColumns.map((col) => (
                           <div key={col.id} className={col.card === "wide" ? "col-span-2 min-w-0" : "min-w-0"}>
-                            <dt className="text-fg-subtle">{col.label ?? (typeof col.header === "string" ? col.header : col.id)}</dt>
+                            <dt className="text-fg-subtle"><UiText>{col.label ?? (typeof col.header === "string" ? col.header : col.id)}</UiText></dt>
                             <dd className={col.card === "wide" ? "whitespace-normal text-fg" : "truncate text-fg"}>{col.cell(row)}</dd>
                           </div>
                         ))}

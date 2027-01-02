@@ -3,6 +3,7 @@
 import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { formatPrice, storeCurrencySymbol } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * Money "Liquid Glass" building blocks (owner, 2026-10-31): every everyday entry is a few taps — a big amount, then
@@ -13,7 +14,7 @@ import { cn } from "@/lib/utils";
 export function AmountInput({ id, value, onChange, label = "Amount", autoFocus, error }: { id: string; value: string; onChange: (v: string) => void; label?: string; autoFocus?: boolean; error?: string }) {
   return (
     <div className="text-center">
-      <label htmlFor={id} className="text-sm text-fg-muted">{label}</label>
+      <label htmlFor={id} className="text-sm text-fg-muted"><UiText>{label}</UiText></label>
       {/* the whole row focuses the field: the input is only as wide as the number */}
       <label htmlFor={id} className={cn("mx-auto mt-1 flex max-w-xs cursor-text items-baseline justify-center gap-1 rounded-2xl px-3 py-2", error && "ring-2 ring-danger-500/60")}>
         <span className="text-3xl font-semibold text-fg-muted" aria-hidden="true">{storeCurrencySymbol()}</span>
@@ -66,7 +67,7 @@ export function ChoiceChips<T extends string>({ label, hint, options, value, onC
   const tabStop = value && options.some((o) => o.value === value && !o.disabled) ? value : enabled[0]?.value;
   return (
     <div className={className}>
-      <p id={labelId} className="mb-2 text-sm font-medium text-fg">{label}</p>
+      <p id={labelId} className="mb-2 text-sm font-medium text-fg"><UiText>{label}</UiText></p>
       <div role="radiogroup" aria-labelledby={labelId} className="flex flex-wrap gap-2" data-testid={testId}>
         {options.map((o, i) => (
           <button
@@ -82,13 +83,13 @@ export function ChoiceChips<T extends string>({ label, hint, options, value, onC
             className="liquid-chip disabled:cursor-not-allowed disabled:opacity-45"
           >
             <span className="min-w-0">
-              <span className="block font-medium">{o.label}</span>
-              {o.hint && <span className="block text-xs text-fg-muted tabular-nums">{o.hint}</span>}
+              <span className="block font-medium"><UiText>{o.label}</UiText></span>
+              {o.hint && <span className="block text-xs text-fg-muted tabular-nums"><UiText>{o.hint}</UiText></span>}
             </span>
           </button>
         ))}
       </div>
-      {hint && <p className="mt-1.5 text-xs text-fg-muted">{hint}</p>}
+      {hint && <p className="mt-1.5 text-xs text-fg-muted"><UiText>{hint}</UiText></p>}
     </div>
   );
 }
@@ -106,7 +107,7 @@ export function AccountChips({ label, accounts, value, onChange, showBalance = t
   empty?: ReactNode;
   testId?: string;
 }) {
-  if (!accounts.length && !extra.length) return <div><p className="mb-1 text-sm font-medium text-fg">{label}</p><p className="text-sm text-fg-muted">{empty}</p></div>;
+  if (!accounts.length && !extra.length) return <div><p className="mb-1 text-sm font-medium text-fg"><UiText>{label}</UiText></p><p className="text-sm text-fg-muted">{empty}</p></div>;
   return (
     <ChoiceChips
       label={label}

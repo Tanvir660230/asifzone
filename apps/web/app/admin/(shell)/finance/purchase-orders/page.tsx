@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ClipboardList, Plus, Trash2 } from "lucide-react";
+import { ErrorPanelMark } from "@/components/ui/error-panel-mark";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,11 +33,14 @@ import * as purchasingApi from "@/lib/api/purchasing";
 import type { PurchasableVariant, PurchaseOrderStatus } from "@/lib/api/purchasing";
 import { formatPrice, upperFirst, formatBookDate } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 
 /** Purchase orders (docs/FINANCE_PHASE_4D.md): what was ordered from whom, at what price, and how much has arrived. An order
  * posts nothing — stock and its value arrive with goods receipts. */
 export default function PurchaseOrdersPage() {
+  const say = useUiWords();
   const { can, ready } = useCapabilities();
   const allowed = can("purchasing.view");
   const [status, setStatus] = useState("");
@@ -63,9 +67,9 @@ export default function PurchaseOrdersPage() {
     >
       <div className="flex flex-wrap gap-3">
         <SearchInput value={q} onChange={setQ} placeholder="Search number, supplier or SKU" wrapperClassName="w-full sm:w-72" />
-        <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="w-full sm:w-52">
-          <option value="">Every status</option>
-          {(Object.keys(PO_STATUS_LABEL) as PurchaseOrderStatus[]).map((s) => <option key={s} value={s}>{PO_STATUS_LABEL[s]}</option>)}
+        <Select aria-label={say("Status")} value={status} onChange={(e) => setStatus(e.target.value)} className="w-full sm:w-52">
+          <option value=""><UiText>Every status</UiText></option>
+          {(Object.keys(PO_STATUS_LABEL) as PurchaseOrderStatus[]).map((s) => <option key={s} value={s}>{upperFirst(say(PO_STATUS_LABEL[s]))}</option>)}
         </Select>
       </div>
       <Card className="overflow-hidden p-0">
@@ -84,7 +88,7 @@ export default function PurchaseOrdersPage() {
             </TableHead>
             <tbody>
               {list.isLoading && <TableSkeleton rows={5} cols={7} />}
-              {list.isError && <TableMessageRow colSpan={7}>Orders couldn&apos;t be loaded. <Button size="sm" variant="ghost" onClick={() => list.refetch()}>Retry</Button></TableMessageRow>}
+              {list.isError && <TableMessageRow colSpan={7}><ErrorPanelMark /><UiText>Orders couldn&apos;t be loaded.</UiText> <Button size="sm" variant="ghost" onClick={() => list.refetch()}>Retry</Button></TableMessageRow>}
               {list.data?.purchaseOrders.map((po) => {
                 const stock = po.lines.filter((l) => l.lineType === "STOCK");
                 const ordered = stock.reduce((n, l) => n + l.qtyOrdered, 0);
@@ -97,7 +101,7 @@ export default function PurchaseOrdersPage() {
                     <TableCell className="whitespace-nowrap tabular-nums">{po.expectedDate ?? "—"}</TableCell>
                     <TableCell align="right" className="tabular-nums">{ordered ? `${received} / ${ordered}` : "—"}</TableCell>
                     <TableCell align="right" className="tabular-nums">{formatPrice(po.total)}</TableCell>
-                    <TableCell><Badge variant={PO_STATUS_BADGE[po.status]}>{upperFirst(PO_STATUS_LABEL[po.status])}</Badge></TableCell>
+                    <TableCell><Badge variant={PO_STATUS_BADGE[po.status]}>{upperFirst(say(PO_STATUS_LABEL[po.status]))}</Badge></TableCell>
                   </TableRow>
                 );
               })}
@@ -123,6 +127,7 @@ let lineKey = 0;
 const blankLine = (lineType: DraftLine["lineType"] = "STOCK"): DraftLine => ({ key: ++lineKey, lineType, variant: null, expenseAccountId: "", description: "", qty: "1", price: "", taxCodeId: "" });
 
 function PurchaseOrderModal({ onClose }: { onClose: () => void }) {
+  const say = useUiWords();
   const router = useRouter();
   const queryClient = useQueryClient();
   const [supplierId, setSupplierId] = useState("");
@@ -157,7 +162,7 @@ function PurchaseOrderModal({ onClose }: { onClose: () => void }) {
       }),
     onSuccess: (po) => {
       void queryClient.invalidateQueries({ queryKey: purchasingApi.purchasingKeys.all });
-      toast.success(`${po.number} saved as a draft`);
+      toast.success(fill(say("{number} saved as a draft"), { number: po.number }));
       router.push(`/admin/finance/purchase-orders/${po.id}`);
     },
     onError: (err) => toast.error(getErrorMessage(err, "The order couldn't be saved")),
@@ -172,17 +177,17 @@ function PurchaseOrderModal({ onClose }: { onClose: () => void }) {
       widthClassName="max-w-4xl"
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-3">
-          <span className="text-sm tabular-nums text-fg">Total before tax {formatPrice(total)}</span>
+          <span className="text-sm tabular-nums text-fg"><UiText>Total before tax {formatPrice(total)}</UiText></span>
           <span className="flex gap-2"><Button variant="outline" onClick={onClose}>Cancel</Button><Button loading={create.isPending} disabled={!valid} onClick={() => create.mutate()} data-testid="save-po">Save draft</Button></span>
         </div>
       }
     >
       <div className="space-y-5">
-        {suppliers.data?.suppliers.length === 0 && <Alert variant="warning" title="No active supplier">Add a supplier in Finance → Purchasing → Suppliers first.</Alert>}
+        {suppliers.data?.suppliers.length === 0 && <Alert variant="warning" title="No active supplier"><UiText>Add a supplier in Finance → Purchasing → Suppliers first.</UiText></Alert>}
         <div className="grid gap-4 sm:grid-cols-3">
           <Field htmlFor="po-supplier" label="Supplier" required>
             <Select id="po-supplier" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
-              <option value="">Choose…</option>
+              <option value=""><UiText>Choose…</UiText></option>
               {suppliers.data?.suppliers.map((s) => <option key={s.id} value={s.id}>{s.displayName} ({s.code})</option>)}
             </Select>
           </Field>
@@ -197,22 +202,22 @@ function PurchaseOrderModal({ onClose }: { onClose: () => void }) {
           {lines.map((l, i) => (
             <Card key={l.key} className="space-y-3 p-4" data-testid="po-line">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-sm font-medium text-fg">Line {i + 1}</p>
+                <p className="text-sm font-medium text-fg"><UiText>Line {i + 1}</UiText></p>
                 <span className="flex items-center gap-2">
-                  <Select aria-label={`Line ${i + 1} type`} value={l.lineType} onChange={(e) => set(l.key, { lineType: e.target.value as DraftLine["lineType"] })} className="w-44">
-                    <option value="STOCK">Stock item</option>
-                    <option value="NON_STOCK">Service / expense</option>
+                  <Select aria-label={say(`Line ${i + 1} type`)} value={l.lineType} onChange={(e) => set(l.key, { lineType: e.target.value as DraftLine["lineType"] })} className="w-44">
+                    <option value="STOCK"><UiText>Stock item</UiText></option>
+                    <option value="NON_STOCK"><UiText>Service / expense</UiText></option>
                   </Select>
-                  {lines.length > 1 && <IconButton aria-label={`Remove line ${i + 1}`} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}><Trash2 className="h-4 w-4" /></IconButton>}
+                  {lines.length > 1 && <IconButton aria-label={say(`Remove line ${i + 1}`)} onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}><Trash2 className="h-4 w-4" /></IconButton>}
                 </span>
               </div>
               {l.lineType === "STOCK" ? (
-                <VariantPicker value={l.variant} onChange={(variant) => set(l.key, { variant })} label={`Line ${i + 1} variant`} />
+                <VariantPicker value={l.variant} onChange={(variant) => set(l.key, { variant })} label={say(`Line ${i + 1} variant`)} />
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Input aria-label={`Line ${i + 1} description`} placeholder="What is it? (e.g. embroidery setup)" value={l.description} onChange={(e) => set(l.key, { description: e.target.value })} maxLength={300} />
-                  <Select aria-label={`Line ${i + 1} expense account`} value={l.expenseAccountId} onChange={(e) => set(l.key, { expenseAccountId: e.target.value })}>
-                    <option value="">{accounts.isError ? "Accounts need finance access" : "Expense account…"}</option>
+                  <Input aria-label={say(`Line ${i + 1} description`)} placeholder="What is it? (e.g. embroidery setup)" value={l.description} onChange={(e) => set(l.key, { description: e.target.value })} maxLength={300} />
+                  <Select aria-label={say(`Line ${i + 1} expense account`)} value={l.expenseAccountId} onChange={(e) => set(l.key, { expenseAccountId: e.target.value })}>
+                    <option value=""><UiText>{accounts.isError ? "Accounts need finance access" : "Expense account…"}</UiText></option>
                     {expenseAccounts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}
                   </Select>
                 </div>
@@ -222,7 +227,7 @@ function PurchaseOrderModal({ onClose }: { onClose: () => void }) {
                 <Field htmlFor={`price-${l.key}`} label="Unit price (net)"><Input id={`price-${l.key}`} inputMode="decimal" value={l.price} onChange={(e) => set(l.key, { price: e.target.value })} /></Field>
                 <Field htmlFor={`tax-${l.key}`} label="Tax">
                   <Select id={`tax-${l.key}`} value={l.taxCodeId} onChange={(e) => set(l.key, { taxCodeId: e.target.value })}>
-                    <option value="">None</option>
+                    <option value=""><UiText>None</UiText></option>
                     {taxCodes.data?.taxCodes.map((t) => <option key={t.id} value={t.id}>{t.code} ({t.rate}%)</option>)}
                   </Select>
                 </Field>

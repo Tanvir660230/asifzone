@@ -9,6 +9,7 @@ import { SegmentedControl } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toast";
 import { describeApiError } from "@/lib/api-client";
 import * as settingsApi from "@/lib/api/settings";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 /** The Graph API version the Facebook SDK speaks (same as the API's META_GRAPH_VERSION). */
 const GRAPH_VERSION = "v26.0";
@@ -49,6 +50,7 @@ function loadSdk(appId: string): Promise<FacebookSdk> {
  * Business app keeps working). The popup gives this page a one-time code and the account ids; the API does the rest.
  */
 export function ConnectWhatsApp({ appId, configId, onConnected }: { appId: string; configId: string; onConnected: (view: IntegrationsView) => void }) {
+  const say = useUiWords();
   const [mode, setMode] = useState<"current" | "new">("current");
   const [waiting, setWaiting] = useState(false);
   const session = useRef<SignupSession | null>(null);
@@ -79,7 +81,7 @@ export function ConnectWhatsApp({ appId, configId, onConnected }: { appId: strin
     onSuccess: (result) => {
       onConnected(result.view);
       setWarnings(result.warnings);
-      toast.success(result.phoneNumber ? `WhatsApp connected — ${result.phoneNumber}` : "WhatsApp connected");
+      toast.success(result.phoneNumber ? `${say("WhatsApp connected")} — ${result.phoneNumber}` : "WhatsApp connected");
     },
     onError: (err) => toast.error(describeApiError(err, "Couldn't connect WhatsApp")),
   });
@@ -135,9 +137,9 @@ export function ConnectWhatsApp({ appId, configId, onConnected }: { appId: strin
   return (
     <div className="space-y-3 rounded-lg bg-surface-muted p-3 text-xs text-fg-muted">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-medium text-fg">Connect your WhatsApp number</p>
+        <p className="font-medium text-fg"><UiText>Connect your WhatsApp number</UiText></p>
         <SegmentedControl
-          aria-label="Which number"
+          aria-label={say("Which number")}
           value={mode}
           onChange={setMode}
           options={[
@@ -147,9 +149,9 @@ export function ConnectWhatsApp({ appId, configId, onConnected }: { appId: strin
         />
       </div>
       <p>
-        {mode === "current"
+        <UiText>{mode === "current"
           ? "The number on your WhatsApp Business app (2.24.17 or newer). It keeps working on the phone, and its contacts and recent chats are copied once. Keep the phone nearby to confirm."
-          : "A number that isn't on any WhatsApp app. It will only work from the Inbox."}
+          : "A number that isn't on any WhatsApp app. It will only work from the Inbox."}</UiText>
       </p>
       <Button type="button" size="sm" onClick={start} loading={busy} disabled={busy}>
         <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />

@@ -85,7 +85,7 @@ export default function StartTheBooksPage() {
       {loading ? (
         <Skeleton className="h-96 w-full" />
       ) : error || !business.data || !opening.data ? (
-        <Alert variant="danger" title="The opening balances couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => { void business.refetch(); void opening.refetch(); }}>Retry</Button>}>
+        <Alert variant="danger" loadFailed title="The opening balances couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => { void business.refetch(); void opening.refetch(); }}>Retry</Button>}>
           {getErrorMessage(error, "")}
         </Alert>
       ) : posted ? (
@@ -307,7 +307,7 @@ function BalancesSteps({ openingDate, batch }: { openingDate: string; batch: fin
                     <div className="sm:col-span-full sm:max-w-md">
                       <Field htmlFor={`os-${r.key}`} label="Supplier" hint="Paying them later settles this first." error={Number(r.amount) > 0 && !r.supplierId ? "Choose the supplier you owed" : undefined}>
                         {suppliers.isError ? (
-                          <Alert variant="danger" title="Suppliers couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => suppliers.refetch()}>Retry</Button>} />
+                          <Alert variant="danger" loadFailed title="Suppliers couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => suppliers.refetch()}>Retry</Button>} />
                         ) : !suppliers.isLoading && !suppliers.data?.suppliers.length ? (
                           <p className="text-sm text-fg-muted">No suppliers yet — <Link href="/admin/finance/suppliers" className="text-accent hover:underline">add them</Link>, then come back.</p>
                         ) : (

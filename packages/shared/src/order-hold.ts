@@ -136,18 +136,20 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date");
 export const placeOrderHoldSchema = z
   .object({
     reason: z.enum(ORDER_HOLD_REASONS),
+    /** Which of the store's reasons was tapped (reason-lists.ts); what it counts as then comes from the list. */
+    reasonId: z.string().max(40).optional(),
     until: z.coerce.date().optional(),
     deliverOn: day.optional(),
     note: z.string().trim().max(500).optional(),
   })
   .refine((v) => Boolean(v.until) !== Boolean(v.deliverOn), { message: "Pick the day the customer wants it", path: ["deliverOn"] })
-  .refine((v) => v.reason !== "OTHER" || Boolean(v.note), { message: "Say why the order is on hold", path: ["note"] });
+  .refine((v) => v.reason !== "OTHER" || Boolean(v.note) || (v.reasonId ?? "OTHER") !== "OTHER", { message: "Say why the order is on hold", path: ["note"] });
 export type PlaceOrderHoldInput = z.infer<typeof placeOrderHoldSchema>;
 
 /** Change the day of a scheduled order: the same hold, a new day (it isn't another hold — the hold limit doesn't move). */
 export const rescheduleOrderHoldSchema = z
-  .object({ deliverOn: day, reason: z.enum(ORDER_HOLD_REASONS).optional(), note: z.string().trim().max(500).optional() })
-  .refine((v) => v.reason !== "OTHER" || Boolean(v.note), { message: "Say why the order is on hold", path: ["note"] });
+  .object({ deliverOn: day, reason: z.enum(ORDER_HOLD_REASONS).optional(), reasonId: z.string().max(40).optional(), note: z.string().trim().max(500).optional() })
+  .refine((v) => v.reason !== "OTHER" || Boolean(v.note) || (v.reasonId ?? "OTHER") !== "OTHER", { message: "Say why the order is on hold", path: ["note"] });
 export type RescheduleOrderHoldInput = z.infer<typeof rescheduleOrderHoldSchema>;
 
 /** The date rules, checked by the server against its own clock (the schema can't know "now"). */
@@ -176,6 +178,8 @@ export interface ScheduledOrder {
   /** The day the customer wants it; null for a plain hold (a call-back time). */
   deliverOn: string | null;
   reason: OrderHoldReason | null;
+  /** The store's own words for it, as they were when it was picked. */
+  reasonLabel?: string | null;
   note: string | null;
   holdCount: number;
   stockReleased: boolean;
