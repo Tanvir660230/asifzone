@@ -19,6 +19,7 @@ export type SettingsIcon =
   | "labels"
   | "papers"
   | "neworder"
+  | "allrules"
   | "reasons"
   | "tags"
   | "fields"
@@ -84,6 +85,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
     label: "Team",
     items: [
       { id: "team", label: "Team members", hint: "Who can sign in and what they can do", href: "/admin/team", icon: "team", nodeId: "administration.team", keywords: "staff admins roles permissions invite password two factor" },
+      { id: "allrules", label: "All rules", hint: "Every rule, what it was at first, and who changed it", href: "/admin/settings?pane=allrules", pane: "allrules", icon: "allrules", nodeId: "settings.store", keywords: "all rules list every setting changed default original put back reset who changed overview" },
       { id: "history", label: "Settings history", hint: "Every settings change, and putting one back", href: "/admin/settings?pane=history", pane: "history", icon: "audit", nodeId: "settings.store", keywords: "settings history change undo restore put back rollback previous value who changed" },
       { id: "audit", label: "Audit log", hint: "Who changed what, and when", href: "/admin/audit-log", icon: "audit", nodeId: "administration.audit-log", keywords: "history audit who changed" },
     ],

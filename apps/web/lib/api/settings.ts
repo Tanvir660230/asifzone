@@ -1,6 +1,7 @@
 import type {
   CreateShippingZoneInput,
   IntegrationsView,
+  SettingsOverview,
   ShippingZoneRow,
   StoreSettings,
   UpdateSettingsInput,
@@ -180,6 +181,11 @@ export function listSettingsHistory(before?: string | null) {
   const qs = new URLSearchParams({ limit: "20" });
   if (before) qs.set("before", before);
   return apiFetch<{ items: SettingsRevision[]; nextCursor: string | null; notRestorable: string[] }>(`/api/settings/history?${qs}`);
+}
+
+/** Settings › All rules (docs/ALL_RULES.md). */
+export function getSettingsOverview() {
+  return apiFetch<SettingsOverview>("/api/settings/overview");
 }
 
 export function restoreSettingsRevision(id: string) {

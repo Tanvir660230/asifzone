@@ -49,7 +49,7 @@ Size: S is about one sitting, M a few, L should be split into several PRs.
 | A9 | **Rules that do more** | New triggers (stock low, return asked, lead left, payment received), new actions (add a tag, send an SMS, move to a person), and ready-made rules to start from | L | **In review** (payment received, return asked, pieces, tags, SMS). Left: stock low, lead left |
 | A10 | **New order form, your way** | Hide, require or reorder the optional parts of New order, per store | M | **In review** |
 | A11 | **Bangla admin** | A Bangla / English switch per person, starting with the pages staff use daily. Own words for a few terms, such as what each order status is called | L | **In review** (the switch, the menu, statuses, Home, Orders, one order, New order). Left: the other pages, own words for a status |
-| A12 | **Settings you can find** | One page listing every rule, its value now, what it was originally, who changed it, and "put it back" | M | After A1, A4 |
+| A12 | **Settings you can find** | One page listing every rule, its value now, what it was originally, who changed it, and "put it back" | M | **In review** |
 | A13 | **Own reports** | Choose the figures, grouping and dates, save it, get it by message each morning | L | |
 
 ### B. Make it easier
@@ -258,3 +258,13 @@ Suggested order: A1, B1, A2, A3, B2, A4, A6, B4, A5, B3, A8, A7, A9, B5, A11, A1
   saw us and notes can be required: the others don't apply to every order. The server checks a required part too.
 - Something already filled in shows even when its part is hidden, so nothing is saved that staff can't see.
 - Left out: a different form per person, moving single fields between cards, and other starting values for the two ticks at the end.
+
+### A12 Settings you can find
+
+- Read: [VS Code](https://code.visualstudio.com/docs/configure/settings) marks every setting that differs from its default, and `@modified` in the search lists only those.
+- Found here: every save is already in the settings history with who and when, and the database column holds what a new store starts with. So nothing new is stored: the
+  page reads both, and a later change to a starting value can't leave this page behind.
+- Chosen: All and Changed, a search, "At first … · Changed by …" under what differs, and Put back with the two values shown first. It saves like any other change, so Settings history undoes it.
+- Rules kept as lists (reasons, tags, zones, SMS…) are linked with their last change. They have no single starting value to go back to.
+- Left out of Put back: online payment (it needs its keys first) and label names (it would empty a list someone typed).
+- Not listed: names, texts and pictures, and the money settings in Books setup, which keep their own record.

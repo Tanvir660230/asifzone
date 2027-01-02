@@ -39,6 +39,9 @@ export function SectionJump({ sections }: { sections: readonly SettingsSection[]
     const found = sections.filter((s) => document.getElementById(`settings-section-${s}`));
     setPresent(found);
     setActive(found[0] ?? null);
+    // Opened at one card (a link from All rules): the cards are only here now, after the browser looked for it.
+    const asked = found.find((s) => window.location.hash === `#settings-section-${s}`);
+    if (asked) document.getElementById(`settings-section-${asked}`)?.scrollIntoView({ block: "start" });
     if (found.length < 3 || typeof IntersectionObserver === "undefined") return;
     const visible = new Map<string, number>();
     const observer = new IntersectionObserver(

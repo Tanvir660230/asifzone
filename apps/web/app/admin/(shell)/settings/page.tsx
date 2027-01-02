@@ -46,6 +46,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   ClipboardPen,
+  SlidersHorizontal,
   FileText,
   Check,
   CreditCard,
@@ -146,6 +147,7 @@ import { AdSignalsPane } from "@/components/admin/settings/ad-signals-pane";
 import { LabelNamesPane } from "@/components/admin/settings/label-names-pane";
 import { ReasonsPane } from "@/components/admin/settings/reasons-pane";
 import { FieldsPane } from "@/components/admin/settings/fields-pane";
+import { AllRulesPane } from "@/components/admin/settings/all-rules-pane";
 import { NewOrderPane } from "@/components/admin/settings/new-order-pane";
 import { PapersPane } from "@/components/admin/settings/papers-pane";
 import { TagsPane } from "@/components/admin/settings/tags-pane";
@@ -271,7 +273,7 @@ interface SettingsTabDef {
 }
 
 
-type SettingsTab = "branding" | "contact" | "operations" | "shipping" | "integrations" | "ads" | "labels" | "neworder" | "papers" | "reasons" | "tags" | "fields" | "history";
+type SettingsTab = "branding" | "contact" | "operations" | "shipping" | "integrations" | "ads" | "labels" | "neworder" | "papers" | "reasons" | "tags" | "fields" | "allrules" | "history";
 
 const TABS: readonly SettingsTabDef[] = [
   {
@@ -368,6 +370,14 @@ const TABS: readonly SettingsTabDef[] = [
     shortLabel: "Ads",
     description: "What Meta and TikTok are told about your orders",
     icon: Megaphone,
+    sections: [],
+  },
+  {
+    value: "allrules",
+    label: "All rules",
+    shortLabel: "All rules",
+    description: "Every rule, what it was at first, and who changed it",
+    icon: SlidersHorizontal,
     sections: [],
   },
   {
@@ -661,6 +671,13 @@ export default function SettingsPage() {
           current={data?.settings}
           onRestored={(settings) => {
             // The form reloads from the put-back values (it is filled once per load).
+            loaded.current = false;
+            queryClient.setQueryData(["settings"], { settings });
+          }}
+        />
+      ) : tab === "allrules" ? (
+        <AllRulesPane
+          onSaved={(settings) => {
             loaded.current = false;
             queryClient.setQueryData(["settings"], { settings });
           }}

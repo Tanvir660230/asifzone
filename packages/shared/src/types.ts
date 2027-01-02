@@ -1383,3 +1383,12 @@ export interface Feedback {
   readAt: string | null;
   createdAt: string;
 }
+
+/** Settings › All rules: what each store setting started as, who changed it last, and the last change on the list pages. */
+export interface SettingsOverview {
+  originals: Record<string, unknown>;
+  /** By setting. `by` is null when the system did it or the person is gone. */
+  lastChange: Record<string, { by: string | null; at: string }>;
+  /** By config scope: reasons, tags, zones, rules… */
+  places: Record<string, { by: string | null; at: string }>;
+}

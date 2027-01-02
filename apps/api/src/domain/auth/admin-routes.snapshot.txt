@@ -299,6 +299,7 @@ GET /api/settings/approval-policy → settings.manage
 GET /api/settings/approval-policy/history → settings.manage
 GET /api/settings/history → settings.manage
 GET /api/settings/integrations → settings.manage
+GET /api/settings/overview → settings.manage
 GET /api/settings/phone-line → orders.read
 GET /api/settings/pricing-config-drift → ops.read
 GET /api/settings/service-keys → settings.manage

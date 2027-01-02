@@ -153,6 +153,7 @@ const OWNER_ONLY_ROUTES = [
   "GET /api/settings/integrations",
   "PATCH /api/settings/integrations",
   // Settings › Change history: what changed and putting it back (settings.manage, docs/modules/configuration).
+  "GET /api/settings/overview",
   "GET /api/settings/history",
   "POST /api/settings/history/:id/restore",
   "GET /api/settings/shipping-zones/history",

@@ -24,6 +24,7 @@ Start with [MASTER_SYSTEM_INVENTORY.md](MASTER_SYSTEM_INVENTORY.md), the platfor
 - [RULES.md](RULES.md): when something happens to an order, do this
 - [PAPERS.md](PAPERS.md): how invoices, vouchers, statements and payslips print
 - [NEW_ORDER_FORM.md](NEW_ORDER_FORM.md): which optional parts it has, what is required, and the order of its cards
+- [ALL_RULES.md](ALL_RULES.md): every rule on one page, what it was at first, who changed it, putting it back
 - [INBOX_HELPER.md](INBOX_HELPER.md): saved answers, products and orders beside a chat
 - [SAVED_VIEWS.md](SAVED_VIEWS.md): saved filters on a list, and the one it opens with
 - [REASON_LISTS.md](REASON_LISTS.md): the reasons staff pick from, and how a store makes them its own
