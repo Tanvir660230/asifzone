@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { errorPanelShown, errorPanels, failedParts, FRAME_QUERY, type RequestState } from "./load-failures";
 
@@ -34,5 +35,15 @@ describe("errorPanels", () => {
     expect(errorPanels.count()).toBe(0);
     expect(seen).toHaveBeenCalledTimes(2);
     stop();
+  });
+});
+
+describe("a page's own \"couldn't load\" box", () => {
+  const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(`${dir}/${e.name}`) : e.name.endsWith(".tsx") ? [`${dir}/${e.name}`] : []));
+  it("is marked, so the line above every page doesn't say it a second time", () => {
+    const unmarked = [...files("app/admin/(shell)"), ...files("components/admin")]
+      .filter((f) => !f.includes("/documents/"))
+      .flatMap((f) => (readFileSync(f, "utf8").match(/<Alert[^\n]*refetch\(\)[^\n]*>Retry</g) ?? []).filter((a) => !a.includes("loadFailed")).map((a) => `${f}: ${a.slice(0, 90)}`));
+    expect(unmarked).toEqual([]);
   });
 });

@@ -84,7 +84,7 @@ export function OwnerHome() {
         </div>
       )}
 
-      {q.isError && !notStarted && <Alert variant="danger" title="Couldn't load your numbers" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "Try again in a moment.")}</Alert>}
+      {q.isError && !notStarted && <Alert variant="danger" loadFailed title="Couldn't load your numbers" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "Try again in a moment.")}</Alert>}
 
       {!d && !q.isError && <HomeSkeleton />}
 

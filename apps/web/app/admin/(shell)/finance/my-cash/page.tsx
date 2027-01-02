@@ -61,7 +61,7 @@ export default function MyCashPage() {
       className="space-y-6 max-sm:space-y-4"
     >
       {me.isLoading && <Skeleton className="h-40 w-full" />}
-      {me.isError && <Alert variant="danger" title="Your cash couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => me.refetch()}>Retry</Button>}>{getErrorMessage(me.error, "")}</Alert>}
+      {me.isError && <Alert variant="danger" loadFailed title="Your cash couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => me.refetch()}>Retry</Button>}>{getErrorMessage(me.error, "")}</Alert>}
 
       {d && (
         <>

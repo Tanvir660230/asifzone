@@ -51,6 +51,8 @@ test("who owes you is one tap from what you owe", async ({ page }) => {
   answer = null;
   await page.reload(NAV);
   await expect(page.getByText("Couldn't load who owes you")).toBeVisible(NAV);
+  // The page says it itself, so the line above every page doesn't say it again.
+  await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(1);
   answer = ANSWER;
   await page.getByRole("button", { name: "Retry" }).click();
   await expect(page.getByTestId("owed-total")).toBeVisible(NAV);

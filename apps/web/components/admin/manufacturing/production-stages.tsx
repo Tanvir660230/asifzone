@@ -43,7 +43,7 @@ export function ProductionStages({ orderId, can }: { orderId: string; can: (c: s
       data-testid="production-stages"
     >
       {q.isLoading && <Skeleton className="h-40 w-full" />}
-      {q.isError && <Alert variant="danger" title="Progress couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
+      {q.isError && <Alert variant="danger" loadFailed title="Progress couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
       {p && (
         <Card className="overflow-hidden p-0">
           {p.stages.length === 0 ? (

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { ArrowDownRight, ArrowUpRight, ChevronRight, Megaphone } from "lucide-react";
+import { ErrorPanelMark } from "@/components/ui/error-panel-mark";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -49,7 +50,7 @@ export function ProfitDashboard({ period, onChange }: { period: ProfitPeriod; on
     <div className="space-y-6 max-sm:space-y-4" data-testid="profit-dashboard">
       <PeriodBar period={period} onChange={onChange} bad={bad} tooLong={tooLong} />
 
-      {q.isError && <Alert variant="danger" title="Profit couldn't be worked out" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "Try again in a moment.")}</Alert>}
+      {q.isError && <Alert variant="danger" loadFailed title="Profit couldn't be worked out" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "Try again in a moment.")}</Alert>}
       {!d && !q.isError && !bad && !tooLong && <DashboardSkeleton />}
 
       {d && (
@@ -367,7 +368,7 @@ function AdsCard({ q, totals }: { q: UseQueryResult<Awaited<ReturnType<typeof bo
         </dl>
       )}
       {q.isLoading && <Skeleton className="mt-4 h-32 w-full" />}
-      {q.isError && <p className="mt-4 text-sm text-danger-fg">Campaigns couldn&apos;t load. <button type="button" className="text-accent hover:underline" onClick={() => q.refetch()}>Retry</button></p>}
+      {q.isError && <p className="mt-4 text-sm text-danger-fg"><ErrorPanelMark />Campaigns couldn&apos;t load. <button type="button" className="text-accent hover:underline" onClick={() => q.refetch()}>Retry</button></p>}
       {q.data && list.length === 0 && (
         <p className="mt-4 text-sm text-fg-muted">No campaign spend recorded for these days. <Link href="/admin/finance/ads" className="text-accent hover:underline">Add a campaign or connect Meta</Link> to see each one here.</p>
       )}
