@@ -31,6 +31,7 @@ import { LeadDeliveryCheck, LeadOrderHistory, callLaterPicks, leadKeys, useLeadA
 import { AutoDialCountdown, DoneFlash, FLASH_MS, QueueFooter, type Flash } from "./calling-parts";
 import { CardSkeleton } from "./order-queue";
 import { forgetRunList, rememberInRun, runList } from "./calling-run";
+import { UiText } from "@/components/ui/ui-text";
 
 // New order is a big form: it loads when someone actually wants to order, not with calling mode.
 const NewOrderForm = dynamic(() => import("@/components/admin/orders/new-order-form").then((m) => m.NewOrderForm), { loading: () => <CardSkeleton /> });
@@ -228,11 +229,11 @@ function LeadCallCard({
               </div>
               {address ? (
                 <p className="mt-3 text-sm text-fg">
-                  <span className="mr-1.5 rounded-full bg-success-100 px-2 py-0.5 text-xs font-medium text-success-fg">Gave address</span>
+                  <span className="mr-1.5 rounded-full bg-success-100 px-2 py-0.5 text-xs font-medium text-success-fg"><UiText>Gave address</UiText></span>
                   {address}
                 </p>
               ) : (
-                <p className="mt-3 text-sm text-fg-muted">No address yet — ask for it on the call.</p>
+                <p className="mt-3 text-sm text-fg-muted"><UiText>No address yet — ask for it on the call.</UiText></p>
               )}
               <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                 <LeadDeliveryCheck lead={lead} canCheck />
@@ -241,7 +242,7 @@ function LeadCallCard({
               {/* What was said last time (the newest two lines of the notes) — read before the phone is answered. */}
               {lastNotes && (
                 <p className="mt-3 whitespace-pre-line rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning-fg" data-testid="lead-last-notes">
-                  <span className="font-medium">Last time: </span>
+                  <span className="font-medium"><UiText>Last time:</UiText> </span>
                   {lastNotes}
                 </p>
               )}
@@ -260,7 +261,7 @@ function LeadCallCard({
 
           <section aria-label="In the bag" className="max-lg:order-last">
             <div className="rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line-subtle sm:p-5">
-              <p className="text-xs font-semibold text-fg-muted">In the bag</p>
+              <p className="text-xs font-semibold text-fg-muted"><UiText>In the bag</UiText></p>
               <ul className="mt-2 space-y-2">
                 {lead.items.map((item) => (
                   <li key={item.variantId} className={cn("flex items-center gap-3", !item.available && "opacity-60")}>
@@ -271,14 +272,14 @@ function LeadCallCard({
                       <span className="block truncate font-medium text-fg">{item.productName}</span>
                       <span className="text-fg-muted">
                         {[item.size, item.color].filter(Boolean).join(" / ") || "One size"} × {item.quantity}
-                        {!item.available && <span className="ml-1.5 font-medium text-danger-fg">sold out</span>}
+                        {!item.available && <span className="ml-1.5 font-medium text-danger-fg"><UiText>sold out</UiText></span>}
                       </span>
                     </span>
                     <span className="shrink-0 text-sm tabular-nums text-fg">{formatPrice(item.price * item.quantity)}</span>
                   </li>
                 ))}
               </ul>
-              {soldOut > 0 && <p className="mt-2 text-xs text-fg-muted">Offer another size or colour for the sold-out item.</p>}
+              {soldOut > 0 && <p className="mt-2 text-xs text-fg-muted"><UiText>Offer another size or colour for the sold-out item.</UiText></p>}
               {olderNotes && <p className="mt-2 whitespace-pre-line text-xs text-fg-subtle">{olderNotes}</p>}
             </div>
           </section>
@@ -303,14 +304,14 @@ function LeadCallCard({
                 className={cn(buttonVariants({ variant: "outline" }), "min-h-[52px] px-4")}
                 aria-label="Send the bag link on WhatsApp"
               >
-                <MessageCircle size={18} aria-hidden="true" /> <span className="max-sm:sr-only">WhatsApp</span>
+                <MessageCircle size={18} aria-hidden="true" /> <span className="max-sm:sr-only"><UiText>WhatsApp</UiText></span>
               </a>
             </div>
 
             <div className="rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line-subtle">
               {step === "outcomes" && (
                 <>
-                  <p className="mb-2.5 text-sm font-medium text-fg">What happened on the call?</p>
+                  <p className="mb-2.5 text-sm font-medium text-fg"><UiText>What happened on the call?</UiText></p>
                   <div className="grid grid-cols-2 gap-2" role="group" aria-label="What happened on the call?">
                     <Button variant="primary" className="col-span-2 min-h-[48px] justify-center" disabled={act.isPending} onClick={onOrder} data-testid="lead-make-order">
                       <ShoppingBag size={16} aria-hidden="true" /> Wants it — make the order
@@ -360,7 +361,7 @@ function LeadCallCard({
                       </Button>
                     ))}
                   </div>
-                  <p className="mt-2 text-xs text-fg-muted">Nobody is asked to call them before that time. Outside 10:00–21:00 it waits for the next morning.</p>
+                  <p className="mt-2 text-xs text-fg-muted"><UiText>Nobody is asked to call them before that time. Outside 10:00–21:00 it waits for the next morning.</UiText></p>
                 </StepFrame>
               )}
               {step === "no" && (

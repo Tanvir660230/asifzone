@@ -48,6 +48,11 @@ test("a person reads their own console in Bangla, and goes back to English", asy
     await expect(page.getByLabel("ফোন", { exact: true })).toBeVisible(NAV);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 
+    await page.goto("/admin/orders/incomplete", NAV);
+    await expect(page.getByPlaceholder("ফোন বা নাম")).toBeVisible(NAV);
+    await expect(page.getByRole("button", { name: /^সব/ }).first()).toBeVisible(NAV);
+    await page.goto("/admin/orders/new", NAV);
+
     await expect(async () => {
       await account.click();
       await expect(page.getByRole("button", { name: "English" })).toBeVisible({ timeout: 2_000 });

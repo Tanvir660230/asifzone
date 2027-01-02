@@ -10,6 +10,7 @@ import { SearchInput } from "@/components/ui/search-input";
 import { Select } from "@/components/ui/select";
 import { activeFilterChips, filterOptions, removeChipPatch, setFilterPatch, type FilterDefinition, type FilterValues } from "@/lib/admin/filters";
 import { FilterChip } from "./filter-chip";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 /**
  * The shared filter bar (P1.8): search, quick filters as toggle pills, the rest in a "More filters" popover, and the
@@ -118,12 +119,12 @@ export function FilterBar({
               aria-label={`Remove filter ${chip.label}`}
               className="flex min-h-[28px] items-center gap-1 rounded-full bg-surface-hover py-1 pl-2.5 pr-1.5 text-xs font-medium text-fg transition-colors duration-fast ease-smooth hover:bg-line"
             >
-              {chip.label}
+              <UiText>{chip.label}</UiText>
               <X size={12} className="text-fg-subtle" aria-hidden="true" />
             </button>
           ))}
           <button type="button" onClick={onClearAll} className="px-1 text-xs font-medium text-fg-muted underline-offset-2 hover:text-fg hover:underline">
-            Clear filters
+            <UiText>Clear filters</UiText>
           </button>
         </div>
       )}
@@ -132,6 +133,7 @@ export function FilterBar({
 }
 
 function FilterControl({ def, values, onChange }: { def: FilterDefinition; values: FilterValues; onChange: (value: string | string[]) => void }) {
+  const t = useUiWords();
   const id = `filter-${def.key.replace(/\W/g, "-")}`;
   const value = values[def.key];
   if (def.kind === "date" || def.kind === "text") {
@@ -145,7 +147,7 @@ function FilterControl({ def, values, onChange }: { def: FilterDefinition; value
     const selected = (value as string[]) ?? [];
     return (
       <fieldset>
-        <legend className="mb-1 text-sm font-medium text-fg">{def.label}</legend>
+        <legend className="mb-1 text-sm font-medium text-fg"><UiText>{def.label}</UiText></legend>
         <div className="flex flex-wrap gap-1.5">
           {def.options.map((o) => (
             <FilterChip
@@ -163,10 +165,10 @@ function FilterControl({ def, values, onChange }: { def: FilterDefinition; value
   return (
     <Field label={def.label} htmlFor={id}>
       <Select id={id} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)}>
-        <option value="">Any</option>
+        <option value="">{t("Any")}</option>
         {filterOptions(def, values).map((o) => (
           <option key={o.value} value={o.value}>
-            {o.label}
+            {t(o.label)}
           </option>
         ))}
       </Select>

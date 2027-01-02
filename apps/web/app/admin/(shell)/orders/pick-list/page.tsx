@@ -21,6 +21,7 @@ import { getErrorMessage } from "@/lib/api-client";
 import { ordersListHref } from "@/lib/admin/orders-return";
 import { formatCount, formatPriceWhole, formatStoreDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 type PrintTarget = "pick" | "sheets" | "both";
 
@@ -93,7 +94,7 @@ export default function PickListPage() {
     <div className="space-y-6 max-sm:space-y-4">
       <div className="print:hidden">
         <Link href={backHref} data-back-link="" className="mb-3 inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg md:hidden">
-          <ArrowLeft size={14} /> Orders
+          <ArrowLeft size={14} /> <UiText>Orders</UiText>
         </Link>
         <PageHeader
           title="Pick list"
@@ -127,7 +128,7 @@ export default function PickListPage() {
           description="Select orders on the Orders list (Ready to book is a good start), then choose Pick list."
           action={
             <Link href="/admin/orders?queue=readyToBook" className={buttonVariants({ size: "sm" })}>
-              Open Ready to book
+              <UiText>Open Ready to book</UiText>
             </Link>
           }
         />
@@ -187,12 +188,12 @@ function PickListSection({ data, className }: { data: PickListResponse; classNam
           <thead className="bg-surface-muted text-left text-xs font-medium text-fg-subtle print:bg-transparent">
             <tr>
               <th scope="col" className="w-10 px-3 py-2">
-                <span className="sr-only">Picked</span>
+                <span className="sr-only"><UiText>Picked</UiText></span>
               </th>
-              <th scope="col" className="px-3 py-2">Product</th>
-              <th scope="col" className="hidden px-3 py-2 sm:table-cell print:table-cell">SKU</th>
-              <th scope="col" className="px-3 py-2 text-right">Qty</th>
-              <th scope="col" className="hidden px-3 py-2 md:table-cell print:table-cell">For orders</th>
+              <th scope="col" className="px-3 py-2"><UiText>Product</UiText></th>
+              <th scope="col" className="hidden px-3 py-2 sm:table-cell print:table-cell"><UiText>SKU</UiText></th>
+              <th scope="col" className="px-3 py-2 text-right"><UiText>Qty</UiText></th>
+              <th scope="col" className="hidden px-3 py-2 md:table-cell print:table-cell"><UiText>For orders</UiText></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line-subtle">
@@ -239,7 +240,7 @@ function PackingSheets({
   return (
     <section aria-labelledby="sheets-title" className={cn("space-y-4", className)}>
       <h2 id="sheets-title" className="ui-heading print:hidden">
-        Packing sheets
+        <UiText>Packing sheets</UiText>
       </h2>
       {data.sheets.map((s) => (
         <PackingSheetCard key={s.orderId} sheet={s} packed={packed} onToggle={onToggle} />
@@ -269,7 +270,7 @@ function PackingSheetCard({ sheet: s, packed, onToggle }: { sheet: PackingSheet;
           <p className="mt-1 text-sm text-fg">
             {s.codAmount > 0 ? (
               <>
-                Collect <span className="font-medium tabular-nums">{formatPriceWhole(s.codAmount)}</span>
+                <UiText>Collect</UiText> <span className="font-medium tabular-nums">{formatPriceWhole(s.codAmount)}</span>
               </>
             ) : (
               "Nothing to collect"
@@ -287,9 +288,9 @@ function PackingSheetCard({ sheet: s, packed, onToggle }: { sheet: PackingSheet;
       <Table data-no-stack="" className="mt-4">
         <thead className="text-left text-xs font-medium text-fg-subtle">
           <tr className="border-b border-line-subtle">
-            <th scope="col" className="py-2 pr-3">Item</th>
-            <th scope="col" className="py-2 pr-3 text-right">Qty</th>
-            <th scope="col" className="w-20 py-2 text-center">Packed</th>
+            <th scope="col" className="py-2 pr-3"><UiText>Item</UiText></th>
+            <th scope="col" className="py-2 pr-3 text-right"><UiText>Qty</UiText></th>
+            <th scope="col" className="w-20 py-2 text-center"><UiText>Packed</UiText></th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line-subtle">

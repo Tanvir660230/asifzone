@@ -30,6 +30,7 @@ import { CustomerPane } from "./customer-pane";
 import { ParcelCheckList } from "./parcel-check-list";
 import { storeDayStartIso, type SelectedNumber } from "./call-format";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 type Tab = "callback" | "parcels" | "today" | "all" | "mine";
 const TABS: readonly Tab[] = ["callback", "parcels", "today", "all", "mine"];
@@ -106,8 +107,8 @@ export function CallsCenter() {
   const waiting = live.data?.missedOpen ?? 0;
   const parcels = live.data?.parcelsToCheck ?? 0;
   const tabOptions = [
-    { value: "callback" as const, label: waiting > 0 ? <>Call back <span className="tabular-nums text-warning-fg">{waiting}</span></> : "Call back", testId: "calls-tab-callback" },
-    { value: "parcels" as const, label: parcels > 0 ? <>Parcels <span className="tabular-nums text-warning-fg">{parcels}</span></> : "Parcels", testId: "calls-tab-parcels" },
+    { value: "callback" as const, label: waiting > 0 ? <><UiText>Call back</UiText> <span className="tabular-nums text-warning-fg">{waiting}</span></> : "Call back", testId: "calls-tab-callback" },
+    { value: "parcels" as const, label: parcels > 0 ? <><UiText>Parcels</UiText> <span className="tabular-nums text-warning-fg">{parcels}</span></> : "Parcels", testId: "calls-tab-parcels" },
     { value: "today" as const, label: "Today", testId: "calls-tab-today" },
     { value: "all" as const, label: "All", testId: "calls-tab-all" },
     { value: "mine" as const, label: "Mine", testId: "calls-tab-mine" },
@@ -141,12 +142,12 @@ export function CallsCenter() {
             <>
               <SearchInput value={search} onChange={setSearch} placeholder="Number, name or order" aria-label="Search calls" wrapperClassName="min-w-0 flex-1 basis-56 sm:max-w-xs" />
               <Select aria-label="Direction" value={direction} onChange={(e) => setDirection(e.target.value as "" | "IN" | "OUT")} className="w-auto">
-                <option value="">In and out</option>
-                <option value="IN">Incoming</option>
-                <option value="OUT">Outgoing</option>
+                <option value=""><UiText>In and out</UiText></option>
+                <option value="IN"><UiText>Incoming</UiText></option>
+                <option value="OUT"><UiText>Outgoing</UiText></option>
               </Select>
               <Select aria-label="Result" value={result} onChange={(e) => setResult(e.target.value as "" | PhoneCallResult)} className="w-auto">
-                <option value="">Any result</option>
+                <option value=""><UiText>Any result</UiText></option>
                 {RESULTS.map((r) => (
                   <option key={r} value={r}>
                     {PHONE_CALL_RESULT_LABELS[r]}
@@ -167,7 +168,7 @@ export function CallsCenter() {
             Last 7 days: called back in <span className="font-medium text-fg">{waitText(report.data.medianWaitMinutes)}</span> typically,{" "}
             {Math.round((report.data.within30m / report.data.calledBack) * 100)}% within 30 min.{" "}
             <Link href="/admin/analytics/operations?view=operations" className="font-medium text-accent hover:underline">
-              Full report
+              <UiText>Full report</UiText>
             </Link>
           </p>
         )}

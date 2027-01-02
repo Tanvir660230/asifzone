@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { UiText } from "@/components/ui/ui-text";
 import { cn } from "@/lib/utils";
 import { chipBase, chipOff, chipOn } from "./chip-styles";
 
@@ -13,7 +14,7 @@ export function FilterChip({
 }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type" | "aria-pressed"> & { on: boolean; count?: ReactNode; children: ReactNode }) {
   return (
     <button type="button" aria-pressed={on} className={cn(chipBase, on ? chipOn : chipOff, "disabled:pointer-events-none disabled:opacity-40", className)} {...rest}>
-      {children}
+      <UiText>{children}</UiText>
       {count !== undefined && count !== null && <span className="tabular-nums text-fg-muted">{count}</span>}
     </button>
   );

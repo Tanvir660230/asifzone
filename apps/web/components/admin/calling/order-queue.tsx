@@ -24,6 +24,7 @@ import { ModifyOrderDialog } from "@/components/admin/orders/detail/modify-order
 import { PriceAdjustDialog } from "@/components/admin/orders/detail/price-adjust-dialog";
 import { AutoDialCountdown, DoneFlash, FLASH_MS, QUICK_FLASH_MS, QueueFooter, type Flash } from "./calling-parts";
 import { forgetRunList, rememberInRun, runList } from "./calling-run";
+import { UiText } from "@/components/ui/ui-text";
 
 /** The flash after each outcome: confirmations and cancellations stand out, everything else is a quiet "saved". */
 function flashFor(outcome: ConfirmationOutcome | "SCHEDULED", order: Order): Flash {
@@ -277,7 +278,7 @@ function OrderCallCard({
           <kbd className="ml-1 rounded border border-line-subtle px-1.5 text-xs font-normal text-fg-muted max-lg:hidden" aria-hidden="true">S</kbd>
         </Button>
         <Link href={`/admin/orders/${order.id}`} target="_blank" className={cn(buttonVariants({ variant: "ghost" }), "min-h-[44px] flex-1 sm:flex-none")}>
-          <ExternalLink size={15} aria-hidden="true" /> Full order
+          <ExternalLink size={15} aria-hidden="true" /> <UiText>Full order</UiText>
         </Link>
       </QueueFooter>
 

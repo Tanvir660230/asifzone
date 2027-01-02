@@ -53,6 +53,7 @@ import { useOwnTags } from "@/hooks/use-own-tags";
 import { TAG_META, primaryTag } from "@/lib/customer-tags";
 import { useProviderCapabilities } from "@/hooks/use-provider-capabilities";
 import { CallLink } from "@/components/admin/softphone/call-link";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 
 const TAG_OPTIONS: CustomerTag[] = [
@@ -170,6 +171,7 @@ function SortableHeader({
 }
 
 export default function CustomersPage() {
+  const words = useUiWords();
   const barRef = useStickyToolbarHeight<HTMLDivElement>();
   const { sms: smsAvailable } = useProviderCapabilities(); // Phase 12 D-4: SMS actions only when SMS is configured
   // Filters, sort and paging live in the address, so a filtered list can be saved, shared and reopened.
@@ -307,7 +309,7 @@ export default function CustomersPage() {
     const tone = primaryTag(customer.tags);
     const toneMeta = tone ? TAG_META[tone] : null;
     // A chip only where it helps decide (ChatGPT consultation 5): "New" is nearly every row, so it is plain quiet text.
-    if (tone === "NEW") return <span className="text-xs text-fg-muted">New</span>;
+    if (tone === "NEW") return <span className="text-xs text-fg-muted"><UiText>New</UiText></span>;
     return toneMeta ? (
       <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", toneMeta.className)}>
         <toneMeta.icon size={11} /> {toneMeta.label}
@@ -394,14 +396,14 @@ export default function CustomersPage() {
         <div className="flex flex-wrap items-center gap-2.5">
           <SearchInput
             wrapperClassName="min-w-0 flex-1 basis-40 sm:w-72 sm:flex-none sm:basis-auto"
-            placeholder="Name, phone, email or order"
+            placeholder={words("Name, phone, email or order")}
             aria-label="Search customers"
             value={search}
             onChange={setSearch}
           />
           <Button variant="outline" size="sm" onClick={() => setShowMoreFilters((v) => !v)} aria-expanded={showMoreFilters} aria-label="More filters" className="max-sm:h-11 max-sm:px-3.5">
             <SlidersHorizontal size={16} aria-hidden="true" />
-            <span className="max-sm:hidden">More filters</span>
+            <span className="max-sm:hidden"><UiText>More filters</UiText></span>
             {activeMoreFiltersCount > 0 && (
               <span className="rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-fg">{activeMoreFiltersCount}</span>
             )}
@@ -424,7 +426,7 @@ export default function CustomersPage() {
         {/* Segments: the customer tags as quiet tabs (the colour stays on each row's tag). */}
         <div role="group" aria-label="Filter by tag" className="flex flex-nowrap items-center gap-1 overflow-x-auto py-0.5 max-sm:shrink-0 max-sm:overflow-visible">
           <FilterChip on={!tag} onClick={() => setUrl({ "f.tag": "" })}>
-            All
+            <UiText>All</UiText>
           </FilterChip>
           {TAG_OPTIONS.map((t) => (
             <FilterChip key={t} on={tag === t} onClick={() => setUrl({ "f.tag": tag === t ? "" : t })}>
@@ -435,10 +437,10 @@ export default function CustomersPage() {
 
         {/* Views: one-click slices of the list. */}
         <div role="group" aria-label="Quick filters" className="flex flex-nowrap items-center gap-1.5 overflow-x-auto py-0.5 max-sm:shrink-0 max-sm:overflow-visible max-sm:border-l max-sm:border-line max-sm:pl-2.5">
-          <span className="mr-1 shrink-0 text-sm font-medium text-fg-muted max-sm:sr-only">Views</span>
+          <span className="mr-1 shrink-0 text-sm font-medium text-fg-muted max-sm:sr-only"><UiText>Views</UiText></span>
           {QUICK_FILTERS.map((f) => (
             <FilterChip key={f.id} on={quickFilter === f.id} onClick={() => selectQuickFilter(f.id)}>
-              {f.label}
+              <UiText>{f.label}</UiText>
             </FilterChip>
           ))}
           <SavedViews listKey="customers" />
@@ -449,12 +451,12 @@ export default function CustomersPage() {
         {showMoreFilters && (
           <div className={cn("ui-card grid grid-cols-1 gap-3 p-4", ownTagOptions.length > 0 ? "sm:grid-cols-4" : "sm:grid-cols-3")}>
             <div>
-              <label className="mb-1 block text-xs font-medium text-fg-muted">District</label>
+              <label className="mb-1 block text-xs font-medium text-fg-muted"><UiText>District</UiText></label>
               <Select
                 value={district}
                 onChange={(e) => setUrl({ "f.district": e.target.value })}
               >
-                <option value="">Any</option>
+                <option value=""><UiText>Any</UiText></option>
                 {BD_ALL_DISTRICTS.map((d) => (
                   <option key={d} value={d}>
                     {d}
@@ -464,13 +466,13 @@ export default function CustomersPage() {
             </div>
             {ownTagOptions.length > 0 && (
               <div>
-                <label htmlFor="customers-own-tag" className="mb-1 block text-xs font-medium text-fg-muted">Your tag</label>
+                <label htmlFor="customers-own-tag" className="mb-1 block text-xs font-medium text-fg-muted"><UiText>Your tag</UiText></label>
                 <Select
                   id="customers-own-tag"
                   value={ownTag}
                   onChange={(e) => setUrl({ "f.own": e.target.value })}
                 >
-                  <option value="">Any</option>
+                  <option value=""><UiText>Any</UiText></option>
                   {ownTagOptions.map((t) => (
                     <option key={t.id} value={t.id}>{t.name}</option>
                   ))}
@@ -484,13 +486,13 @@ export default function CustomersPage() {
               onChange={(v) => setUrl({ "f.field": v })}
               wrap={(label, id, control) => (
                 <div>
-                  <label htmlFor={id} className="mb-1 block text-xs font-medium text-fg-muted">{label}</label>
+                  <label htmlFor={id} className="mb-1 block text-xs font-medium text-fg-muted"><UiText>{label}</UiText></label>
                   {control}
                 </div>
               )}
             />
             <div>
-              <label className="mb-1 block text-xs font-medium text-fg-muted">Min. total spend</label>
+              <label className="mb-1 block text-xs font-medium text-fg-muted"><UiText>Min. total spend</UiText></label>
               <Input
                 type="number"
                 min={0}
@@ -500,7 +502,7 @@ export default function CustomersPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-fg-muted">Min. orders</label>
+              <label className="mb-1 block text-xs font-medium text-fg-muted"><UiText>Min. orders</UiText></label>
               <Input
                 type="number"
                 min={0}
@@ -529,7 +531,7 @@ export default function CustomersPage() {
               <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-fg">
                 {selected.size}
               </span>
-              selected
+              <UiText>selected</UiText>
             </span>
             {smsAvailable && (
               <Button variant="outline" size="sm" onClick={() => setBulkSmsOpen(true)}>
@@ -585,7 +587,7 @@ export default function CustomersPage() {
                     covered by them, showing up as a floating box overlapping the tabs/header. */}
                 <TableHeaderCell aria-sort={ariaSortFor("name")} className="sticky left-0 z-[1] bg-surface">
                   <SortableHeader column="name" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort}>
-                    Customer
+                    <UiText>Customer</UiText>
                   </SortableHeader>
                 </TableHeaderCell>
                 <TableHeaderCell>Phone</TableHeaderCell>
@@ -593,20 +595,20 @@ export default function CustomersPage() {
                 <TableHeaderCell aria-sort={ariaSortFor("totalOrders")}>
                   <div className="flex justify-end">
                     <SortableHeader column="totalOrders" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort}>
-                      Orders
+                      <UiText>Orders</UiText>
                     </SortableHeader>
                   </div>
                 </TableHeaderCell>
                 <TableHeaderCell aria-sort={ariaSortFor("totalSpent")}>
                   <div className="flex justify-end">
                     <SortableHeader column="totalSpent" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort}>
-                      Delivered
+                      <UiText>Delivered</UiText>
                     </SortableHeader>
                   </div>
                 </TableHeaderCell>
                 <TableHeaderCell aria-sort={ariaSortFor("lastOrderAt")}>
                   <SortableHeader column="lastOrderAt" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort}>
-                    Last Order
+                    <UiText>Last Order</UiText>
                   </SortableHeader>
                 </TableHeaderCell>
                 <TableHeaderCell>Status</TableHeaderCell>
@@ -627,7 +629,7 @@ export default function CustomersPage() {
                         testId="customers-empty-filtered"
                         action={
                           <button onClick={clearAllFilters} className="text-sm text-info-fg hover:underline">
-                            Clear all filters
+                            <UiText>Clear all filters</UiText>
                           </button>
                         }
                       />
@@ -704,7 +706,7 @@ export default function CustomersPage() {
               testId="customers-empty-filtered"
               action={
                 <button onClick={clearAllFilters} className="text-sm text-info-fg hover:underline">
-                  Clear all filters
+                  <UiText>Clear all filters</UiText>
                 </button>
               }
             />
@@ -715,7 +717,7 @@ export default function CustomersPage() {
         {!isLoading && items.length > 0 && (
           <div className="flex items-center gap-2 border-b border-line-subtle px-3.5 py-2 text-xs text-fg-muted">
             <Checkbox checked={allSelected} onChange={toggleAll} aria-label="Select all" />
-            Select all on this page
+            <UiText>Select all on this page</UiText>
           </div>
         )}
         {items.map((customer) => (
@@ -743,7 +745,7 @@ export default function CustomersPage() {
             <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 pl-[4.25rem] text-xs text-fg-muted">
               <span className="min-w-0">
                 {customer.totalOrders === 0
-                  ? "No orders yet"
+                  ? words("No orders yet")
                   : `${customer.totalOrders} order${customer.totalOrders === 1 ? "" : "s"}${customer.lastOrderAt ? ` · last ${formatStoreDate(customer.lastOrderAt)}` : ""}`}
               </span>
               {/* "No orders yet" already says new */}
@@ -809,19 +811,19 @@ export default function CustomersPage() {
       >
         <div className="space-y-4">
           <p className="text-sm text-fg-muted">
-            For someone who messaged you directly instead of ordering through the site — you can place orders for
-            them once they&rsquo;re saved here.
+            <UiText>For someone who messaged you directly instead of ordering through the site — you can place orders for
+            them once they&rsquo;re saved here.</UiText>
           </p>
           <div>
-            <label className="mb-1 block text-xs font-medium text-fg-muted">Name</label>
+            <label className="mb-1 block text-xs font-medium text-fg-muted"><UiText>Name</UiText></label>
             <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Full name" autoFocus />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-fg-muted">Phone</label>
+            <label className="mb-1 block text-xs font-medium text-fg-muted"><UiText>Phone</UiText></label>
             <Input value={newPhone} onChange={(e) => setNewPhone(e.target.value)} placeholder="01XXXXXXXXX" />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-fg-muted">Email (optional)</label>
+            <label className="mb-1 block text-xs font-medium text-fg-muted"><UiText>Email (optional)</UiText></label>
             <Input
               type="email"
               value={newEmail}
@@ -830,7 +832,7 @@ export default function CustomersPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-fg-muted">Notes (optional)</label>
+            <label className="mb-1 block text-xs font-medium text-fg-muted"><UiText>Notes (optional)</UiText></label>
             <Textarea
               value={newNotes}
               onChange={(e) => setNewNotes(e.target.value)}

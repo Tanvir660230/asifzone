@@ -4,7 +4,9 @@ Each person picks the language of their own Store Console: the round button with
 It follows them to every device. Nobody else's console changes, and neither do the shop, papers, SMS or anything a customer sees.
 
 In Bangla now: the menu and tabs, search, order, payment and courier statuses, the buttons, labels and column names most pages share, Home,
-the Orders list, one order and New order. Everything else stays in English until its words are added. Numbers, money, dates and names
+the Orders list, one order and New order; Calls and calling mode, Incomplete orders, Today, Packing, Courier, Dispatch scan, Returns in, Returns history,
+Return requests, Exchanges, Part deliveries, Collected less, Order history, the Customers list and My work. Everything else stays in English until its words
+are added, and so do most sentences with a number or a name in them. Numbers, money, dates and names
 (Steadfast, SKU, COD) stay as they are.
 
 ## How it works
@@ -13,7 +15,7 @@ the Orders list, one order and New order. Everything else stays in English until
   so the server already writes the page in the right language.
 - `apps/web/lib/admin/bn.ts` is the list: the English words as the code has them → Bangla.
 - `components/ui/ui-text.tsx`: `<UiText>` shows a phrase in the reader's language; `useUiWords()` gives `t("…")` for placeholders and text built
-  in code. Button, Label, TableHeaderCell, PageHeader, Field, Modal, menus, tabs, empty states and messages use it already.
+  in code. Button, Label, Input and Textarea hints, FilterChip, TableHeaderCell, PageHeader, Field, Modal, menus, tabs, empty states and messages use it already.
 - The shop's own pages never set a language, so nothing changes there.
 
 ## Adding words

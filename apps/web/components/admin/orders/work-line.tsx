@@ -137,7 +137,7 @@ export function WorkLine({ counts, stages, hints = true, layout = "list", classN
               {loading ? (
                 <Skeleton className="mt-1 h-6 w-40" />
               ) : idle ? (
-                <p className="mt-0.5 text-fg-muted">Nothing waiting</p>
+                <p className="mt-0.5 text-fg-muted"><UiText>Nothing waiting</UiText></p>
               ) : (
                 <Link href={workItemHref(stage.primary)} className="mt-0.5 block text-fg hover:underline">
                   <span className="font-display text-2xl tabular-nums tracking-tight">{formatCount(main)}</span>{" "}

@@ -24,6 +24,7 @@ import { getErrorMessage } from "@/lib/api-client";
 import { formatStoreDateTime } from "@/lib/format";
 import { getStoreConfig } from "@/lib/store-config";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * Pieces of an incomplete order (checkout lead) shared by the Incomplete list and calling mode: the courier check, the
@@ -96,7 +97,7 @@ export function LeadDeliveryCheck({ lead, canCheck }: { lead: CheckoutLeadDto; c
         <ShieldCheck size={14} aria-hidden="true" /> Check delivery
       </Button>
     ) : (
-      <span className="text-xs text-fg-muted">Delivery not checked yet</span>
+      <span className="text-xs text-fg-muted"><UiText>Delivery not checked yet</UiText></span>
     );
   }
   const label = risk === "new" ? "New to courier — no parcels yet" : `Delivered ${Math.round(score.successRate ?? 0)}% of ${score.volumeRange ?? score.total} parcels`;
@@ -107,7 +108,7 @@ export function LeadDeliveryCheck({ lead, canCheck }: { lead: CheckoutLeadDto; c
         title={score.checkedAt ? `Checked ${formatStoreDateTime(score.checkedAt)}` : undefined}
       >
         <ShieldCheck size={13} aria-hidden="true" />
-        {label}
+        <UiText>{label}</UiText>
       </span>
       {score.fraudReports > 0 && (
         <span className="rounded-full bg-danger-soft px-2.5 py-1 text-xs font-medium text-danger-fg">
@@ -130,7 +131,7 @@ export function LeadDeliveryCheck({ lead, canCheck }: { lead: CheckoutLeadDto; c
 
 /** How this phone's earlier orders in this store ended. */
 export function LeadOrderHistory({ lead }: { lead: CheckoutLeadDto }) {
-  if (lead.earlierOrders === 0) return <span className="text-xs text-fg-muted">First time here</span>;
+  if (lead.earlierOrders === 0) return <span className="text-xs text-fg-muted"><UiText>First time here</UiText></span>;
   const h = lead.history;
   const parts: Array<{ text: string; bad?: boolean }> = [];
   if (h.delivered) parts.push({ text: `${h.delivered} delivered` });
@@ -181,7 +182,7 @@ export function useNotInterested() {
       <Textarea aria-label="Note" rows={2} maxLength={500} placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
       <label className="flex min-h-[40px] items-center gap-2 text-sm text-fg">
         <Checkbox checked={noContact} onChange={() => setNoContact((v) => !v)} />
-        They asked us not to call again
+        <UiText>They asked us not to call again</UiText>
       </label>
     </div>
   );

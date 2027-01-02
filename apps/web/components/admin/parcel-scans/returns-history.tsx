@@ -29,6 +29,7 @@ import { formatCount, formatPriceWhole, formatStoreTime } from "@/lib/format";
 import { getStoreConfig } from "@/lib/store-config";
 import { FilterChip } from "@/components/admin/filters";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 /**
  * Returns history — every parcel that came back, by store day (GET /api/parcel-scans/returns-history). Phone first: a
@@ -75,6 +76,7 @@ const pieceTotal = (p: ReturnPieces) => p.good + p.damaged + p.missing + p.wrong
 const pcs = (n: number) => `${formatCount(n)} ${n === 1 ? "pc" : "pcs"}`;
 
 export function ReturnsHistory() {
+  const words = useUiWords();
   const today = useMemo(() => businessDate(new Date(), getStoreConfig().timezone), []);
   const [preset, setPreset] = useState<Preset>("7d");
   const [day, setDay] = useState<string | null>(null);
@@ -130,7 +132,7 @@ export function ReturnsHistory() {
           <SearchInput
             value={search}
             onChange={setSearch}
-            placeholder="Order, phone or name…"
+            placeholder={words("Order, phone or name…")}
             aria-label="Search returns"
             wrapperClassName="min-w-0 flex-1"
             data-testid="returns-history-search"
@@ -188,7 +190,7 @@ export function ReturnsHistory() {
             </>
           )}
 
-          {data.truncated && <p className="rounded-xl bg-info-soft px-3 py-2 text-sm text-info-fg lg:col-start-1">Showing the newest 500 parcels. Pick a shorter range to see the rest.</p>}
+          {data.truncated && <p className="rounded-xl bg-info-soft px-3 py-2 text-sm text-info-fg lg:col-start-1"><UiText>Showing the newest 500 parcels. Pick a shorter range to see the rest.</UiText></p>}
 
           <div className={searching ? "lg:col-span-2" : "lg:col-start-1"}>
           {shown.length === 0 ? (
@@ -202,7 +204,7 @@ export function ReturnsHistory() {
                 description="Parcels show here once they are received on Returns in."
                 action={
                   <Link href="/admin/orders/returns-in" className={buttonVariants({ variant: "outline", size: "sm" })}>
-                    Open Returns in
+                    <UiText>Open Returns in</UiText>
                   </Link>
                 }
               />
@@ -280,9 +282,9 @@ function Figures({ history, day }: { history: History; day: ReturnsHistoryDay | 
 function Figure({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="min-w-0">
-      <p className="text-xs text-fg-muted">{label}</p>
+      <p className="text-xs text-fg-muted"><UiText>{label}</UiText></p>
       <p className="mt-0.5 text-xl font-semibold tabular-nums tracking-tight text-fg">{value}</p>
-      {sub && <p className="truncate text-xs text-fg-subtle">{sub}</p>}
+      {sub && <p className="truncate text-xs text-fg-subtle"><UiText>{sub}</UiText></p>}
     </div>
   );
 }
@@ -303,7 +305,7 @@ function WaitingOnCustomer({ waiting }: { waiting: ReturnsWaitingParcel[] }) {
         <AlertTriangle size={15} className="text-warning-fg" aria-hidden="true" />
         Our pieces still out · {waiting.length}
       </h2>
-      <p className="mt-0.5 text-xs text-fg-muted">A different item came back, or something was missing. Call the customer; receive it on Returns in when it comes back.</p>
+      <p className="mt-0.5 text-xs text-fg-muted"><UiText>A different item came back, or something was missing. Call the customer; receive it on Returns in when it comes back.</UiText></p>
       <ul className="mt-2 divide-y divide-line-subtle">
         {shown.map((w) => {
           const days = Math.floor((now - new Date(w.since).getTime()) / DAY_MS);
@@ -357,7 +359,7 @@ function Insights({ history }: { history: History }) {
       {items.length > 0 && (
         <section className="ui-card p-4" aria-labelledby="returns-top-items">
           <h2 id="returns-top-items" className="ui-subheading">
-            Comes back most
+            <UiText>Comes back most</UiText>
           </h2>
           <ol className="mt-2 space-y-1.5">
             {items.map((i) => (
@@ -376,9 +378,9 @@ function Insights({ history }: { history: History }) {
         <section className="rounded-2xl border border-warning-line bg-warning-soft/50 p-4" aria-labelledby="returns-repeat-customers">
           <h2 id="returns-repeat-customers" className="ui-subheading flex items-center gap-1.5">
             <AlertTriangle size={15} className="text-warning-fg" aria-hidden="true" />
-            Sent back more than once
+            <UiText>Sent back more than once</UiText>
           </h2>
-          <p className="mt-0.5 text-xs text-fg-muted">In the last 180 days — call before sending them the next one.</p>
+          <p className="mt-0.5 text-xs text-fg-muted"><UiText>In the last 180 days — call before sending them the next one.</UiText></p>
           <ul className="mt-2 divide-y divide-line-subtle">
             {customers.map((c) => (
               <li key={c.phone} className="flex items-center gap-2 py-1.5">
@@ -460,7 +462,7 @@ function ParcelRow({ parcel: p }: { parcel: ReturnsHistoryParcel }) {
           <Badge variant={outcome.variant}>{outcome.label}</Badge>
           <PieceChips pieces={p.pieces} />
           {p.earlierReturns > 0 && <Badge variant="warning">Sent back {p.earlierReturns === 1 ? "once" : `${p.earlierReturns}×`} before</Badge>}
-          {p.corrected && <Badge variant="outline">Corrected</Badge>}
+          {p.corrected && <Badge variant="outline"><UiText>Corrected</UiText></Badge>}
         </div>
       </button>
       {open && (
@@ -481,32 +483,32 @@ function ParcelRow({ parcel: p }: { parcel: ReturnsHistoryParcel }) {
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-fg-muted">Scanned back on a quick receipt — open Returns in to say what was in it.</p>
+            <p className="text-sm text-fg-muted"><UiText>Scanned back on a quick receipt — open Returns in to say what was in it.</UiText></p>
           )}
           {p.note && <p className="rounded-xl bg-surface-muted px-3 py-2 text-sm text-fg-muted">{p.note}</p>}
           <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-fg-muted">
             {p.by && (
               <>
-                <dt>Received by</dt>
+                <dt><UiText>Received by</UiText></dt>
                 <dd className="text-right text-fg">{p.by}</dd>
               </>
             )}
             {p.value !== null && p.value > 0 && (
               <>
-                <dt>Worth</dt>
+                <dt><UiText>Worth</UiText></dt>
                 <dd className="text-right tabular-nums text-fg">{formatPriceWhole(p.value)}</dd>
               </>
             )}
             {p.returnCharge !== null && p.returnCharge > 0 && (
               <>
-                <dt>Return charge</dt>
+                <dt><UiText>Return charge</UiText></dt>
                 <dd className="text-right tabular-nums text-fg">{formatPriceWhole(p.returnCharge)}</dd>
               </>
             )}
           </dl>
           <div className="flex items-center gap-1">
             <Link href={`/admin/orders/${p.orderId}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "flex-1 sm:flex-none")}>
-              Open order
+              <UiText>Open order</UiText>
             </Link>
             <ContactButtons phone={p.customerPhone} name={p.customerName} orderId={p.orderId} />
           </div>
