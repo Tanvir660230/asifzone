@@ -6,10 +6,16 @@ type Words = (phrase: string) => string;
 /** Each part between " · " and " — " on its own; a part that isn't in the list (a name) stays. */
 const pieces = (t: Words, text: string) => text.split(/( · | — )/).map((p) => (p === " · " || p === " — " ? p : t(p))).join("");
 
+/** "Facebook", "Facebook ads", "Other websites": where a visit came from (apps/api traffic.service.ts). */
+export function channelName(t: Words, label: string): string {
+  const ads = /^(.+) ads$/.exec(label);
+  return ads ? t("{channel} ads").replace("{channel}", () => t(ads[1]!)) : t(label);
+}
+
 /** "Orders", "Visits from Facebook": what was unusual. */
 export function anomalyName(t: Words, label: string): string {
   const from = /^Visits from (.+)$/.exec(label);
-  return from ? t("Visits from {channel}").replace("{channel}", () => t(from[1]!)) : t(label);
+  return from ? t("Visits from {channel}").replace("{channel}", () => channelName(t, from[1]!)) : t(label);
 }
 
 /** One line of the daily brief (apps/api daily-brief.ts). */
@@ -35,4 +41,22 @@ export function courierReason(t: Words, reason: string): string {
   if (!others) return t(reason);
   const each = others[2]!.replace(/\d+ of \d+/g, (count) => t(count));
   return `${t(others[1]!)} (${each})`;
+}
+
+/** A product to-do's title (apps/api product-actions.ts): the size and colour in it stay. */
+export function productActionTitle(t: Words, title: string): string {
+  const gone = /^(.+) is sold out$/.exec(title);
+  if (gone) return t("{item} is sold out").replace("{item}", () => gone[1]!);
+  const restock = /^Restock (.+) — (about \d+ days? left)$/.exec(title);
+  if (restock) return `${t("Restock {item}").replace("{item}", () => restock[1]!)} — ${t(restock[2]!)}`;
+  return t(title);
+}
+
+/** Why an order wasn't reported to an ad platform (apps/api delivered.ts, messaging-purchase.ts). A platform's own error stays. */
+export function adSignalReason(t: Words, reason: string): string {
+  const now = /^order is (.+) now$/.exec(reason);
+  if (now) return t("order is {status} now").replace("{status}", () => t(now[1]!.charAt(0).toUpperCase() + now[1]!.slice(1)));
+  const chat = /^(.+) chats cannot be reported to Meta$/.exec(reason);
+  if (chat) return t("{channel} chats cannot be reported to Meta").replace("{channel}", () => chat[1]!);
+  return t(reason);
 }

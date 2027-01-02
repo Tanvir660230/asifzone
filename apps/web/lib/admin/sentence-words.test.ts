@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { wordFor } from "@/lib/ui-words";
 import { BN } from "./bn";
-import { anomalyName, briefLine, courierReason } from "./sentence-words";
+import { adSignalReason, anomalyName, briefLine, channelName, courierReason, productActionTitle } from "./sentence-words";
 
 // Sentences the server and the shared package put together, often with a name inside (a product, a person, a courier): the fixed
 // words change language, the names never do. The English goes in exactly as daily-brief.ts, order-risk.ts and courier-trust.ts write it.
@@ -49,6 +49,35 @@ describe("sentences with names in them", () => {
     for (const line of BRIEF) expect(briefLine(t, line).replace(names, ""), line).not.toMatch(/[A-Za-z]/);
     for (const line of REASONS) expect(courierReason(t, line).replace(names, ""), line).not.toMatch(/[A-Za-z]/);
     expect(anomalyName(t, "Visits from TikTok")).toContain("TikTok");
+  });
+
+  it("says what to do about a product, and keeps its size and colour", () => {
+    // as product-actions.ts writes them
+    expect(productActionTitle(t, "M / Black is sold out")).toBe("M / Black শেষ");
+    expect(productActionTitle(t, "Restock 42 / Navy — about 1 day left")).toBe("42 / Navy আবার আনুন — আর প্রায় 1 দিন চলবে");
+    for (const title of ["M is sold out", "Restock M — about 3 days left", "Refused 30% of the time", "Many look, few add to cart", "৳12,300 of stock not selling", "Converts well — show it to more people"]) {
+      expect(productActionTitle(same, title)).toBe(title);
+      expect(productActionTitle(t, title).replace(/^M /, ""), title).not.toMatch(/[A-Za-z]/);
+    }
+    for (const detail of ["Ordered 12 times in the last 30 days", "12 left, selling about 1.5 a day", "3 of 10 parcels came back (store: 12%) — check it matches the photos and sizes", "1,300 views, 1.2% added to cart (store: 3.0%) — check photos, price and size info", "No orders in 60 days — discount it, bundle it or stop restocking", "5.0% of viewers order (store: 2.0%) from only 120 views"])
+      expect(t(detail), detail).not.toMatch(/[A-Za-z]/);
+  });
+
+  it("says why an order wasn't reported to an ad platform", () => {
+    expect(adSignalReason(t, "order is cancelled now")).toBe("অর্ডারের অবস্থা এখন: বাতিল হয়েছে");
+    expect(adSignalReason(t, "instagram chats cannot be reported to Meta")).toMatch(/^instagram চ্যাট/);
+    expect(adSignalReason(t, "delivered more than 7 days ago (Meta's limit)")).toMatch(/^7 দিনের/);
+    expect(adSignalReason(t, "browser details already wiped (over 90 days)")).toMatch(/90 দিনের/);
+    // the platform's own error
+    expect(adSignalReason(t, "Meta 500: try again")).toBe("Meta 500: try again");
+    for (const reason of ["order is partly returned now", "instagram chats cannot be reported to Meta"]) expect(adSignalReason(same, reason).toLowerCase()).toBe(reason.toLowerCase());
+  });
+
+  it("names a channel and its ads", () => {
+    expect(channelName(t, "Facebook ads")).toBe("Facebook বিজ্ঞাপন");
+    expect(channelName(t, "Other websites")).toBe("অন্য ওয়েবসাইট");
+    expect(channelName(t, "Friend or family · told staff")).toBe("বন্ধু বা আত্মীয় · স্টাফকে বলেছে");
+    expect(channelName(same, "TikTok ads")).toBe("TikTok ads");
   });
 
   it("keeps every figure", () => {

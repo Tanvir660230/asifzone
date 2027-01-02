@@ -37,10 +37,26 @@ describe("the console in Bangla", () => {
     }
   });
   it("keeps no phrase the code no longer says", () => {
-    const code = plain([join(WEB, "app", "admin"), join(WEB, "components"), join(WEB, "lib"), join(WEB, "..", "..", "packages", "shared", "src"), join(WEB, "..", "api", "src")].flatMap(files).map((f) => readFileSync(f, "utf8")).join("\n")).replace(/\\"/g, '"');
+    const texts = [join(WEB, "app", "admin"), join(WEB, "components"), join(WEB, "lib"), join(WEB, "..", "..", "packages", "shared", "src"), join(WEB, "..", "api", "src")]
+      .flatMap(files)
+      .map((f) => plain(readFileSync(f, "utf8")).replace(/\\"/g, '"'));
+    const code = texts.join("\n");
+    // Thousands of phrases in 14 MB of code: look first only in the files that hold the phrase's rarest word.
+    const wordsOf = (x: string) => x.match(/[A-Za-z0-9]+/g) ?? [];
+    const holding = new Map<string, string[]>();
+    for (const text of texts)
+      for (const w of new Set(wordsOf(text))) {
+        const list = holding.get(w);
+        if (list) list.push(text);
+        else holding.set(w, [text]);
+      }
+    const inCode = (k: string) => {
+      const rarest = wordsOf(k).map((w) => holding.get(w) ?? []).sort((a, b) => a.length - b.length)[0] ?? [];
+      return rarest.some((text) => text.includes(k)) || code.includes(k);
+    };
     // A sentence with figures is put together in code (`${plural(n, "item")} waiting`), so only its words can be looked for.
-    const has = (w: string) => code.includes(w) || (w.endsWith("s") && code.includes(w.slice(0, -1)));
-    const said = (k: string) => (/\{(?:n\d*|[a-z])\}/.test(k) ? k.replace(/\{(?:n\d*|[a-z])\}/g, " ").split(/[\s,:]+/).every(has) : code.includes(k));
+    const has = (w: string) => inCode(w) || (w.endsWith("s") && inCode(w.slice(0, -1)));
+    const said = (k: string) => (/\{(?:n\d*|[a-z])\}/.test(k) ? k.replace(/\{(?:n\d*|[a-z])\}/g, " ").split(/[\s,:]+/).every(has) : inCode(k));
     expect(Object.keys(BN).filter((k) => !said(k))).toEqual([]);
   });
   it("keeps every figure of a sentence", () => {

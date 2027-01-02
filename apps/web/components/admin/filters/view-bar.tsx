@@ -8,6 +8,7 @@ import { notifyUrlStateChange } from "@/hooks/use-url-state";
 import * as adminHomeApi from "@/lib/api/admin-home";
 import { savedViewKeys } from "@/lib/query-keys";
 import { SaveViewButton } from "./save-view-button";
+import { useUiWords } from "@/components/ui/ui-text";
 
 /**
  * Views (P1.8 saved-view foundation): a named query string for a list screen. System views are declared by the screen
@@ -86,13 +87,14 @@ export function useSavedViews(listKey: string) {
 }
 
 export function ViewBar({ listKey, systemViews, activeViewId, search }: { listKey: string; systemViews: ListView[]; activeViewId: string; search: string }) {
+  const t = useUiWords();
   const { views, save, remove, saving } = useSavedViews(listKey);
   const all = [...systemViews.map((v) => ({ ...v, system: true })), ...views];
   const currentQuery = currentViewQuery(search);
   const matching = all.find((v) => v.id === activeViewId) ?? all.find((v) => currentViewQuery(v.query) === currentQuery);
 
   return (
-    <div role="tablist" aria-label="Views" className="flex flex-wrap items-center gap-1 border-b border-line-subtle">
+    <div role="tablist" aria-label={t("Views")} className="flex flex-wrap items-center gap-1 border-b border-line-subtle">
       {all.map((view) => {
         const active = matching?.id === view.id;
         return (
@@ -104,10 +106,10 @@ export function ViewBar({ listKey, systemViews, activeViewId, search }: { listKe
               onClick={() => applyView(view)}
               className={cn("-mb-px border-b-2 px-3 py-2 text-sm font-medium", active ? "border-accent text-fg" : "border-transparent text-fg-subtle hover:text-fg")}
             >
-              {view.label}
+              {"system" in view ? t(view.label) : view.label}
             </button>
             {view.mine && (
-              <button type="button" onClick={() => remove(view.id)} aria-label={`Delete view ${view.label}`} className="text-line-strong hover:text-fg-muted">
+              <button type="button" onClick={() => remove(view.id)} aria-label={t("Delete view {name}").replace("{name}", () => view.label)} className="text-line-strong hover:text-fg-muted">
                 <X size={12} />
               </button>
             )}

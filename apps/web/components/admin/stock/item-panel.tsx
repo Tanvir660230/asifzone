@@ -24,6 +24,7 @@ import { CountState, LotsSection, SizePlan } from "./item-extras";
 import { BOUGHT_POLICY_WORDS } from "./policy-sheet";
 import { num, spacedUnit, variantWords } from "./stock-shared";
 import { UiText } from "@/components/ui/ui-text";
+import { stockReasonLabel } from "@/lib/admin/stock-reasons";
 
 /**
  * One item from the stock list (docs/STOCK_HUB.md §7): its figures, stock value, available-vs-reserved split, recent
@@ -37,17 +38,6 @@ export interface ItemActions {
   onReorder?: () => void;
   onCount?: () => void;
 }
-
-const MOVEMENT_LABEL: Record<string, string> = {
-  ORDER: "Order",
-  CANCELLATION: "Cancelled",
-  RETURN: "Return",
-  RESTOCK: "Restock",
-  ADJUSTMENT: "Adjustment",
-  IMPORT: "Import",
-  DAMAGED: "Damaged",
-  LOST: "Lost",
-};
 
 const subtitleOf = (item: StockListItem) => (item.group === "FILL_TO_ORDER" ? `${spacedUnit(variantWords(item))} · filled when orders come` : item.group === "MATERIAL" ? "Material" : variantWords(item));
 
@@ -219,7 +209,7 @@ function RecentMovements({ variantId }: { variantId: string }) {
           {rows.map((m) => (
             <li key={m.id} className="flex items-center justify-between gap-2 px-3 py-2">
               <div className="min-w-0">
-                <span className="font-medium text-fg">{MOVEMENT_LABEL[m.reason] ?? m.reason}</span>
+                <span className="font-medium text-fg"><UiText>{stockReasonLabel(m.reason)}</UiText></span>
                 <span className="ml-1.5 text-fg-subtle">{formatBookDate(m.createdAt.slice(0, 10))}</span>
                 {m.note && <p className="truncate text-fg-muted">{m.note}</p>}
               </div>

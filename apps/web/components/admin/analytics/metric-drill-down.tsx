@@ -11,7 +11,7 @@ import { SegmentedControl } from "@/components/ui/tabs";
 import { getMetrics, type MetricsParams } from "@/lib/api/metrics";
 import { GROUPING_LABEL, metricDrillHref } from "@/lib/admin/metric-drill";
 import { formatCount, formatPrice } from "@/lib/format";
-import { paymentMethodLabel } from "@/components/admin/orders/order-filters";
+import { splitLabel } from "@/lib/admin/split-label";
 import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 /** Groupings offered first — the breakdowns an owner asks for most; time comes last. */
@@ -45,7 +45,7 @@ export function MetricDrillDown({ target, onClose }: { target: DrillTarget | nul
   const fmt = (v: number) => (def?.unit === "money" ? formatPrice(v) : def?.unit === "ratio" ? `${(v * 100).toFixed(1)}%` : formatCount(v));
   const isTime = active === "day" || active === "month";
   const rows = (data?.groups ?? [])
-    .map((g) => ({ key: g.key, label: active === "payment_method" ? t(paymentMethodLabel(g.key)) : g.label, value: g.metrics[target?.metric ?? ""] ?? 0 }))
+    .map((g) => ({ key: g.key, label: active ? splitLabel(t, active, g) : g.label, value: g.metrics[target?.metric ?? ""] ?? 0 }))
     .filter((r) => isTime || r.value !== 0)
     .sort((a, b) => (isTime ? a.key.localeCompare(b.key) : b.value - a.value));
   const max = Math.max(1, ...rows.map((r) => Math.abs(r.value)));

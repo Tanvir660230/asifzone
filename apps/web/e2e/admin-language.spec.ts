@@ -74,7 +74,7 @@ test("a person reads their own console in Bangla, and goes back to English", asy
     await expect(page.getByRole("heading", { name: "আপনার ছাপার কাগজ" })).toBeVisible(NAV);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     // Reports: what each of these shows whatever the store sold.
-    for (const [path, heading] of [["overview", "কী বদলেছে"], ["overview?view=overview", "ব্যবসার সারসংক্ষেপ"], ["sales", "বিক্রির খুঁটিনাটি"], ["operations", "কোন সময়ে কত অর্ডার"]] as const) {
+    for (const [path, heading] of [["overview", "কী বদলেছে"], ["overview?view=overview", "ব্যবসার সারসংক্ষেপ"], ["sales", "বিক্রির খুঁটিনাটি"], ["operations", "কোন সময়ে কত অর্ডার"], ["products?view=products", "পণ্যের খুঁটিনাটি"], ["products?view=inventory", "স্টকের খুঁটিনাটি"], ["customers", "কাস্টমারের খুঁটিনাটি"], ["marketing?view=visitors", "ভিজিটরের হিসাব"], ["marketing?view=journey", "ভিজিটরের পথ"], ["custom", "নিজের মতো"]] as const) {
       await page.goto(`/admin/analytics/${path}`, NAV);
       await expect(page.getByRole("heading", { name: heading })).toBeVisible(NAV);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBeLessThanOrEqual(0);
