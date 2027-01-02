@@ -10,6 +10,10 @@ export type OwnFieldType = (typeof OWN_FIELD_TYPES)[number];
 export const OWN_FIELD_PLACES = ["orders", "customers"] as const;
 export type OwnFieldPlace = (typeof OWN_FIELD_PLACES)[number];
 
+/** Whether New order asks for an order field: not at all, asked, or the order can't be made without it. */
+export const OWN_FIELD_NEW_ORDER = ["no", "ask", "must"] as const;
+export type OwnFieldNewOrder = (typeof OWN_FIELD_NEW_ORDER)[number];
+
 export const OWN_FIELD_NAME_MAX = 40;
 export const OWN_FIELD_TEXT_MAX = 300;
 export const OWN_FIELDS_MAX = 30;
@@ -29,6 +33,10 @@ export interface OwnField {
   choices: OwnFieldChoice[];
   /** Also shown on the row in the list. */
   inList: boolean;
+  /** Orders only; "no" on any other place. */
+  newOrder: OwnFieldNewOrder;
+  /** Orders only: also printed on the packing sheet. */
+  onPacking: boolean;
   hidden: boolean;
 }
 /** `version` changes with every save: a page opened before someone else's change can't overwrite it. */
@@ -52,6 +60,8 @@ const ownFieldSchema = z.object({
   place: z.enum(OWN_FIELD_PLACES),
   choices: z.array(z.object({ id: z.string().regex(/^opt_[a-z0-9]{6,32}$/), label: z.string().trim().min(1, "Write something for each choice").max(OWN_FIELD_NAME_MAX), hidden: z.boolean() })).max(OWN_FIELD_CHOICES_MAX),
   inList: z.boolean(),
+  newOrder: z.enum(OWN_FIELD_NEW_ORDER).default("no"),
+  onPacking: z.boolean().default(false),
   hidden: z.boolean(),
 });
 export const updateOwnFieldsSchema = z.object({ fields: z.array(ownFieldSchema).max(OWN_FIELDS_MAX), version: z.string().max(64) });
@@ -61,6 +71,8 @@ export type UpdateOwnFieldsInput = z.infer<typeof updateOwnFieldsSchema>;
 export const ownFieldValuesSchema = z.object({
   values: z.record(fieldId, z.string().max(2000).nullable()).refine((v) => Object.keys(v).length > 0 && Object.keys(v).length <= OWN_FIELDS_MAX, "Nothing to save"),
 });
+/** The fields filled in on New order: field id → what was typed. */
+export const newOrderFieldsSchema = z.record(fieldId, z.string().max(2000)).refine((v) => Object.keys(v).length <= OWN_FIELDS_MAX, "Too many fields");
 export type OwnFieldValuesInput = z.infer<typeof ownFieldValuesSchema>;
 
 const tidy = (s: string) => s.trim().replace(/\s+/g, " ");
@@ -76,7 +88,9 @@ export function mergeOwnFields(current: readonly OwnField[], next: readonly OwnF
     const choices = f.type === "choice" ? f.choices.map((c) => ({ ...c, label: tidy(c.label) })) : [];
     const kept = new Set(choices.map((c) => c.id));
     choices.push(...(old?.choices ?? []).filter((c) => !kept.has(c.id)).map((c) => ({ ...c, hidden: true })));
-    fields.push({ ...f, name: tidy(f.name), choices });
+    // An older saved list (put back from the history) has no word on New order or the packing sheet.
+    const order = f.place === "orders" ? { newOrder: f.newOrder ?? "no", onPacking: f.onPacking ?? false } : { newOrder: "no" as const, onPacking: false };
+    fields.push({ ...f, ...order, name: tidy(f.name), choices });
   }
   const ids = new Set(fields.map((f) => f.id));
   if (ids.size !== fields.length) return { problem: "The same field is in the list twice" };
@@ -121,6 +135,21 @@ export function parseOwnFieldValue(field: Pick<OwnField, "type" | "choices">, ra
     case "choice":
       return field.choices.some((c) => c.id === v && (!c.hidden || v === kept)) ? { value: v } : { problem: "Pick one of the choices" };
   }
+}
+
+/** What New order filled in, ready to store. A field that must be filled in and isn't is a problem. */
+export function readNewOrderFields(fields: readonly OwnField[], typed: Record<string, string> = {}): { values: Record<string, string> } | { problem: string; fieldId: string } {
+  const offered = offeredOwnFields(fields, "orders");
+  const gone = Object.keys(typed).find((id) => typed[id]!.trim() && !offered.some((f) => f.id === id));
+  if (gone) return { problem: "One of your fields was switched off just now. Check the form and save again", fieldId: gone };
+  const values: Record<string, string> = {};
+  for (const f of offered) {
+    const parsed = parseOwnFieldValue(f, typed[f.id] ?? null);
+    if ("problem" in parsed) return { problem: `${f.name}: ${parsed.problem}`, fieldId: f.id };
+    if (parsed.value !== null) values[f.id] = parsed.value;
+    else if (f.newOrder === "must") return { problem: `Fill in ${f.name}`, fieldId: f.id };
+  }
+  return { values };
 }
 
 /** A stored value as staff read it. */

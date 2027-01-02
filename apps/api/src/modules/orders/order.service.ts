@@ -29,7 +29,7 @@ import {
   transitionReasonMissing, sellsPastShelf, checkoutDistrict, readBdAddress, businessDayStartUtc, searchTextForms, shiftDay } from "@clothing-brand/shared";
 import { priceCutNeedsApproval, readAlertNumbers, type PriceCutPolicy } from "@clothing-brand/shared";
 import { ownTagsOfCustomers, ownTagsOfOrders } from "../own-tags/own-tags.service";
-import { getOwnFields, orderOwnFieldWhere, ownFieldsOf } from "../own-fields/own-fields.service";
+import { checkNewOrderFields, getOwnFields, orderOwnFieldWhere, ownFieldsOf, saveOwnFieldValues } from "../own-fields/own-fields.service";
 import { APPROVE_PRICE_CUT, getApprovalPolicy, requestPriceCut } from "../../domain/orders/price-approval.service";
 import type {
   CheckoutInput,
@@ -808,6 +808,7 @@ export async function createManualOrder(input: AdminCreateOrderInput, adminId: s
   if (input.conversationId && !(await prisma.conversation.findUnique({ where: { id: input.conversationId }, select: { id: true } }))) {
     throw AppError.notFound("That conversation no longer exists");
   }
+  const ownFields = await checkNewOrderFields(input.ownFields);
   // ERP OS W4: a staff member without orders.approve_price_cut whose agreed total cuts past the owner's limit.
   const approvalPolicy = staffPricing?.finalTotal !== undefined && permissions && !permissions.includes(APPROVE_PRICE_CUT) ? await getApprovalPolicy() : null;
   const create = (pricing: StaffPricing | undefined, words: string) =>
@@ -841,6 +842,7 @@ export async function createManualOrder(input: AdminCreateOrderInput, adminId: s
   if (input.conversationId || input.heardFrom) {
     await prisma.order.update({ where: { id: order.id }, data: { ...(input.conversationId ? { conversationId: input.conversationId } : {}), ...(input.heardFrom ? { heardFrom: input.heardFrom } : {}) } });
   }
+  if (Object.keys(ownFields).length) await saveOwnFieldValues("orders", order.id, { values: ownFields }, adminId);
   // Entered from an incomplete order (Orders › Incomplete › Create order): that lead is now this order.
   if (input.checkoutLeadId) await markLeadOrderedByStaff(input.checkoutLeadId, order.id, adminId);
 
@@ -1305,7 +1307,7 @@ export async function listOrders(query: OrderListQuery, { withSource = true }: {
     findPossibleDuplicates(result.items.map((o) => o.id)),
     withSource ? orderSourcesOrNothing(result.items) : Promise.resolve(null),
     ownTagsOfOrders(result.items.map((o) => o.id)),
-    ownFieldsOf("orders", result.items.map((o) => o.id), { listOnly: true }),
+    ownFieldsOf("orders", result.items.map((o) => o.id), { only: "list" }),
   ]);
 
   return {

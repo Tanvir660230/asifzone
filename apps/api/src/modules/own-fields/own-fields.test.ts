@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { mergeOwnFields, offeredOwnFields, orderListQuerySchema, ownFieldText, parseOwnFieldValue, readOwnFieldFilter, type OwnField } from "@clothing-brand/shared";
+import { mergeOwnFields, offeredOwnFields, orderListQuerySchema, ownFieldText, parseOwnFieldValue, readNewOrderFields, readOwnFieldFilter, type OwnField } from "@clothing-brand/shared";
 
-const field = (id: string, name: string, more: Partial<OwnField> = {}): OwnField => ({ id: `fld_${id}`, name, type: "text", place: "orders", choices: [], inList: false, hidden: false, ...more });
+const field = (id: string, name: string, more: Partial<OwnField> = {}): OwnField => ({ id: `fld_${id}`, name, type: "text", place: "orders", choices: [], inList: false, newOrder: "no", onPacking: false, hidden: false, ...more });
 const choice = (id: string, label: string, hidden = false) => ({ id: `opt_${id}`, label, hidden });
 
 describe("the store's own fields", () => {
@@ -49,6 +49,20 @@ describe("the store's own fields", () => {
   it("reads a value back in words", () => {
     const text = (type: OwnField["type"], v: string) => ownFieldText({ type, choices: [choice("old001", "Old", true)] }, v);
     expect([text("number", "1250.5"), text("date", "2027-01-05"), text("yesno", "no"), text("choice", "opt_old001")]).toEqual(["1,250.5", "5 Jan 2027", "No", "Old"]);
+  });
+
+  it("asks on New order and prints only for orders; an older saved list has neither", () => {
+    const customer = field("cccccc", "Birthday", { place: "customers", newOrder: "must", onPacking: true });
+    const { newOrder: _n, onPacking: _p, ...older } = field("aaaaaa", "Gift note");
+    expect(mergeOwnFields([], [customer, older as OwnField])).toEqual({ fields: [{ ...customer, newOrder: "no", onPacking: false }, field("aaaaaa", "Gift note")] });
+  });
+
+  it("reads what New order filled in, and says which field is missing or wrong", () => {
+    const fields = [field("aaaaaa", "Gift note", { newOrder: "ask" }), field("bbbbbb", "Pieces", { type: "number", newOrder: "must" }), field("cccccc", "Birthday", { place: "customers" }), field("dddddd", "Old", { hidden: true, newOrder: "must" })];
+    expect(readNewOrderFields(fields, { fld_aaaaaa: " ", fld_bbbbbb: "1,200" })).toEqual({ values: { fld_bbbbbb: "1200" } });
+    expect(readNewOrderFields(fields)).toEqual({ problem: "Fill in Pieces", fieldId: "fld_bbbbbb" });
+    expect(readNewOrderFields(fields, { fld_bbbbbb: "two" })).toMatchObject({ fieldId: "fld_bbbbbb" });
+    for (const id of ["fld_cccccc", "fld_dddddd"]) expect(readNewOrderFields(fields, { fld_bbbbbb: "1", [id]: "x" })).toMatchObject({ fieldId: id });
   });
 
   it("a list filter is a field, or a field and a value", () => {

@@ -755,7 +755,7 @@ export async function listCustomersAdmin(query: CustomerListQuery) {
   const [customers, ownTags, ownFields, lastSmsByCustomer] = await Promise.all([
     prisma.customer.findMany({ where: { id: { in: ids } }, select: adminSelect }),
     ownTagsOfCustomers(ids),
-    ownFieldsOf("customers", ids, { listOnly: true }),
+    ownFieldsOf("customers", ids, { only: "list" }),
     // "Last SMS sent" per row — one grouped query for just this page.
     prisma.campaignRecipient.groupBy({ by: ["customerId"], where: { customerId: { in: ids }, sentAt: { not: null } }, _max: { sentAt: true } }),
   ]);

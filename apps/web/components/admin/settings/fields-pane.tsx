@@ -7,11 +7,13 @@ import {
   OWN_FIELDS_MAX,
   OWN_FIELD_CHOICES_MAX,
   OWN_FIELD_NAME_MAX,
+  OWN_FIELD_NEW_ORDER,
   OWN_FIELD_PLACES,
   OWN_FIELD_TYPES,
   mergeOwnFields,
   type OwnField,
   type OwnFieldList,
+  type OwnFieldNewOrder,
   type OwnFieldPlace,
   type OwnFieldType,
 } from "@clothing-brand/shared";
@@ -31,6 +33,7 @@ import { cn } from "@/lib/utils";
 import { ChangeHistory } from "./change-history";
 
 const TYPE_LABEL: Record<OwnFieldType, string> = { text: "Text", number: "Number", date: "Date", choice: "Choice", yesno: "Yes / no" };
+const NEW_ORDER_LABEL: Record<OwnFieldNewOrder, string> = { no: "Don't ask", ask: "Ask", must: "Required" };
 const PLACE: Record<OwnFieldPlace, { title: string; empty: string; example: string }> = {
   orders: { title: "On orders", empty: "Nothing yet. For example: gift note, wrapping, who packed it.", example: "Such as Gift note" },
   customers: { title: "On customers", empty: "Nothing yet. For example: birthday, usual size, shop name.", example: "Such as Birthday" },
@@ -84,7 +87,7 @@ function FieldsCard({ saved }: { saved: OwnFieldList }) {
   const add = (place: OwnFieldPlace) => {
     const id = newId("fld");
     focusId.current = id;
-    setDraft([...fields, { id, name: "", type: "text", place, choices: [], inList: false, hidden: false }]);
+    setDraft([...fields, { id, name: "", type: "text", place, choices: [], inList: false, newOrder: place === "orders" ? "ask" : "no", onPacking: false, hidden: false }]);
   };
 
   const save = useMutation({
@@ -166,6 +169,21 @@ function FieldsCard({ saved }: { saved: OwnFieldList }) {
                           )}
                         </div>
                       </div>
+                      {place === "orders" && !f.hidden && (
+                        <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-fg lg:ml-[5.75rem]">
+                          <label className="flex items-center gap-2">
+                            New order
+                            <Select className="w-40" aria-label={`${name} on New order`} value={f.newOrder} onChange={(e) => set(f.id, { newOrder: e.target.value as OwnFieldNewOrder })}>
+                              {OWN_FIELD_NEW_ORDER.map((v) => (
+                                <option key={v} value={v}>{NEW_ORDER_LABEL[v]}</option>
+                              ))}
+                            </Select>
+                          </label>
+                          <label className="flex min-h-10 items-center gap-2">
+                            <Checkbox checked={f.onPacking} onChange={(e) => set(f.id, { onPacking: e.target.checked })} /> On the packing sheet
+                          </label>
+                        </div>
+                      )}
                       {f.type === "choice" && !f.hidden && (
                         <Choices field={f} saved={saved.fields.find((s) => s.id === f.id)} disabled={save.isPending} onChange={(choices) => set(f.id, { choices })} />
                       )}

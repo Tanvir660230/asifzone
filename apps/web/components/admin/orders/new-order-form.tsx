@@ -1,8 +1,9 @@
 "use client";
 
-import { formatVariantLabel, leadDeliveryRisk, type CheckoutLeadDto, isAvailable, isBdMobileLocal, isOrderHeardFrom, maxSellableQuantity, normalizeBdPhone, ORDER_HEARD_FROM, ORDER_HEARD_FROM_LABELS, type OrderHeardFrom } from "@clothing-brand/shared";
+import { formatVariantLabel, leadDeliveryRisk, type CheckoutLeadDto, isAvailable, isBdMobileLocal, isOrderHeardFrom, maxSellableQuantity, normalizeBdPhone, offeredOwnFields, ORDER_HEARD_FROM, ORDER_HEARD_FROM_LABELS, type OrderHeardFrom } from "@clothing-brand/shared";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Search, User, MapPin, Package, Plus, X, CheckCircle2, Store } from "lucide-react";
@@ -37,6 +38,8 @@ import { PhoneReadback } from "@/components/ui/phone-readback";
 import { tidyPhoneInput } from "@/lib/phone-input";
 import { useAddressAutofill } from "@/hooks/use-address-autofill";
 import { StaffSizeCheck, type SizeCheckLine, type SizeSwapOption } from "@/components/admin/orders/staff-size-check";
+import { newOrderFieldProblem, NewOrderFields } from "@/components/admin/own-fields/new-order-fields";
+import { OWN_FIELDS_KEY, useOwnFields } from "@/hooks/use-own-fields";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import * as adminOrdersApi from "@/lib/api/admin-orders";
 import * as leadsApi from "@/lib/api/checkout-leads";
@@ -160,6 +163,11 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
   const [pricingNote, setPricingNote] = useState("");
   // "Where did you see us?" — credits a phone / chat order to the ad channel that found the customer (analytics › Channels).
   const [heardFrom, setHeardFrom] = useState<OrderHeardFrom | "">("");
+  // The store's own fields that New order asks for (Settings › Your fields).
+  const queryClient = useQueryClient();
+  const askedFields = offeredOwnFields(useOwnFields(), "orders").filter((f) => f.newOrder !== "no");
+  const [ownTyped, setOwnTyped] = useState<Record<string, string>>({});
+  const ownMissing = askedFields.filter((f) => newOrderFieldProblem(f, ownTyped[f.id]));
   const [submitError, setSubmitError] = useState<string | null>(null);
   const formId = useId();
   // Fields few orders need stay behind a button until they are asked for or have something in them.
@@ -425,7 +433,7 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
   }
 
   // The button sits after the summary, so a missing field can be off the screen: name it beside the button too, until it is fixed.
-  const toFix = submitCount > 0 ? (Object.keys(FIELD_NAMES) as Array<keyof typeof FIELD_NAMES>).filter((k) => errors[k]).map((k) => FIELD_NAMES[k]) : [];
+  const toFix: string[] = submitCount > 0 ? (Object.keys(FIELD_NAMES) as Array<keyof typeof FIELD_NAMES>).filter((k) => errors[k]).map((k): string => FIELD_NAMES[k]).concat(ownMissing.map((f) => f.name)) : [];
   const problem = toFix.length > 0 ? `Check ${toFix.join(", ")}` : submitError;
 
   async function onSubmit(values: FormValues) {
@@ -434,6 +442,11 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
       setSubmitError("Add at least one item to the order");
       return;
     }
+    if (ownMissing.length) {
+      document.getElementById(`own-${ownMissing[0]!.id}`)?.focus();
+      return;
+    }
+    const ownFields = Object.fromEntries(askedFields.flatMap((f) => (ownTyped[f.id]?.trim() ? [[f.id, ownTyped[f.id]!]] : [])));
     const payload: AdminCreateOrderInput = {
       ...values,
       customerId: customerId ?? undefined,
@@ -448,6 +461,7 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
       ...(leadId ? { checkoutLeadId: leadId } : {}),
       ...(heardFrom ? { heardFrom } : {}),
       ...(sizeAssist ? { sizeAssist } : {}),
+      ...(Object.keys(ownFields).length ? { ownFields } : {}),
       ...(staffPricing ? { freeDelivery, finalTotal: agreedValid ? agreed : undefined, pricingNote: pricingNote.trim() || null } : {}),
     };
     try {
@@ -470,6 +484,8 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
     } catch (err) {
       // 409 QUOTE_CHANGED: prices moved since this quote — refresh it so staff confirm the new total before resubmitting.
       if (err instanceof ApiError && (err.details as { code?: string } | undefined)?.code === "QUOTE_CHANGED") void refetchQuote();
+      // The fields were changed in Settings while this form was open: show them as they are now.
+      if (err instanceof ApiError && (err.details as { code?: string } | undefined)?.code === "FIELD_INVALID") void queryClient.invalidateQueries({ queryKey: OWN_FIELDS_KEY });
       setSubmitError(err instanceof ApiError ? err.message : "Could not create order");
     }
   }
@@ -697,6 +713,8 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
             </div>
             {!showNotes && <AddButton label="Add a note" onClick={() => reveal("notes", "notes")} />}
           </div>
+
+          <NewOrderFields fields={askedFields} typed={ownTyped} tried={submitCount > 0} onChange={(id, v) => setOwnTyped((t) => ({ ...t, [id]: v }))} />
 
           {/* Items */}
           <div className="ui-card p-5">

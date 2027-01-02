@@ -4,7 +4,7 @@ import { bdPhoneSchema, nullableBdPhone, nullableEmail, nullableString, paginati
 import { couponCartItemSchema } from "./coupon";
 import { BD_DIVISIONS, moveSecondPhoneToAlt } from "../country/bd";
 import { ORDER_EXCEPTION_IDS } from "../order-exceptions";
-import { ownFieldFilterSchema } from "../own-fields";
+import { newOrderFieldsSchema, ownFieldFilterSchema } from "../own-fields";
 
 export const orderStatusEnum = z.enum([
   "PENDING",
@@ -174,6 +174,8 @@ export const adminCreateOrderSchema = z.object({
   /** Staff's size check on the call (height/weight → the size the table gives), kept like the shopper's finder. */
   /** Staff's size check on the call (height/weight → the size the table gives), kept like the shopper's finder. */
   sizeAssist: sizeAssistSchema.optional(),
+  /** The store's own fields (docs/OWN_FIELDS.md): field id → what was typed. */
+  ownFields: newOrderFieldsSchema.optional(),
   /** Sold and handed over in the shop, paid in cash now: the order is created paid, with no delivery charge, and
    * delivered at once — no courier. */
   soldInShop: z.boolean().optional(),

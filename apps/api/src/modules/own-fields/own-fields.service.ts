@@ -3,10 +3,12 @@ import {
   mergeOwnFields,
   ownFieldText,
   parseOwnFieldValue,
+  readNewOrderFields,
   readOwnFieldFilter,
   type OwnField,
   type OwnFieldChoice,
   type OwnFieldList,
+  type OwnFieldNewOrder,
   type OwnFieldPlace,
   type OwnFieldShown,
   type OwnFieldType,
@@ -28,7 +30,7 @@ async function readFields(db: Pick<Prisma.TransactionClient, "ownField">): Promi
     id: r.id, name: r.name, type: r.type as OwnFieldType, place: r.place as OwnFieldPlace,
     // Rebuilt key by key: Postgres returns JSON keys in its own order, and the version is a hash of the text.
     choices: (r.choices as unknown as OwnFieldChoice[]).map((c) => ({ id: c.id, label: c.label, hidden: c.hidden })),
-    inList: r.inList, hidden: r.hidden,
+    inList: r.inList, newOrder: r.newOrder as OwnFieldNewOrder, onPacking: r.onPacking, hidden: r.hidden,
   }));
 }
 
@@ -52,7 +54,7 @@ export async function updateOwnFields(input: UpdateOwnFieldsInput, actor: Actor)
     const changes = diffConfig({ fields: current }, { fields: merged.fields }, ["fields"]);
     if (changes.length === 0) return asList(current);
     for (const [position, { id, type, place, choices, ...f }] of merged.fields.entries()) {
-      const data = { name: f.name, inList: f.inList, hidden: f.hidden, position, choices: choices as unknown as Prisma.InputJsonArray };
+      const data = { name: f.name, inList: f.inList, newOrder: f.newOrder, onPacking: f.onPacking, hidden: f.hidden, position, choices: choices as unknown as Prisma.InputJsonArray };
       await tx.ownField.upsert({ where: { id }, create: { id, type, place, ...data }, update: data });
     }
     await recordConfigRevision(tx, { scope: "own-fields", changes, adminId: actor.adminId, restoredFromId: actor.restoredFromId ?? null });
@@ -66,6 +68,14 @@ export async function restoreOwnFieldsRevision(id: string, adminId: string): Pro
   if (!rev || rev.scope !== "own-fields") throw AppError.notFound("That change no longer exists");
   const before = rev.changes.find((c) => c.field === "fields")?.before as unknown as OwnField[];
   return updateOwnFields({ fields: before, version: (await getOwnFields()).version }, { adminId, restoredFromId: id });
+}
+
+/** Checked before an order is made on New order, so a missing or wrong field makes no order. Returns what to save with
+ * `saveOwnFieldValues` once it exists. */
+export async function checkNewOrderFields(typed?: Record<string, string>): Promise<Record<string, string>> {
+  const read = readNewOrderFields(await readFields(prisma), typed);
+  if ("problem" in read) throw AppError.badRequest(read.problem, { code: "FIELD_INVALID", fieldId: read.fieldId });
+  return read.values;
 }
 
 /** Saves some of one order's or customer's fields; the ones left out are not touched. Returns everything it now holds, and the
@@ -111,12 +121,12 @@ async function valuesOf(place: OwnFieldPlace, ids: string[]): Promise<Array<{ re
   return (await prisma.customerOwnField.findMany({ where: { customerId: { in: ids } }, select: { customerId: true, fieldId: true, value: true } })).map(({ customerId, ...v }) => ({ recordId: customerId, ...v }));
 }
 
-/** What each order or customer holds, in the list's order. `listOnly`: just the fields shown on a list's rows. Staff pages
+/** What each order or customer holds, in the list's order. `only`: just the fields shown on a list's rows, or on the packing sheet. Staff pages
  * only: a customer never sees them. */
-export async function ownFieldsOf(place: OwnFieldPlace, ids: string[], { listOnly = false } = {}): Promise<Map<string, OwnFieldShown[]>> {
+export async function ownFieldsOf(place: OwnFieldPlace, ids: string[], { only }: { only?: "list" | "packing" } = {}): Promise<Map<string, OwnFieldShown[]>> {
   const out = new Map<string, OwnFieldShown[]>();
   if (!ids.length) return out;
-  const fields = (await readFields(prisma)).filter((f) => f.place === place && (!listOnly || (f.inList && !f.hidden)));
+  const fields = (await readFields(prisma)).filter((f) => f.place === place && (!only || (!f.hidden && (only === "list" ? f.inList : f.onPacking))));
   if (!fields.length) return out;
   const held = new Map((await valuesOf(place, ids)).map((v) => [`${v.recordId}|${v.fieldId}`, v.value]));
   for (const id of ids) {

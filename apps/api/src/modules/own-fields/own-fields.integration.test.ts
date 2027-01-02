@@ -10,7 +10,7 @@ import { getOrderById } from "../orders/order.service";
 // Settings › Your fields (docs/OWN_FIELDS.md): who may change the list, filling in, filtering, the export, the history.
 
 const CSRF = "vitest-csrf";
-const base = { choices: [], inList: false, hidden: false };
+const base = { choices: [], inList: false, newOrder: "no" as const, onPacking: false, hidden: false };
 const NOTE: OwnField = { ...base, id: "fld_testnote", name: "Test gift note", type: "text", place: "orders", inList: true };
 const WRAP: OwnField = { ...base, id: "fld_testwrap", name: "Test wrap", type: "choice", place: "orders", choices: [{ id: "opt_testred", label: "Red", hidden: false }, { id: "opt_testblue", label: "Blue", hidden: false }] };
 const BIRTHDAY: OwnField = { ...base, id: "fld_testbirth", name: "Test birthday", type: "date", place: "customers", inList: true };
@@ -102,5 +102,30 @@ describe("own fields over HTTP", () => {
     const back = await owner.post(`/api/own-fields/history/${history.body.items[0].id}/restore`, {});
     expect((back.body as OwnFieldList).fields.find((f) => f.id === WRAP.id)).toMatchObject({ hidden: false });
     expect((await staff.put(url, { values: { [WRAP.id]: null } })).body.ownFields).toEqual([]);
+  });
+
+  it("New order needs a must field, saves what was typed, and the packing sheet prints only what it is set to", async () => {
+    const owner = await asOwner();
+    const now = (await owner.get("/api/own-fields")).body as OwnFieldList;
+    const set: Record<string, Partial<OwnField>> = { [NOTE.id]: { newOrder: "ask" }, [WRAP.id]: { newOrder: "must", onPacking: true } };
+    expect((await owner.put("/api/own-fields", { version: now.version, fields: now.fields.map((f) => ({ ...f, ...set[f.id] })) })).status).toBe(200);
+
+    const { variants } = await createStockedProduct({ stocks: [5] });
+    const order = {
+      items: [{ variantId: variants[0]!.id, quantity: 1 }], customerName: "Own Fields", customerPhone: "01712345678", confirmNow: true,
+      shippingDivision: "Dhaka", shippingDistrict: "Dhaka", shippingArea: "", shippingAddressLine: "House 1, Road 2", paymentMethod: "COD",
+    };
+    const count = () => prisma.order.count({ where: { items: { some: { variantId: variants[0]!.id } } } });
+    const missing = await owner.post("/api/orders/admin", { ...order, ownFields: { [NOTE.id]: "For Rima" } });
+    expect(missing.status).toBe(400);
+    expect(JSON.stringify(missing.body)).toContain("Fill in Test wrap");
+    expect(await count()).toBe(0);
+
+    const made = await owner.post("/api/orders/admin", { ...order, ownFields: { [NOTE.id]: "For Rima", [WRAP.id]: "opt_testblue" } });
+    expect(made.status, JSON.stringify(made.body)).toBe(201);
+    const id = made.body.order.id as string;
+    expect((await owner.get(`/api/orders/${id}`)).body.order.ownFields.map((f: { text: string }) => f.text)).toEqual(["For Rima", "Blue"]);
+    const pick = await owner.post("/api/warehouse/pick-list", { orderIds: [id] });
+    expect(pick.body.sheets[0].ownFields.map((f: { name: string; text: string }) => `${f.name}: ${f.text}`)).toEqual(["Test wrap: Blue"]);
   });
 });

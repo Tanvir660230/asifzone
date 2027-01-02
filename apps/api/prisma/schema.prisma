@@ -563,6 +563,10 @@ model OwnField {
   /// For a choice: OwnFieldChoice[] (packages/shared own-fields.ts).
   choices   Json               @default("[]")
   inList    Boolean            @default(false)
+  /// no | ask | must: whether New order asks for it. Orders only.
+  newOrder  String             @default("no") @db.VarChar(4)
+  /// Also printed on the packing sheet. Orders only.
+  onPacking Boolean            @default(false)
   hidden    Boolean            @default(false)
   position  Int
   orders    OrderOwnField[]
