@@ -57,7 +57,7 @@ export default async function HomePage() {
       sections
         .filter((section) => section.type === "PRODUCT_CAROUSEL")
         .map(async (section) => {
-          const result = await resolveProductCarouselProducts(section.config as unknown as ProductCarouselConfig);
+          const result = await resolveProductCarouselProducts(section.config as unknown as ProductCarouselConfig, settings.defaultProductSort);
           return [section.id, result.items] as [string, Product[]];
         }),
     ),

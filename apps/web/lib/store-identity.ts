@@ -29,7 +29,9 @@ export function shortAddress(s: IdentityFields): string | null {
 
 /** The full postal address as display lines — empty when nothing is set. */
 export function fullAddressLines(s: IdentityFields): string[] {
-  const cityLine = [s.addressCity, s.addressRegion, s.addressPostalCode].filter((p) => p && p.trim()).join(", ");
+  // A city that shares its division's name is written once: "Dhaka, 1361", not "Dhaka, Dhaka, 1361".
+  const sameName = s.addressCity?.trim().toLowerCase() === s.addressRegion?.trim().toLowerCase();
+  const cityLine = [s.addressCity, sameName ? null : s.addressRegion, s.addressPostalCode].filter((p) => p && p.trim()).join(", ");
   return [s.addressLine, cityLine, countryName(s.addressCountry)].filter((p): p is string => Boolean(p && p.trim()));
 }
 

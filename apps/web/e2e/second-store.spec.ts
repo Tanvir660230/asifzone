@@ -80,9 +80,9 @@ test.describe("second store — one build, identity from configuration", () => {
     expect(ld).toContain('"addressLocality":"Chattogram"');
     expect(await page.content()).not.toMatch(/asif\s*zone|asifzone\.com/i);
 
-    // Contact page: full address and support hours from configuration.
+    // Contact page: full address (a city and division of the same name written once) and support hours from configuration.
     await page.goto("/contact");
-    await expect(page.getByText("12 Example Road, Chattogram, Chattogram, 4000, Bangladesh")).toBeVisible();
+    await expect(page.getByText("12 Example Road, Chattogram, 4000, Bangladesh")).toBeVisible();
     await expect(page.getByText(STORE_B.supportHours)).toBeVisible();
 
     // Terms: governing law from configuration.

@@ -33,6 +33,8 @@ export const settingsRouter = Router();
 // No secrets live on this model (gateway keys and other credentials are in IntegrationSetting, below) — every field here is safe to
 // read publicly, and the storefront needs several of them (name, social links, shipping fee).
 settingsRouter.get("/", settingsController.get);
+// The store's icon in the sizes phones ask for (app-icon.ts): public, linked from the page head and the web app manifests.
+settingsRouter.get("/app-icon/:name", settingsController.appIcon);
 // Store-wide config (payment/shipping/tax) — OWNER-only; a STAFF account shouldn't be able to
 // change what the whole store charges or how it's branded.
 // Reconciliation: do the legacy StoreSetting mirrors still match the TaxSetting / ShippingZone authorities?

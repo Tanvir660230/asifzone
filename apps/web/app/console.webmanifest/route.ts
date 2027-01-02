@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getSiteSettingsSafe } from "@/lib/api/storefront";
+import { manifestIcons } from "@/lib/app-icons";
 import { publicRuntimeConfig } from "@/lib/runtime-config";
 import { resolveThemeId, themeColorHex } from "@/lib/theme";
 
@@ -15,7 +16,6 @@ export async function GET() {
   const { settings } = await getSiteSettingsSafe();
   const theme = resolveThemeId(publicRuntimeConfig().theme);
   const canvas = themeColorHex(theme, "canvas", "admin");
-  const icon = settings.faviconUrl ?? "/icon.png";
 
   const manifest: MetadataRoute.Manifest = {
     id: "/admin",
@@ -28,10 +28,7 @@ export async function GET() {
     orientation: "portrait",
     background_color: canvas,
     theme_color: canvas,
-    icons: [
-      { src: icon, sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: icon, sizes: "192x192", type: "image/png", purpose: "any" },
-    ],
+    icons: manifestIcons(settings.faviconUrl),
     shortcuts: [
       { name: "Orders", url: "/admin/orders" },
       { name: "Create order", url: "/admin/orders/new" },

@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import { asyncHandler } from "../../lib/async-handler";
 import { processLogoImage, processFaviconImage, processPaymentMethodsImage, processSocialImage } from "../uploads/upload.service";
 import * as settingsService from "./settings.service";
+import { getAppIcon, isAppIconName } from "./app-icon";
 import { loadTaxConfig, pricingConfigDrift } from "../../domain/pricing/pricing-config";
 import { capabilities } from "../../providers/registry";
 import { publicIntegrationIds } from "./integrations.service";
@@ -23,6 +24,18 @@ async function withTaxConfig<T extends object>(settings: T) {
 
 export const get = asyncHandler(async (_req: Request, res: Response) => {
   res.json({ settings: await withTaxConfig(await settingsService.getSettings()) });
+});
+
+export const appIcon = asyncHandler(async (req: Request, res: Response) => {
+  const name = req.params.name!;
+  const { faviconUrl } = await settingsService.getSettings();
+  const icon = isAppIconName(name) ? await getAppIcon(faviconUrl, name) : null;
+  if (!icon) {
+    res.status(404).json({ error: "No such icon" });
+    return;
+  }
+  // Every link carries the favicon's own id (?v=), so a new favicon is a new address.
+  res.set("Cache-Control", "public, max-age=86400").type("png").send(icon);
 });
 
 export const update = asyncHandler(async (req: Request, res: Response) => {

@@ -4,6 +4,7 @@ import { Geist, Hind_Siliguri, Inter, Instrument_Sans, Instrument_Serif, Manrope
 import localFont from "next/font/local";
 import "./globals.css";
 import { Providers } from "./providers";
+import { touchIconUrl } from "@/lib/app-icons";
 import { getSiteSettingsSafe } from "@/lib/api/storefront";
 import { StoreConfig } from "@/components/store-config";
 import { getSiteUrl, buildOpenGraph, storeShareImages } from "@/lib/seo";
@@ -125,7 +126,7 @@ export async function generateMetadata(): Promise<Metadata> {
     icons: settings.faviconUrl
       ? {
           icon: [{ url: settings.faviconUrl, sizes: "512x512", type: "image/png" }],
-          apple: [{ url: settings.faviconUrl, sizes: "512x512", type: "image/png" }],
+          apple: [{ url: touchIconUrl(settings.faviconUrl), sizes: "180x180", type: "image/png" }],
         }
       : {
           icon: [{ url: "/icon.png", sizes: "512x512", type: "image/png" }],

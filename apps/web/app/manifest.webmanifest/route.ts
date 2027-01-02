@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getSiteSettingsSafe } from "@/lib/api/storefront";
+import { manifestIcons } from "@/lib/app-icons";
 import { publicRuntimeConfig } from "@/lib/runtime-config";
 import { resolveThemeId, themeColorHex } from "@/lib/theme";
 
@@ -16,8 +17,6 @@ async function manifest(): Promise<MetadataRoute.Manifest> {
   const { settings } = await getSiteSettingsSafe();
   const theme = resolveThemeId(publicRuntimeConfig().theme);
   const canvas = themeColorHex(theme, "canvas");
-  // The store's own icon when it has uploaded one (a 512px square PNG, as the favicon setting asks for), else the default.
-  const icon = settings.faviconUrl ?? "/icon.png";
 
   return {
     name: settings.storeName,
@@ -28,10 +27,7 @@ async function manifest(): Promise<MetadataRoute.Manifest> {
     display: "standalone",
     background_color: canvas,
     theme_color: canvas,
-    icons: [
-      { src: icon, sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: icon, sizes: "192x192", type: "image/png", purpose: "any" },
-    ],
+    icons: manifestIcons(settings.faviconUrl),
     shortcuts: [
       { name: "Track your order", url: "/track-order" },
       { name: "Your bag", url: "/cart" },
