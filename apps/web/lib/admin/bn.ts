@@ -469,6 +469,7 @@ export const BN: Readonly<Record<string, string>> = {
   "Open full page": "পুরো পাতা খুলুন",
   "Print label": "লেবেল প্রিন্ট",
   Invoice: "ইনভয়েস",
+  Receipt: "রসিদ",
   Label: "লেবেল",
   "Needs attention:": "নজর দরকার:",
   "Courier said:": "কুরিয়ার বলেছে:",

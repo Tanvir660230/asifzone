@@ -5,6 +5,7 @@ export const PAPER_NAMES: Record<PaperKind, { one: string; many: string; from: s
   invoice: { one: "Invoice", many: "Invoices", from: "Printed from an order. Customers see the full-sheet one in their account too." },
   voucher: { one: "Voucher", many: "Vouchers", from: "Printed from a purchase, to keep or to hand to the supplier." },
   statement: { one: "Statement", many: "Statements", from: "Printed from a supplier's account." },
+  receipt: { one: "Receipt", many: "Receipts", from: "Printed from a payment on an order, for the customer." },
   payslip: { one: "Payslip", many: "Payslips", from: "Printed from a pay run." },
 };
 

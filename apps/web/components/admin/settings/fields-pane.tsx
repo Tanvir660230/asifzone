@@ -87,7 +87,7 @@ function FieldsCard({ saved }: { saved: OwnFieldList }) {
   const add = (place: OwnFieldPlace) => {
     const id = newId("fld");
     focusId.current = id;
-    setDraft([...fields, { id, name: "", type: "text", place, choices: [], inList: false, newOrder: place === "orders" ? "ask" : "no", onPacking: false, hidden: false }]);
+    setDraft([...fields, { id, name: "", type: "text", place, choices: [], inList: false, newOrder: place === "orders" ? "ask" : "no", onPacking: false, onInvoice: false, hidden: false }]);
   };
 
   const save = useMutation({
@@ -96,7 +96,7 @@ function FieldsCard({ saved }: { saved: OwnFieldList }) {
       queryClient.setQueryData(OWN_FIELDS_KEY, data);
       void queryClient.invalidateQueries({ queryKey: [...OWN_FIELDS_KEY, "history"] });
       // Names and choices also show where they are filled in.
-      for (const key of ["admin-orders", "admin-order", "admin-customers", "admin-customer"]) void queryClient.invalidateQueries({ queryKey: [key] });
+      for (const key of ["admin-orders", "admin-order", "admin-customers", "admin-customer", "my-order"]) void queryClient.invalidateQueries({ queryKey: [key] });
       setDraft(null);
       toast.success("Fields saved");
     },
@@ -106,7 +106,7 @@ function FieldsCard({ saved }: { saved: OwnFieldList }) {
   return (
     <section className="ui-settings-card" aria-labelledby="own-fields-title">
       <h2 id="own-fields-title" className="ui-settings-card-title">Your fields</h2>
-      <p className="ui-settings-card-desc">Things you want to note on every order or customer. Staff fill them in, and you can filter by them. Customers never see them.</p>
+      <p className="ui-settings-card-desc">Things you want to note on every order or customer. Staff fill them in, and you can filter by them. Customers see only the ones you put on the invoice.</p>
 
       {OWN_FIELD_PLACES.map((place) => {
         const rows = fields.filter((f) => f.place === place);
@@ -181,6 +181,10 @@ function FieldsCard({ saved }: { saved: OwnFieldList }) {
                           </label>
                           <label className="flex min-h-10 items-center gap-2">
                             <Checkbox checked={f.onPacking} onChange={(e) => set(f.id, { onPacking: e.target.checked })} /> On the packing sheet
+                          </label>
+                          <label className="flex min-h-10 items-center gap-2">
+                            <Checkbox checked={f.onInvoice} onChange={(e) => set(f.id, { onInvoice: e.target.checked })} />
+                            <span>On the invoice <span className="text-fg-muted">(customers see it)</span></span>
                           </label>
                         </div>
                       )}

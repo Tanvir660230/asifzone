@@ -23,6 +23,7 @@ const ORDER: InvoiceOrder = {
 const SHEETS: Record<Exclude<PaperKind, "invoice">, { title: string; number: string; signatures: string[]; who: string; lines: Array<[string, number] | [string, number, number]>; total: [string, number] }> = {
   voucher: { title: "Purchase voucher", number: "PUR-0012", signatures: ["Received by", "Approved by"], who: "Karim Fabrics", lines: [["Cotton shirt", 450, 20], ["Panjabi", 600, 10]], total: ["Total", 15000] },
   statement: { title: "Supplier statement", number: "SUP-0003", signatures: ["Prepared by", "Agreed by the supplier"], who: "Karim Fabrics", lines: [["Bill PUR-0012", 15000], ["Paid in cash", -10000]], total: ["Owed", 5000] },
+  receipt: { title: "Payment receipt", number: "ORD-1001", signatures: ["Received by"], who: "Rahim Uddin", lines: [["Amount received", 500], ["Order total", 2370]], total: ["Still to pay", 1870] },
   payslip: { title: "Payslip · January 2027", number: "PAY-2027-01", signatures: ["Paid by", "Received by"], who: "Salma Akter", lines: [["Basic pay", 18000], ["Overtime", 1500], ["Advance taken", -2000]], total: ["Net pay", 17500] },
 };
 

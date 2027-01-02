@@ -113,6 +113,8 @@ export function PapersPane() {
             ))}
           </ul>
 
+          {kind === "invoice" && <p className="text-xs text-fg-muted">Want a gift note or a shop name on it too? Choose it in <PaneLink pane="fields">Your fields</PaneLink>.</p>}
+
           <div>
             <label htmlFor="paper-note" className="mb-1.5 block text-sm font-medium text-fg">Note at the bottom</label>
             <Textarea id="paper-note" rows={3} maxLength={PAPER_NOTE_MAX} value={design.note} placeholder={kind === "invoice" ? "Exchange within 3 days with this invoice." : "Nothing"} onChange={(e) => set({ note: e.target.value })} />

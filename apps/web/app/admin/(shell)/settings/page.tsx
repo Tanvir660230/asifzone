@@ -344,7 +344,7 @@ const TABS: readonly SettingsTabDef[] = [
     value: "papers",
     label: "Papers",
     shortLabel: "Papers",
-    description: "How invoices, vouchers, statements and payslips print",
+    description: "How invoices, receipts, vouchers, statements and payslips print",
     icon: FileText,
     sections: [],
   },

@@ -81,7 +81,7 @@ test("Papers fits the screen, every paper", async ({ page }) => {
   await page.goto("/admin/settings?pane=papers", NAV);
   const pane = page.getByTestId("papers-pane");
   await expect(pane.getByTestId("paper-example")).toBeVisible({ timeout: 30_000 });
-  for (const name of ["Invoices", "Vouchers", "Statements", "Payslips"]) {
+  for (const name of ["Invoices", "Vouchers", "Statements", "Payslips", "Receipts"]) {
     await pane.getByRole("button", { name }).click();
     await expect(pane.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
     const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

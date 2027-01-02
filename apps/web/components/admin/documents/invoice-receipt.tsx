@@ -15,6 +15,11 @@ export function InvoiceReceipt({ order, paper }: { order: InvoiceOrder; paper: P
         <p className="tabular-nums text-fg">{order.customerPhone}</p>
         <p className="text-fg-muted">{[order.shippingAddressLine, order.shippingArea, order.shippingDistrict].filter(Boolean).join(", ")}</p>
       </div>
+      {order.invoiceFields && order.invoiceFields.length > 0 && (
+        <div className="mb-3 border-b border-line-subtle pb-3" data-testid="invoice-fields">
+          {order.invoiceFields.map((f) => <p key={f.name} className="break-words text-fg"><span className="text-fg-muted">{f.name}:</span> {f.text}</p>)}
+        </div>
+      )}
       <ul className="mb-3 space-y-2 border-b border-line-subtle pb-3">
         {order.items.map((i) => (
           <li key={i.id} className="print:break-inside-avoid">

@@ -45,6 +45,7 @@ test("a field is made, asked for on New order, changed on the order, printed, sh
   await row.getByText("On the list").click();
   await row.getByLabel(`${name} on New order`).selectOption("must");
   await row.getByText("On the packing sheet").click();
+  await row.getByText("On the invoice").click();
   await shot("fields-settings");
   await page.getByTestId("fields-save").click();
   await expect(page.getByTestId("fields-save")).toHaveCount(0, { timeout: 30_000 });
@@ -93,6 +94,13 @@ test("a field is made, asked for on New order, changed on the order, printed, sh
   await expect(page.getByTestId("sheet-own-fields")).toContainText(`${name}:Red paper`, { timeout: 60_000 });
   await page.getByTestId("sheet-own-fields").scrollIntoViewIfNeeded();
   await shot("fields-sheet");
+
+  // The invoice: the full sheet, and the receipt printer's roll.
+  await page.goto(`/admin/orders/${id}/invoice`, NAV);
+  await expect(page.getByTestId("invoice-fields")).toContainText(`${name}Red paper`, { timeout: 60_000 });
+  await shot("fields-invoice");
+  await page.getByRole("button", { name: "80 mm" }).click();
+  await expect(page.getByTestId("invoice-fields")).toContainText(`${name}: Red paper`);
 
   await page.goto("/admin/orders", NAV);
   await expect(page.getByTestId("own-field-lines").locator("visible=true").filter({ hasText: name }).first()).toContainText("Red paper", { timeout: 60_000 });

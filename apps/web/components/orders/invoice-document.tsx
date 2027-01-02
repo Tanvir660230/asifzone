@@ -6,7 +6,7 @@ import { orderShippingCharged } from "@/lib/order-shipping";
 export type InvoiceOrder = Pick<
   Order,
   "orderNumber" | "createdAt" | "customerName" | "customerPhone" | "customerEmail" | "shippingAddressLine" | "shippingArea" | "shippingDistrict" | "shippingDivision" | "subtotal" | "discount" | "shippingFee" | "total" | "paymentMethod" | "paymentStatus"
-> & { shippingWaived?: boolean | null; items: Array<Pick<Order["items"][number], "id" | "productNameSnapshot" | "sizeSnapshot" | "colorSnapshot" | "skuSnapshot" | "quantity" | "priceSnapshot">> };
+> & { invoiceFields?: Order["invoiceFields"]; shippingWaived?: boolean | null; items: Array<Pick<Order["items"][number], "id" | "productNameSnapshot" | "sizeSnapshot" | "colorSnapshot" | "skuSnapshot" | "quantity" | "priceSnapshot">> };
 
 /** The store's address on one line. */
 export const storeAddress = (s: StoreSettings | undefined) => [s?.addressLine, s?.addressCity, s?.addressPostalCode].filter(Boolean).join(", ");
@@ -55,6 +55,17 @@ export function InvoiceDocument({ order, store, design = readPaperDesigns(store?
           </p>
         </div>
       </div>
+
+      {order.invoiceFields && order.invoiceFields.length > 0 && (
+        <dl className="mb-6 grid grid-cols-2 gap-x-6 gap-y-2 text-sm" data-testid="invoice-fields">
+          {order.invoiceFields.map((f) => (
+            <div key={f.name} className="min-w-0 print:break-inside-avoid">
+              <dt className="text-xs text-ink-500">{f.name}</dt>
+              <dd className="whitespace-pre-wrap break-words text-ink-900">{f.text}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
 
       <div className="mb-6 overflow-x-auto">
         <table className="w-full min-w-[480px] text-sm">
