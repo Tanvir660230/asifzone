@@ -50,7 +50,7 @@ Size: S is about one sitting, M a few, L should be split into several PRs.
 | A10 | **New order form, your way** | Hide, require or reorder the optional parts of New order, per store | M | **In review** |
 | A11 | **Bangla admin** | A Bangla / English switch per person, starting with the pages staff use daily. Own words for a few terms, such as what each order status is called | L | **In review** (the switch, the menu, statuses, Home, Orders, one order, New order). Left: the other pages, own words for a status |
 | A12 | **Settings you can find** | One page listing every rule, its value now, what it was originally, who changed it, and "put it back" | M | **In review** |
-| A13 | **Own reports** | Choose the figures, grouping and dates, save it, get it by message each morning | L | |
+| A13 | **Own reports** | Choose the figures, grouping and dates, save it, get it by message each morning | L | **In review** |
 
 ### B. Make it easier
 
@@ -268,3 +268,12 @@ Suggested order: A1, B1, A2, A3, B2, A4, A6, B4, A5, B3, A8, A7, A9, B5, A11, A1
 - Rules kept as lists (reasons, tags, zones, SMS…) are linked with their last change. They have no single starting value to go back to.
 - Left out of Put back: online payment (it needs its keys first) and label names (it would empty a list someone typed).
 - Not listed: names, texts and pictures, and the money settings in Books setup, which keep their own record.
+
+### A13 Own reports
+
+- Found here first: Reports › Custom already builds a report (figures, period, split, compare) and saves it, mine or shared. What was missing is getting it without opening the page.
+- Read: [Looker Studio](https://docs.cloud.google.com/looker/docs/studio/schedule-automatic-report-delivery) sends a saved report on a schedule with a link to the full one. Whoever sets it up always gets it.
+- Chosen: "Send it to me" on a saved report: every morning, every Saturday, or the 1st. Each person sets their own, also for a report a teammate shared. It is a bell row only
+  they see, and a phone notification where the phone already gets call alerts. Both are free.
+- A report that follows the dates at the top of the page has no period of its own, so it can't be sent until one is chosen.
+- Left out: SMS (a cost per message, and the morning brief already has one), email, sending to others, choosing the hour.

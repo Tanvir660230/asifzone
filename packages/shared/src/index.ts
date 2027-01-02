@@ -127,3 +127,4 @@ export * from "./checkout-lead";
 export * from "./reason-lists";
 export * from "./own-tags";
 export * from "./courier-trust";
+export * from "./report-query";

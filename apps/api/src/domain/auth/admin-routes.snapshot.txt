@@ -472,6 +472,7 @@ GET /api/v1/manufacturing/status → manufacturing.read
 GET /api/v1/metrics/ → analytics.read
 GET /api/v1/metrics/consistency → ops.read
 GET /api/v1/metrics/definitions → analytics.read
+GET /api/v1/metrics/report-schedules → analytics.read
 GET /api/v1/ops/capabilities → ops.read
 GET /api/v1/ops/courier-health → ops.read
 GET /api/v1/ops/errors → ops.read
@@ -1031,4 +1032,5 @@ PUT /api/v1/finance/stock/items/:id/settings → inventory.adjust
 PUT /api/v1/finance/stock/products/:id/policy → inventory.adjust
 PUT /api/v1/finance/stock/products/:id/stocking → inventory.adjust
 PUT /api/v1/manufacturing/production-orders/:id/material-usage → manufacturing.manage
+PUT /api/v1/metrics/report-schedules/:viewId → analytics.read
 PUT /api/warehouse/label-batches/:id → orders.manage

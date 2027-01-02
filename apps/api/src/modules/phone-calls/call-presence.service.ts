@@ -108,7 +108,7 @@ export interface CallPushMessage {
   url: string;
   /** One notification per ring: a later message with the same tag replaces it (ringing → missed). */
   tag: string;
-  kind: "call-ringing" | "call-missed" | "call-answered" | "call-test";
+  kind: "call-ringing" | "call-missed" | "call-answered" | "call-test" | "report";
   /** Replace without sound or vibration (the ring was answered). */
   silent?: boolean;
 }
@@ -128,7 +128,7 @@ export async function pushToAdmins(adminIds: string[], message: CallPushMessage)
           url: message.url,
           data: { kind: message.kind, tag: message.tag, silent: Boolean(message.silent) },
           ttlSeconds: message.kind === "call-ringing" ? 45 : 6 * 3600,
-          urgency: message.kind === "call-answered" ? "normal" : "high",
+          urgency: message.kind === "call-answered" || message.kind === "report" ? "normal" : "high",
         });
         reached += 1;
         await prisma.adminPushSubscription.update({ where: { id: sub.id }, data: { lastUsedAt: new Date() } }).catch(() => {});

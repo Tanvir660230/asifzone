@@ -421,6 +421,8 @@ model AdminUser {
   paymentLinksCancelled  PaymentLink[]              @relation("PaymentLinkCancelledBy")
   notificationReads      NotificationRead[]
   savedViews             SavedView[]
+  reportSchedules        ReportSchedule[]
+  notifications          Notification[]
   aiProposals            AiProposal[]
   conversationReplies    ConversationMessage[]
   assignedConversations  Conversation[]             @relation("ConversationAssignee")
@@ -3343,8 +3345,12 @@ model Notification {
   /// rollbacks stay meaningful, never written by the app.
   readAt    DateTime?
   createdAt DateTime           @default(now())
+  /// For this person only; null = everyone who may see the type.
+  adminId   String?
+  admin     AdminUser?         @relation(fields: [adminId], references: [id], onDelete: Cascade)
   reads     NotificationRead[]
 
+  @@index([adminId])
   @@index([readAt, createdAt])
   @@index([createdAt])
 }
@@ -3387,9 +3393,27 @@ model SavedView {
   shared    Boolean   @default(false)
   createdAt DateTime  @default(now())
   admin     AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  schedules ReportSchedule[]
 
   @@index([listKey, adminId])
   @@index([listKey, shared])
+}
+
+/// A saved report (SavedView with listKey "reports") sent to one person (docs/OWN_REPORTS.md).
+model ReportSchedule {
+  id         String    @id @default(cuid())
+  adminId    String
+  viewId     String
+  /// "day", "week" (Saturday) or "month" (the 1st) — REPORT_TIMES in shared.
+  every      String    @db.VarChar(10)
+  /// The store's date it last went out on: once a day however often the job runs.
+  lastSentOn String?   @db.VarChar(10)
+  createdAt  DateTime  @default(now())
+  admin      AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  view       SavedView @relation(fields: [viewId], references: [id], onDelete: Cascade)
+
+  @@unique([adminId, viewId])
+  @@index([viewId])
 }
 
 /// Admin V2 DR-15: who has read which notification — one admin reading it no longer clears it for the whole team.
