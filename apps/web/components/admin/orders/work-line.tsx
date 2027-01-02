@@ -226,7 +226,7 @@ function WorkStrip({ counts, shown, className }: { counts: ReturnType<typeof use
                 ) : (
                   <span className={cn("font-display text-2xl leading-none tabular-nums tracking-tight", idle ? "text-fg-subtle" : "text-fg")}>{formatCount(main)}</span>
                 )}
-                {sub && <span className={cn("truncate text-xs", warn ? "text-warning-fg" : "text-fg-muted")}>{formatCount(sub.n)} {sub.label}</span>}
+                {sub && <span className={cn("truncate text-xs", warn ? "text-warning-fg" : "text-fg-muted")}>{formatCount(sub.n)} <UiText>{sub.label}</UiText></span>}
               </Link>
             </li>
           );

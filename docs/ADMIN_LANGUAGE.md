@@ -3,7 +3,7 @@
 Each person picks the language of their own Store Console: the round button with their initials, top right, then **English** or **বাংলা**.
 It follows them to every device. Nobody else's console changes, and neither do the shop, papers, SMS or anything a customer sees.
 
-In Bangla now: the menu and tabs, search, order, payment and courier statuses, the buttons, labels and column names most pages share, Home,
+In Bangla now: the menu and tabs, search, order, payment and courier statuses, what an order needs (its warning tag), the buttons, labels and column names most pages share, Home,
 the Orders list, one order and New order; Calls and calling mode, Incomplete orders, Today, Packing, Courier, Dispatch scan, Returns in, Returns history,
 Return requests, Exchanges, Part deliveries, Collected less, Order history, the Customers list and My work; the Inbox, Saved answers, Stock, counting, goods in, purchases, what orders used and
 the Products list; Money: its home, profit, expenses, spending, accounts, My cash, bills, Steadfast, payouts, payroll, attendance and ads. Everything else stays in English until its words are added, and so do sentences with a name in them. Numbers, money, dates and names

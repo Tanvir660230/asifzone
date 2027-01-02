@@ -76,7 +76,7 @@ export function QueueActionCard({ item }: { item: QueueItemData }) {
         </span>
         <span className="line-clamp-3 flex-1 text-sm text-fg max-sm:line-clamp-2"><UiText>{item.label}</UiText></span>
         <span className="mt-1 inline-flex min-h-8 max-w-full max-sm:mt-0 max-sm:min-h-0 max-sm:self-center max-sm:border-0 max-sm:bg-transparent max-sm:px-0 items-center gap-1 self-start whitespace-nowrap rounded-full border border-line bg-surface px-3 text-sm font-medium text-fg transition-colors duration-fast group-hover:border-line-strong">
-          <span className="max-sm:sr-only">{item.action ?? "Open"}</span>
+          <span className="max-sm:sr-only"><UiText>{item.action ?? "Open"}</UiText></span>
           <ChevronRight size={14} aria-hidden="true" className="transition-transform duration-fast ease-smooth group-hover:translate-x-0.5" />
         </span>
       </Link>

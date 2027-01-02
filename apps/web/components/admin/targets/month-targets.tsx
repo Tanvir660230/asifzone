@@ -127,11 +127,11 @@ function TargetRow({ label, p, fmt }: { label: string; p: targetsApi.TargetProgr
             {pace !== null && pace > 0 && pace < 100 && <span className="absolute -top-1 h-4 w-0.5 rounded bg-fg" style={{ left: `${pace}%` }} title={`Steady pace today: ${fmt(p.expectedByToday ?? 0)}`} aria-hidden />}
           </div>
           <p className="mt-1.5 text-xs text-fg-muted tabular-nums">
-            {Math.round(p.percentDone ?? 0)}% done<span className="max-sm:hidden"> <UiText>· {p.status === "met" || p.status === "missed" ? "final" : `heading for ${fmt(p.projected)}`}</UiText></span>
+            <UiText>{Math.round(p.percentDone ?? 0)}% done</UiText><span className="max-sm:hidden"> <UiText>· {p.status === "met" || p.status === "missed" ? "final" : `heading for ${fmt(p.projected)}`}</UiText></span>
           </p>
         </>
       ) : (
-        <p className="mt-1.5 text-xs text-fg-muted tabular-nums">Heading for {fmt(p.projected)}<span className="max-sm:hidden"> <UiText>this month</UiText></span></p>
+        <p className="mt-1.5 text-xs text-fg-muted tabular-nums"><UiText>Heading for {fmt(p.projected)}</UiText><span className="max-sm:hidden"> <UiText>this month</UiText></span></p>
       )}
     </div>
   );

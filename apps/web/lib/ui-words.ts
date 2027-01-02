@@ -1,9 +1,9 @@
 /** English phrase → the phrase to show instead. Null: show what the code says. */
 export type UiWords = Readonly<Record<string, string>> | null;
 
-/** A number, an amount of money, a date or a month, as the console writes them: "1,204", "$12,500" (any currency sign), "2 Jan 2027", "January". */
+/** A number, an amount of money, a date or a month, as the console writes them: "1,204", "-$12,500" (any currency sign), "2 Jan 2027", "January". */
 const FIGURE =
-  /\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b(?: \d{4})?|\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\b(?: \d{4})?|\p{Sc}?\d+(?:[.,]\d+)*/gu;
+  /\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b(?: \d{4})?|\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\b(?: \d{4})?|(?<![\p{L}\p{N}])[-−]?\p{Sc}?\d+(?:[.,]\d+)*|\d+(?:[.,]\d+)*/gu;
 
 const own = (words: NonNullable<UiWords>, key: string) => (Object.hasOwn(words, key) ? words[key] : undefined);
 

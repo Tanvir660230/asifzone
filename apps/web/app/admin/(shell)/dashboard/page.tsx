@@ -43,7 +43,7 @@ function firstName(fullName: string): string {
 function SectionHeader({ title, action }: { title: string; action?: React.ReactNode }) {
   return (
     <div className="mb-3 flex items-end justify-between gap-3">
-      <h2 className="ui-heading">{title}</h2>
+      <h2 className="ui-heading"><UiText>{title}</UiText></h2>
       {action}
     </div>
   );
@@ -426,7 +426,7 @@ export default function DashboardPage() {
                 {activeVisitors.count > 0 && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success-solid opacity-60" />}
                 <span className={cn("relative inline-flex h-2 w-2 rounded-full", activeVisitors.count > 0 ? "bg-success-solid" : "bg-line-strong")} />
               </span>
-              {activeVisitors.count} on the store now
+              <UiText>{activeVisitors.count} on the store now</UiText>
             </Link>
           )}
           {everything && <ArrangeHomeButton home={home} available={(id) => Boolean(cards[id])} className="max-sm:hidden" />}
@@ -462,7 +462,7 @@ export default function DashboardPage() {
           <span className="min-w-0 flex-1 font-medium text-fg">
             <UiText>{attention.tasksDue === 1 ? "1 follow-up is due today or late" : `${attention.tasksDue} follow-ups are due today or late`}</UiText>
           </span>
-          <span className="shrink-0 text-fg-muted"><UiText>My work &rarr;</UiText></span>
+          <span className="shrink-0 text-fg-muted"><UiText>My work →</UiText></span>
         </Link>
       )}
 

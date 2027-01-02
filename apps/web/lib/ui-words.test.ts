@@ -22,6 +22,7 @@ describe("wordFor with numbers in the sentence", () => {
     expect(wordFor(N, "Selling 3.5 a day over 30 days")).toBe("30 দিনে গড়ে দিনে 3.5টা বিক্রি");
     expect(wordFor(N, "Last counted 2 Jan 2027")).toBe("শেষ গোনা 2 Jan 2027");
     expect(wordFor(N, " ৳12,500 at cost ")).toBe(" কেনা দামে ৳12,500 ");
+    expect(wordFor(N, "-৳17,670 at cost")).toBe("কেনা দামে -৳17,670");
     expect(wordFor(N, "January 2027 so far")).toBe("January 2027, এ পর্যন্ত");
   });
   it("prefers the exact sentence, and leaves one it doesn't know as it was", () => {

@@ -315,7 +315,7 @@ export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedb
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-danger-solid opacity-75" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-danger-solid" />
             </span>
-            {urgent} urgent
+            <UiText>{urgent} urgent</UiText>
           </span>
         )}
       </div>

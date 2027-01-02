@@ -50,7 +50,7 @@ export function MetricCard({ label, value, detail, trendPct, trendLabel, sparkli
         {interactive && <ChevronRight size={14} className="ml-auto mt-0.5 shrink-0 text-line-strong transition-colors group-hover:text-fg-muted" aria-hidden />}
       </div>
       <div className="mt-2 flex items-end justify-between gap-3">
-        <p title={value} className="min-w-0 truncate text-2xl font-semibold leading-none tracking-tight tabular-nums text-fg">{value}</p>
+        <p title={value} className="min-w-0 truncate text-2xl font-semibold leading-none tracking-tight tabular-nums text-fg"><UiText>{value}</UiText></p>
         {spark && <Sparkline data={spark} className="h-7 w-20 shrink-0 text-accent" />}
       </div>
       {(hasTrend || detail) && (
@@ -62,7 +62,7 @@ export function MetricCard({ label, value, detail, trendPct, trendLabel, sparkli
               <span className="sr-only"><UiText>{up ? "up" : "down"}</UiText></span>
             </span>
           )}
-          {hasTrend && trendLabel && <span>{trendLabel}</span>}
+          {hasTrend && trendLabel && <span><UiText>{trendLabel}</UiText></span>}
           {detail && <span className="line-clamp-2 min-w-0 sm:line-clamp-none sm:truncate"><UiText>{detail}</UiText></span>}
         </div>
       )}

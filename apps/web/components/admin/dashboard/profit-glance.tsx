@@ -41,7 +41,7 @@ export function ProfitGlance() {
           <Figure label="Profit yesterday" value={yesterday ? yesterday.salesProfit : 0} />
           <Figure label="Last 7 days" value={weekProfit} />
           <p className="col-span-2 text-xs text-fg-muted">
-            {money(sum(week, "sales"))} sales · {money(sum(week, "ads"))} on ads this week
+            <UiText>{money(sum(week, "sales"))} sales · {money(sum(week, "ads"))} on ads this week</UiText>
             {Math.round(weekCorrections) !== 0 && <> <UiText>· stock corrections {money(-weekCorrections)} apart</UiText></>}
           </p>
         </div>

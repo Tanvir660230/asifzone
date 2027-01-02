@@ -20,13 +20,13 @@ function HealthCardShell({ title, icon, href, linkLabel, children }: { title: st
       <div className="flex items-center justify-between gap-3 border-b border-line-subtle px-5 py-4 sm:px-6">
         <h2 className="ui-heading flex items-center gap-2">
           <span className="text-fg-subtle">{icon}</span>
-          {title}
+          <UiText>{title}</UiText>
         </h2>
         <Link
           href={href}
           className="flex shrink-0 items-center gap-1 text-sm font-medium text-fg-muted transition-colors duration-150 ease-smooth hover:text-fg"
         >
-          {linkLabel} <ArrowUpRight size={14} />
+          <UiText>{linkLabel}</UiText> <ArrowUpRight size={14} />
         </Link>
       </div>
       <div className="flex-1 space-y-5 px-5 py-5 sm:px-6">{children}</div>
