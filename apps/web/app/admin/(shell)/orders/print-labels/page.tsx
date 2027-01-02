@@ -44,6 +44,7 @@ import { ordersListHref } from "@/lib/admin/orders-return";
 import { useLabelPrintLog } from "@/components/orders/use-label-print-log";
 import { PrintStockSplit } from "@/components/admin/print/print-stock-split";
 import { firstSelection } from "@/lib/print-readiness";
+import { UiText } from "@/components/ui/ui-text";
 
 function buildFilename(orderCount: number): string {
   const now = new Date();
@@ -394,7 +395,7 @@ export default function PrintLabelsPage() {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-fg-subtle">
         <Loader2 size={28} className="animate-spin" />
-        <p className="text-sm">Loading labels…</p>
+        <p className="text-sm"><UiText>Loading labels…</UiText></p>
       </div>
     );
   }
@@ -405,12 +406,12 @@ export default function PrintLabelsPage() {
         <div className="flex h-14 w-14 items-center justify-center rounded-full bg-surface-hover text-fg-subtle">
           <Printer size={22} />
         </div>
-        <h1 className="text-lg font-semibold text-fg">No orders selected for printing</h1>
+        <h1 className="text-lg font-semibold text-fg"><UiText>No orders selected for printing</UiText></h1>
         <Link
           href={backHref}
           className="inline-flex items-center gap-1 text-sm font-medium text-fg-muted hover:underline"
         >
-          <ArrowLeft size={14} /> Back to Orders
+          <ArrowLeft size={14} /> <UiText>Back to Orders</UiText>
         </Link>
       </div>
     );
@@ -433,9 +434,9 @@ export default function PrintLabelsPage() {
             <ArrowLeft size={18} />
           </Link>
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-fg">Print shipping labels</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-fg"><UiText>Print shipping labels</UiText></h1>
             <p className="text-xs text-fg-muted">
-              {orders.length} order{orders.length === 1 ? "" : "s"} loaded
+              <UiText>{orders.length} order{orders.length === 1 ? "" : "s"} loaded</UiText>
             </p>
           </div>
         </div>
@@ -458,24 +459,24 @@ export default function PrintLabelsPage() {
         <details className="ui-card group my-6 text-xs text-fg-muted">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 px-4 text-sm text-fg [&::-webkit-details-marker]:hidden">
             <Info size={15} className="shrink-0 text-fg-subtle" />
-            <span className="flex-1">Printing tips — print at actual size{template.kind === "sticker" ? `, paper ${geometry.pageWmm} × ${geometry.pageHmm} mm` : ""}</span>
+            <span className="flex-1"><UiText>Printing tips — print at actual size{template.kind === "sticker" ? `, paper ${geometry.pageWmm} × ${geometry.pageHmm} mm` : ""}</UiText></span>
           </summary>
           <div className="border-t border-line-subtle px-4 py-3">
             <p>
-              This generates a real, exact-size PDF — in the print dialog it opens, confirm{" "}
-              <strong className="text-fg">Actual size / 100%</strong> is selected (not &ldquo;Fit to page&rdquo;), so every
-              label prints at its true physical dimensions.
+              <UiText>This generates a real, exact-size PDF — in the print dialog it opens, confirm{" "}
+              <strong className="text-fg"><UiText>Actual size / 100%</UiText></strong> is selected (not &ldquo;Fit to page&rdquo;), so every
+              label prints at its true physical dimensions.</UiText>
             </p>
             {template.kind === "sticker" && (
               <p className="mt-1.5">
-                Printing on a thermal sticker printer: set the printer&apos;s own paper size to{" "}
+                <UiText>Printing on a thermal sticker printer: set the printer&apos;s own paper size to{" "}
                 <strong className="text-fg">
-                  {geometry.pageWmm} × {geometry.pageHmm} mm
+                  <UiText>{geometry.pageWmm} × {geometry.pageHmm} mm</UiText>
                 </strong>{" "}
                 in Windows (Printer Properties → Advanced → Paper Size) to match this template — a
                 mismatch here is the usual cause of a cropped or cut-off side. If a side is still
                 cut after that, recalibrate the printer&apos;s gap sensor for the current roll
-                (hold the Feed button while powering the printer on).
+                (hold the Feed button while powering the printer on).</UiText>
               </p>
             )}
           </div>
@@ -527,7 +528,7 @@ export default function PrintLabelsPage() {
             ) : (
               <div className="flex min-h-[40vh] flex-col items-center justify-center gap-2 text-sm text-fg-subtle">
                 <Loader2 size={22} className={captureState.phase === "capturing" ? "animate-spin" : "opacity-0"} />
-                <p>{captureState.phase === "capturing" ? "Rendering preview…" : "Select at least one order to preview."}</p>
+                <p><UiText>{captureState.phase === "capturing" ? "Rendering preview…" : "Select at least one order to preview."}</UiText></p>
               </div>
             )}
           </div>
@@ -538,7 +539,7 @@ export default function PrintLabelsPage() {
           bar, so printing is one tap; the full set (current page, PDF) stays in the options card. */}
       <div className="fixed inset-x-0 bottom-[calc(var(--admin-tab-bar-h,0px)+var(--call-lift,0px))] z-dock flex items-center gap-3 border-t border-line bg-white px-4 py-3 sm:hidden" data-hide-on-keyboard="">
         <p className="min-w-0 flex-1 truncate text-sm text-fg-muted" aria-live="polite">
-          {captureState.phase === "capturing" ? "Getting labels ready…" : options.selectedOrderIds.size ? countLabel(options.selectedOrderIds.size, "order") + " selected" : "Select orders to print"}
+          <UiText>{captureState.phase === "capturing" ? "Getting labels ready…" : options.selectedOrderIds.size ? countLabel(options.selectedOrderIds.size, "order") + " selected" : "Select orders to print"}</UiText>
         </p>
         <Button variant="brass" size="sm" disabled={captureState.phase === "capturing" || options.selectedOrderIds.size === 0} onClick={handlePrintAllPages} data-testid="print-labels-phone-print">
           <Printer size={14} aria-hidden="true" /> Print

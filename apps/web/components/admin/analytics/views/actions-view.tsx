@@ -9,7 +9,10 @@ import { ErrorState } from "@/components/ui/empty-state";
 import * as analyticsApi from "@/lib/api/admin-analytics";
 import type { ProductAction, ProductActionKind } from "@/lib/api/admin-analytics";
 import { productEditHref } from "@/lib/admin-routes";
+import { FilterChip } from "@/components/admin/filters";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { productActionTitle } from "@/lib/admin/sentence-words";
 
 const KINDS: Record<ProductActionKind, { label: string; icon: LucideIcon; tone: string }> = {
   sold_out: { label: "Sold out", icon: Ban, tone: "text-danger-fg" },
@@ -27,6 +30,7 @@ const GROUPS: Array<{ priority: 1 | 2 | 3; title: string }> = [
 ];
 
 function ActionRow({ a }: { a: ProductAction }) {
+  const t = useUiWords();
   const k = KINDS[a.kind];
   const Icon = k.icon;
   return (
@@ -40,24 +44,25 @@ function ActionRow({ a }: { a: ProductAction }) {
             {a.name}
           </Link>
           <span className="text-fg-muted"> · </span>
-          {a.title}
+          {productActionTitle(t, a.title)}
         </p>
-        <p className="mt-0.5 text-sm text-fg-muted">{a.detail}</p>
+        <p className="mt-0.5 text-sm text-fg-muted"><UiText>{a.detail}</UiText></p>
       </div>
-      <span className="sr-only">Type: {k.label}</span>
+      <span className="sr-only">{t("Type: {kind}").replace("{kind}", t(k.label))}</span>
     </li>
   );
 }
 
 /** Every product signal turned into a to-do: sold out, restock, refusals, fix the page, clear stock, promote. */
 export default function ActionsView() {
+  const t = useUiWords();
   const [filter, setFilter] = useState<ProductActionKind | "all">("all");
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["product-actions"], queryFn: analyticsApi.getProductActions });
 
   if (isError) return <ErrorState description="The action list didn't load." onRetry={() => void refetch()} />;
   if (isLoading || !data) {
     return (
-      <div className="space-y-3" aria-busy="true" aria-label="Loading">
+      <div className="space-y-3" aria-busy="true" aria-label={t("Loading")}>
         <div className="h-9 w-full max-w-xl animate-pulse rounded-full bg-accent/[0.05]" />
         <div className="h-80 animate-pulse rounded-xl bg-accent/[0.04]" />
       </div>
@@ -66,33 +71,22 @@ export default function ActionsView() {
 
   const shown = filter === "all" ? data.actions : data.actions.filter((a) => a.kind === filter);
   const chip = (value: ProductActionKind | "all", label: string, count: number) => (
-    <button
-      key={value}
-      type="button"
-      aria-pressed={filter === value}
-      onClick={() => setFilter(value)}
-      disabled={value !== "all" && count === 0}
-      className={cn(
-        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors duration-fast disabled:opacity-40",
-        filter === value ? "bg-accent text-accent-fg" : "bg-accent/[0.05] text-fg hover:bg-accent/[0.08]",
-      )}
-    >
+    <FilterChip key={value} on={filter === value} count={count} disabled={value !== "all" && count === 0} onClick={() => setFilter(value)}>
       {label}
-      <span className={cn("tabular-nums", filter === value ? "text-accent-fg/70" : "text-fg-muted")}>{count}</span>
-    </button>
+    </FilterChip>
   );
 
   return (
     <div className="space-y-5">
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Show actions of type">
+      <div className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1" role="group" aria-label={t("Show actions of type")}>
         {chip("all", "All", data.actions.length)}
         {ORDER.map((k) => chip(k, KINDS[k].label, data.counts[k]))}
       </div>
 
       {shown.length === 0 ? (
         <Card className="p-8 text-center">
-          <p className="text-base font-medium text-fg">Nothing to do here</p>
-          <p className="mt-1 text-sm text-fg-muted">No product needs this kind of attention right now.</p>
+          <p className="text-base font-medium text-fg"><UiText>Nothing to do here</UiText></p>
+          <p className="mt-1 text-sm text-fg-muted"><UiText>No product needs this kind of attention right now.</UiText></p>
         </Card>
       ) : (
         GROUPS.map((g) => {
@@ -101,7 +95,7 @@ export default function ActionsView() {
           return (
             <section key={g.priority} aria-labelledby={`actions-${g.priority}`}>
               <h3 id={`actions-${g.priority}`} className="ui-group-label mb-2">
-                {g.title} <span className="tabular-nums">· {items.length}</span>
+                <UiText>{g.title}</UiText> <span className="tabular-nums">· {items.length}</span>
               </h3>
               <Card className="p-4 sm:p-5">
                 <ul className="divide-y divide-line">
@@ -116,9 +110,9 @@ export default function ActionsView() {
       )}
 
       <p className="text-xs text-fg-muted">
-        From the last 30 days of views, add-to-carts and orders, current stock, and the last 60 days of deliveries. Store averages:{" "}
+        <UiText>From the last 30 days of views, add-to-carts and orders, current stock, and the last 60 days of deliveries. Store averages:{" "}
         {(data.baseline.viewToCartRate * 100).toFixed(1)}% of views add to cart, {(data.baseline.viewToOrderRate * 100).toFixed(1)}% order,{" "}
-        {Math.round(data.baseline.refusalRate * 100)}% of parcels refused.
+        {Math.round(data.baseline.refusalRate * 100)}% of parcels refused.</UiText>
       </p>
     </div>
   );

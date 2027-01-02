@@ -22,6 +22,8 @@ import { itemsInShort } from "@/lib/admin/call-items";
 import { UnansweredMessage } from "./unanswered-message";
 import { useDockDrag } from "./use-dock-drag";
 import { useOrderOnScreen, useShellCovered } from "./call-surface";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 /** A laptop can float the call card instead of giving it a column (the column is the default). */
 const FLOAT_KEY = "softphone.float";
@@ -137,6 +139,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
   const [url, setUrl] = useUrlState(ORDER_DRAWER_URL, { history: "push" });
   // The order this call is about, and whether it is already on screen in full (its page, the list's drawer — opened by
   // itself for a customer ringing in on the orders list — or calling mode's card).
+  const t = useUiWords();
   const talkingAbout = call.orderId ?? callerOrderToOpen(call.caller);
   const registered = useOrderOnScreen(talkingAbout);
   const orderShown = registered || (call.direction === "in" && pathname === "/admin/orders" && Boolean(talkingAbout));
@@ -209,7 +212,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
     <span
       onPointerDown={drag.startDrag}
       onDoubleClick={drag.reset}
-      title="Drag to move · double-click to put it back"
+      title={t("Drag to move · double-click to put it back")}
       aria-hidden="true"
       className="flex shrink-0 cursor-grab touch-none items-center self-stretch px-0.5 text-fg-subtle active:cursor-grabbing"
     >
@@ -233,13 +236,13 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
       <motion.section
         {...drag.motionProps}
         role="region"
-        aria-label="Phone call"
+        aria-label={t("Phone call")}
         className={cn("ui-floating fixed inset-x-3 bottom-[calc(49px+env(safe-area-inset-bottom,0px)+0.5rem)] z-call flex items-center gap-1.5 rounded-full py-1.5 pl-1.5 pr-1.5 sm:left-auto sm:right-4 sm:w-[24rem] lg:bottom-4", !drag.moved && "animate-pop-in")}
         data-testid="call-bar"
         data-call-bar=""
       >
         {grip}
-        <button type="button" onClick={() => setExpanded(true)} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full py-1 pl-1 text-left" aria-label={`Open the call with ${title}`}>
+        <button type="button" onClick={() => setExpanded(true)} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full py-1 pl-1 text-left" aria-label={fill(t("Open the call with {name}"), { name: title })}>
           <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
             <span className="absolute inset-0 rounded-full bg-success-solid motion-safe:animate-ping opacity-60" />
             <span className="relative h-2.5 w-2.5 rounded-full bg-success-600" />
@@ -248,7 +251,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
             <span className="block truncate text-sm font-semibold leading-tight text-fg">{title}</span>
             {about && about.items.length > 0 && <span className="block truncate text-xs leading-tight text-fg-muted">{itemsInShort(about.items)}</span>}
           </span>
-          <span className="shrink-0 text-sm tabular-nums text-fg-muted">{call.phase === "active" ? elapsed : statusText(call, elapsed)}</span>
+          <span className="shrink-0 text-sm tabular-nums text-fg-muted">{call.phase === "active" ? elapsed : t(statusText(call, elapsed))}</span>
         </button>
         <Button
           variant="outline"
@@ -257,11 +260,11 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
           onClick={onToggleMute}
           disabled={call.phase !== "active"}
           aria-pressed={call.muted}
-          aria-label={call.muted ? "Unmute" : "Mute"}
+          aria-label={t(call.muted ? "Unmute" : "Mute")}
         >
           {call.muted ? <MicOff size={16} /> : <Mic size={16} />}
         </Button>
-        <Button variant="destructive" size="icon" className="h-10 w-10 shrink-0 rounded-full" onClick={onHangUp} aria-label={call.phase === "active" ? "Hang up" : "Cancel"}>
+        <Button variant="destructive" size="icon" className="h-10 w-10 shrink-0 rounded-full" onClick={onHangUp} aria-label={t(call.phase === "active" ? "Hang up" : "Cancel")}>
           <PhoneOff size={16} />
         </Button>
       </motion.section>
@@ -276,7 +279,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
     <motion.section
       {...(rail ? {} : drag.motionProps)}
       role="region"
-      aria-label="Phone call"
+      aria-label={t("Phone call")}
       data-testid="call-panel"
       className={cn(
         "flex flex-col",
@@ -290,12 +293,12 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
         <div
           onPointerDown={drag.startDrag}
           onDoubleClick={drag.reset}
-          title="Drag to move · double-click to put it back"
+          title={t("Drag to move · double-click to put it back")}
           className="-mx-4 -mt-2 mb-1 flex cursor-grab touch-none justify-center pb-1.5 pt-2 active:cursor-grabbing"
           data-testid="call-panel-handle"
         >
           <span className="h-1 w-9 rounded-full bg-accent/[0.15]" aria-hidden="true" />
-          <span className="sr-only">Drag to move the call</span>
+          <span className="sr-only"><UiText>Drag to move the call</UiText></span>
         </div>
       )}
       <div className="flex items-center gap-3">
@@ -321,12 +324,12 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
           <p className="truncate text-base font-semibold leading-tight text-fg">{title}</p>
           <p aria-live="polite" className={cn("mt-0.5 truncate text-xs tabular-nums", failed ? "text-danger-fg" : unreached ? "text-warning-fg" : "text-fg-muted")}>
             {call.name && call.phase !== "active" ? `${call.number} · ` : ""}
-            {call.phase === "active" ? (call.name ? call.number : "On call") : statusText(call, call.phase === "ended" ? frozen : elapsed)}
+            {call.phase === "active" ? (call.name ? call.number : t("On call")) : t(statusText(call, call.phase === "ended" ? frozen : elapsed))}
           </p>
         </div>
         {call.phase === "active" && <span className="shrink-0 text-lg font-semibold tabular-nums tracking-tight text-fg">{elapsed}</span>}
         {live && call.phase !== "incoming" && !rail && (
-          <button type="button" onClick={() => setExpanded(false)} aria-label="Make the call smaller" className="-mr-1 rounded-full p-1.5 text-fg-subtle transition-colors hover:bg-accent/[0.05] hover:text-fg">
+          <button type="button" onClick={() => setExpanded(false)} aria-label={t("Make the call smaller")} className="-mr-1 rounded-full p-1.5 text-fg-subtle transition-colors hover:bg-accent/[0.05] hover:text-fg">
             <ChevronDown size={18} />
           </button>
         )}
@@ -334,8 +337,8 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
           <button
             type="button"
             onClick={() => setFloat(!floating)}
-            aria-label={floating ? "Put the call back beside the page" : "Float the call over the page"}
-            title={floating ? "Put it back beside the page" : "Float it (then drag it anywhere)"}
+            aria-label={t(floating ? "Put the call back beside the page" : "Float the call over the page")}
+            title={t(floating ? "Put it back beside the page" : "Float it (then drag it anywhere)")}
             className="-mr-1 rounded-full p-1.5 text-fg-subtle transition-colors hover:bg-accent/[0.05] hover:text-fg"
             data-testid="call-float-toggle"
           >
@@ -343,7 +346,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
           </button>
         )}
         {!live && (
-          <button type="button" onClick={onClose} aria-label="Close" className="-mr-1 -mt-1 rounded-full p-1.5 text-fg-subtle transition-colors hover:bg-accent/[0.05] hover:text-fg">
+          <button type="button" onClick={onClose} aria-label={t("Close")} className="-mr-1 -mt-1 rounded-full p-1.5 text-fg-subtle transition-colors hover:bg-accent/[0.05] hover:text-fg">
             <X size={16} />
           </button>
         )}
@@ -364,12 +367,12 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
         <ul className="mt-3 space-y-1 text-xs text-warning-fg" role="status">
           {call.quality.weakNetwork && (
             <li className="flex items-center gap-1.5">
-              <WifiOff size={13} aria-hidden="true" /> Weak internet — the customer may not hear you clearly.
+              <WifiOff size={13} aria-hidden="true" /> <UiText>Weak internet — the customer may not hear you clearly.</UiText>
             </li>
           )}
           {call.quality.micSilent && (
             <li className="flex items-center gap-1.5">
-              <AlertTriangle size={13} aria-hidden="true" /> Your microphone is silent. Check it isn&apos;t muted on the headset.
+              <AlertTriangle size={13} aria-hidden="true" /> <UiText>Your microphone is silent. Check it isn&apos;t muted on the headset.</UiText>
             </li>
           )}
         </ul>
@@ -377,7 +380,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
 
       {call.phase === "late" && (
         <div className="mt-3 space-y-3">
-          <p className="text-sm text-fg-muted">It&apos;s late or early for the customer. Calls between 9 am and 9 pm get answered more often.</p>
+          <p className="text-sm text-fg-muted"><UiText>It&apos;s late or early for the customer. Calls between 9 am and 9 pm get answered more often.</UiText></p>
           <div className="grid grid-cols-2 gap-2">
             <Button variant="outline" onClick={onClose}>
               Not now
@@ -393,7 +396,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
         <div className="mt-3 space-y-2">
           <p className="text-sm text-fg-muted">{call.error}</p>
           <a href={`tel:${call.number}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-accent underline-offset-2 hover:underline">
-            <Phone size={14} aria-hidden="true" /> Call from phone instead
+            <Phone size={14} aria-hidden="true" /> <UiText>Call from phone instead</UiText>
           </a>
         </div>
       )}
@@ -413,14 +416,14 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
 
       {call.phase === "incoming" && (
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <Button variant="destructive" className="h-11 rounded-full" onClick={onHangUp} aria-keyshortcuts="Alt+H" title="Decline (Alt+H)">
+          <Button variant="destructive" className="h-11 rounded-full" onClick={onHangUp} aria-keyshortcuts="Alt+H" title={`${t("Decline")} (Alt+H)`}>
             <PhoneOff size={16} aria-hidden="true" /> Decline
           </Button>
-          <Button className="h-11 rounded-full bg-success-600 hover:bg-success-700" onClick={onAnswer} aria-keyshortcuts="Alt+A" title="Answer (Alt+A)">
+          <Button className="h-11 rounded-full bg-success-600 hover:bg-success-700" onClick={onAnswer} aria-keyshortcuts="Alt+A" title={`${t("Answer")} (Alt+A)`}>
             <Phone size={16} aria-hidden="true" /> Answer
           </Button>
           <p className="col-span-2 hidden text-center text-xs text-fg-subtle lg:block">
-            <kbd className="font-sans">Alt+A</kbd> answer · <kbd className="font-sans">Alt+H</kbd> decline
+            <kbd className="font-sans">Alt+A</kbd> {t("answer")} · <kbd className="font-sans">Alt+H</kbd> {t("decline")}
           </p>
         </div>
       )}
@@ -428,7 +431,7 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
       {(call.phase === "connecting" || call.phase === "ringing" || call.phase === "active") && (
         <>
           {keypad && call.phase === "active" && (
-            <div className="mt-3 grid grid-cols-3 gap-1.5" role="group" aria-label="Keypad">
+            <div className="mt-3 grid grid-cols-3 gap-1.5" role="group" aria-label={t("Keypad")}>
               {KEYS.map((k) => (
                 <Button key={k} variant="outline" size="sm" className="h-10 text-base tabular-nums" onClick={() => onTone(k)}>
                   {k}
@@ -444,9 +447,9 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
               onClick={onToggleMute}
               disabled={call.phase !== "active"}
               aria-pressed={call.muted}
-              aria-label={call.muted ? "Unmute" : "Mute"}
+              aria-label={t(call.muted ? "Unmute" : "Mute")}
               aria-keyshortcuts="Alt+M"
-              title={`${call.muted ? "Unmute" : "Mute"} (Alt+M)`}
+              title={`${t(call.muted ? "Unmute" : "Mute")} (Alt+M)`}
             >
               {call.muted ? <MicOff size={17} /> : <Mic size={17} />}
             </Button>
@@ -457,8 +460,8 @@ export function SoftphoneDock({ call, onHangUp, onAnswer, onToggleMute, onTone, 
               onClick={() => setKeypad((k) => !k)}
               disabled={call.phase !== "active"}
               aria-pressed={keypad}
-              aria-label="Keypad"
-              title="Keypad"
+              aria-label={t("Keypad")}
+              title={t("Keypad")}
             >
               <Grid3x3 size={17} />
             </Button>

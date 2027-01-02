@@ -32,6 +32,7 @@ import { toast } from "@/components/ui/toast";
 import { useCapability } from "@/hooks/use-capability";
 import { cn } from "@/lib/utils";
 import { checkFit, imageSpec, ratioLabel, shapeName, type ImageSpec } from "@/lib/image-specs";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 const ACCEPTED_TYPES = "image/jpeg,image/png,image/webp";
 
@@ -240,9 +241,9 @@ export function ImageUploader({ productId, images = [], staged = [], onStagedCha
         <Ruler size={14} className="mt-px shrink-0 text-fg" aria-hidden="true" />
         <span>
           <span className="font-medium tabular-nums text-fg">
-            {spec.width} × {spec.height} px · {ratioLabel(spec.ratio)} {shapeName(spec.ratio)}
+            <UiText>{spec.width} × {spec.height} px · {ratioLabel(spec.ratio)} {shapeName(spec.ratio)}</UiText>
           </span>{" "}
-          — {spec.usedIn} show every photo in this shape; other shapes get cut to fit. Use at least {spec.minWidth} px wide.
+          <UiText>{`— ${spec.usedIn} show every photo in this shape; other shapes get cut to fit. Use at least ${spec.minWidth} px wide.`}</UiText>
         </span>
       </p>
       <div
@@ -341,14 +342,14 @@ export function ImageUploader({ productId, images = [], staged = [], onStagedCha
               <img src={item.previewUrl} alt="" className={cn("h-full w-full object-cover", item.status !== "failed" && "opacity-50")} />
               {item.status === "failed" ? (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-surface/90 p-2 text-center backdrop-blur-sm" role="alert">
-                  <p className="text-xs font-medium text-danger-fg">Couldn&rsquo;t upload {item.file.name}</p>
+                  <p className="text-xs font-medium text-danger-fg"><UiText>Couldn&rsquo;t upload {item.file.name}</UiText></p>
                   <p className="line-clamp-2 text-xs text-fg-muted">{item.error}</p>
                   <div className="flex items-center gap-2">
                     <Button type="button" size="sm" variant="outline" onClick={() => retryItem(item.key)}>
                       <RotateCw size={12} /> Retry
                     </Button>
                     <button type="button" onClick={() => discardItem(item.key)} className="text-xs text-fg-muted underline hover:text-fg">
-                      Remove
+                      <UiText>Remove</UiText>
                     </button>
                   </div>
                 </div>
@@ -357,7 +358,7 @@ export function ImageUploader({ productId, images = [], staged = [], onStagedCha
                   <div className="h-1.5 overflow-hidden rounded-full bg-accent/20" role="progressbar" aria-valuenow={Math.round(item.progress * 100)} aria-valuemin={0} aria-valuemax={100} aria-label={`Uploading ${item.file.name}`}>
                     <div className="h-full rounded-full bg-accent transition-all duration-150" style={{ width: `${Math.round(item.progress * 100)}%` }} />
                   </div>
-                  <p className="mt-1 text-center text-xs font-medium text-fg">{item.status === "queued" ? "Waiting…" : `${Math.round(item.progress * 100)}%`}</p>
+                  <p className="mt-1 text-center text-xs font-medium text-fg"><UiText>{item.status === "queued" ? "Waiting…" : `${Math.round(item.progress * 100)}%`}</UiText></p>
                 </div>
               )}
             </div>
@@ -372,10 +373,10 @@ export function ImageUploader({ productId, images = [], staged = [], onStagedCha
             <span className="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-fg-muted shadow-sm ring-1 ring-line-subtle">
               <Upload size={18} aria-hidden="true" />
             </span>
-            <span className="text-sm font-medium text-fg">Drop photos here, or browse</span>
-            <span className="text-xs text-fg-muted">JPEG, PNG or WebP · up to 8 MB each · stored as optimised WebP</span>
+            <span className="text-sm font-medium text-fg"><UiText>Drop photos here, or browse</UiText></span>
+            <span className="text-xs text-fg-muted"><UiText>JPEG, PNG or WebP · up to 8 MB each · stored as optimised WebP</UiText></span>
             <span className="text-xs font-medium tabular-nums text-fg">
-              Best at {spec.width} × {spec.height} px ({ratioLabel(spec.ratio)}, {shapeName(spec.ratio)})
+              <UiText>Best at {spec.width} × {spec.height} px ({ratioLabel(spec.ratio)}, {shapeName(spec.ratio)})</UiText>
             </span>
           </button>
         )}
@@ -393,18 +394,18 @@ export function ImageUploader({ productId, images = [], staged = [], onStagedCha
         <Button type="button" variant="outline" size="sm" onClick={() => inputRef.current?.click()}>
           <Upload size={14} aria-hidden="true" /> Upload images
         </Button>
-        {count > 0 && <span className="text-xs text-fg-muted">Drag to reorder · the first photo is the cover</span>}
+        {count > 0 && <span className="text-xs text-fg-muted"><UiText>Drag to reorder · the first photo is the cover</UiText></span>}
         {inFlightCount > 0 && (
           <span className="text-xs text-fg-muted" role="status" data-testid="upload-status">
-            Uploading {inFlightCount} image{inFlightCount === 1 ? "" : "s"}…
+            <UiText>Uploading {inFlightCount} {inFlightCount === 1 ? "image…" : "images…"}</UiText>
           </span>
         )}
         {failedCount > 0 && (
           <span className="flex items-center gap-2 text-xs text-danger-fg" data-testid="upload-failed-summary">
-            {failedCount} failed
+            <UiText>{failedCount} failed</UiText>
             {failedCount > 1 && (
               <button type="button" onClick={retryAllFailed} className="underline hover:text-danger-fg">
-                Retry all
+                <UiText>Retry all</UiText>
               </button>
             )}
           </span>
@@ -449,7 +450,7 @@ function SortableThumb({ id, aspect, isMain, onSetMain, children }: SortableThum
       </button>
       {isMain ? (
         <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-full bg-accent/80 px-2 py-0.5 text-xs font-medium text-accent-fg backdrop-blur-sm">
-          <Star size={10} className="fill-current" aria-hidden="true" /> Cover
+          <Star size={10} className="fill-current" aria-hidden="true" /> <UiText>Cover photo</UiText>
         </span>
       ) : (
         <button
@@ -457,7 +458,7 @@ function SortableThumb({ id, aspect, isMain, onSetMain, children }: SortableThum
           onClick={onSetMain}
           className="absolute bottom-1.5 left-1.5 rounded-full bg-accent/70 px-2 py-0.5 text-xs font-medium text-accent-fg backdrop-blur-sm opacity-0 transition-opacity duration-fast group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100"
         >
-          Make cover
+          <UiText>Make cover</UiText>
         </button>
       )}
     </div>
@@ -466,12 +467,13 @@ function SortableThumb({ id, aspect, isMain, onSetMain, children }: SortableThum
 
 /** Under a saved photo: its size, and whether it fits the store's product photo frame (or what gets cut off). */
 function PhotoFit({ spec, width, height }: { spec: ImageSpec; width: number; height: number }) {
-  const verdict = checkFit(spec, width, height);
+  const t = useUiWords();
+  const verdict = checkFit(spec, width, height, t);
   if (verdict.kind === "ok") {
     return (
       <p className="flex items-center gap-1 text-xs tabular-nums text-fg-subtle" data-testid="photo-fit" data-fit="ok">
         <CircleCheck size={11} className="shrink-0 text-success-fg" aria-hidden="true" />
-        {width} × {height} px
+        <UiText>{width} × {height} px</UiText>
       </p>
     );
   }

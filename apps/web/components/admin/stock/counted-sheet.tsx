@@ -19,6 +19,7 @@ import { formatBookDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { byProduct, num, spacedUnit, todayLocal, variantWords } from "./stock-shared";
 import { ProblemAlert } from "./stock-problem";
+import { UiText } from "@/components/ui/ui-text";
 
 const SHORT_REASONS: Array<{ value: CountReason; label: string }> = [
   { value: "DAMAGED", label: "Damaged" }, { value: "LOST", label: "Lost" }, { value: "SAMPLE", label: "Sample given" }, { value: "COUNT_FIX", label: "Count fix" },
@@ -108,7 +109,7 @@ export function CountedSheet({ overview, onClose }: { overview: StockOverview; o
       <Modal open onClose={onClose} title="Count" description={`Recorded for ${formatBookDate(result.date)}.`} widthClassName="max-w-2xl" footer={<Button onClick={onClose} data-testid="counted-close">Done</Button>}>
         <div className="space-y-3" data-testid="counted-result">
           <p className="flex items-center gap-2 text-base text-fg"><CheckCircle2 className="h-5 w-5 text-success-fg" aria-hidden="true" /> {num(result.lines.length)} counted, {num(result.lines.filter((l) => l.difference && !l.pendingApprovalId).length)} booked as a difference</p>
-          {result.lines.some((l) => l.pendingApprovalId) && <p className="text-sm text-warning-fg" data-testid="counted-waiting">Losses over the limit wait for the owner&apos;s approval. The stock changes once approved.</p>}
+          {result.lines.some((l) => l.pendingApprovalId) && <p className="text-sm text-warning-fg" data-testid="counted-waiting"><UiText>Losses over the limit wait for the owner&apos;s approval. The stock changes once approved.</UiText></p>}
           <ul className="ui-inset divide-y divide-line-subtle text-sm">
             {result.lines.map((l) => {
               const i = byId.get(l.variantId);
@@ -154,7 +155,7 @@ export function CountedSheet({ overview, onClose }: { overview: StockOverview; o
         if (first) requestAnimationFrame(() => document.getElementById(`count-${first}`)?.focus());
       }} noValidate>
         {problem && <ProblemAlert problem={problem} />}
-        {tried && !entered.length && <p className="ui-field-error" role="alert">Count at least one item</p>}
+        {tried && !entered.length && <p className="ui-field-error" role="alert"><UiText>Count at least one item</UiText></p>}
         {partial.length > 0 && (
           <p className={tried ? "ui-field-error" : "text-sm text-warning-fg"} role={tried ? "alert" : undefined} data-testid="counted-partial-grid">
             Count every size of {partial.map((p) => p.name).join(", ")} — enter 0 for a size you have none of.
@@ -163,8 +164,8 @@ export function CountedSheet({ overview, onClose }: { overview: StockOverview; o
         <label className="ui-inset flex items-start gap-2.5 px-3 py-2.5 text-sm text-fg">
           <Checkbox checked={fullCount} onChange={(e) => setFullCount(e.target.checked)} className="mt-0.5" data-testid="counted-full" />
           <span>
-            <span className="font-medium">This is everything I have</span>
-            <span className="block text-xs text-fg-muted">A full count: every item below gets a number (0 for none). The stock page shows the date of the last one.</span>
+            <span className="font-medium"><UiText>This is everything I have</UiText></span>
+            <span className="block text-xs text-fg-muted"><UiText>A full count: every item below gets a number (0 for none). The stock page shows the date of the last one.</UiText></span>
           </span>
         </label>
         {fullCount && notCounted.length > 0 && (
@@ -176,7 +177,7 @@ export function CountedSheet({ overview, onClose }: { overview: StockOverview; o
           <SearchInput value={query} onChange={setQuery} placeholder="Find an item…" aria-label="Find an item to count" />
           <Field htmlFor="counted-date" label="Counted on"><Input id="counted-date" type="date" value={date} max={todayLocal()} onChange={(e) => setDate(e.target.value)} /></Field>
         </div>
-        <p className="text-xs text-fg-muted">Expected = in stock + on orders not yet packed (they are still on the shelf, even when the courier is booked).</p>
+        <p className="text-xs text-fg-muted"><UiText>Expected = in stock + on orders not yet packed (they are still on the shelf, even when the courier is booked).</UiText></p>
         {sections.length === 0 && <p className="text-sm text-fg-muted">Nothing matches &ldquo;{query}&rdquo;.</p>}
         {sections.map((s) => (
           <section key={s.key} aria-labelledby={`count-${s.key}`} className="space-y-2">
@@ -220,7 +221,7 @@ export function CountedSheet({ overview, onClose }: { overview: StockOverview; o
                           onChange={(e) => setReason((r) => ({ ...r, [i.variantId]: e.target.value as CountReason }))}
                           data-testid="count-reason"
                         >
-                          {d < 0 && <option value="">Why short?</option>}
+                          {d < 0 && <option value=""><UiText>Why short?</UiText></option>}
                           {(d < 0 ? SHORT_REASONS : GAIN_REASONS).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                         </Select>
                       ) : <span className="hidden sm:block" />}

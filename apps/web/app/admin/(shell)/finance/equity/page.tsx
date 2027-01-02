@@ -76,8 +76,8 @@ export default function EquityPage() {
       className="space-y-6 max-sm:space-y-4"
     >
       {(overview.isLoading || shares.isLoading) && <div className="space-y-3"><Skeleton className="h-56 w-full" /><Skeleton className="h-56 w-full" /></div>}
-      {overview.isError && <Alert variant="danger" title="Couldn't load the owner and partners" action={<Button size="sm" variant="outline" onClick={() => overview.refetch()}>Retry</Button>}>{getErrorMessage(overview.error, "")}</Alert>}
-      {shares.isError && <Alert variant="danger" title="Couldn't load what each partner is owed" action={<Button size="sm" variant="outline" onClick={() => shares.refetch()}>Retry</Button>}>{getErrorMessage(shares.error, "")}</Alert>}
+      {overview.isError && <Alert variant="danger" loadFailed title="Couldn't load the owner and partners" action={<Button size="sm" variant="outline" onClick={() => overview.refetch()}>Retry</Button>}>{getErrorMessage(overview.error, "")}</Alert>}
+      {shares.isError && <Alert variant="danger" loadFailed title="Couldn't load what each partner is owed" action={<Button size="sm" variant="outline" onClick={() => shares.refetch()}>Retry</Button>}>{getErrorMessage(shares.error, "")}</Alert>}
       {shares.data && !shares.data.booksStarted && (
         <Alert variant="warning" title="The books haven't started">Profit — and so each partner&apos;s share — is known only from the books&apos; opening date. Set it in <Link href="/admin/finance/opening" className="font-medium underline underline-offset-2">Start the books</Link>.</Alert>
       )}

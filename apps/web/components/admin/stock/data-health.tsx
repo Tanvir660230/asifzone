@@ -11,6 +11,7 @@ import { fixStockHistory, getStockHealth, stockKeys, type StockDataHealth } from
 import { formatBookDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { num } from "./stock-shared";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * Stock data health (owner 2026-12-02, stock page phase 2): a small badge by the page title — green when every size's
@@ -34,7 +35,7 @@ export function DataHealthBadge({ canFix }: { canFix: boolean }) {
         )}
       >
         {problems ? <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" /> : <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}
-        {problems ? `Data health · ${num(problems)} to look at` : "Data health ✓"}
+        <UiText>{problems ? `Data health · ${num(problems)} to look at` : "Data health ✓"}</UiText>
       </button>
       {open && <HealthSheet data={q.data} canFix={canFix} onClose={() => setOpen(false)} />}
     </>
@@ -77,15 +78,15 @@ function HealthSheet({ data, canFix, onClose }: { data: StockDataHealth; canFix:
     >
       <div className="space-y-4">
         {ok ? (
-          <p className="flex items-center gap-2 rounded-xl bg-success-soft px-3 py-2.5 text-sm text-success-fg"><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Every size&apos;s stock matches its history.</p>
+          <p className="flex items-center gap-2 rounded-xl bg-success-soft px-3 py-2.5 text-sm text-success-fg"><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> <UiText>Every size&apos;s stock matches its history.</UiText></p>
         ) : (
           <p className="text-sm text-fg-muted">
-            A size&apos;s stock should equal the sum of everything that came in and went out. Where it doesn&apos;t, its sales speed and history are off.
+            <UiText>A size&apos;s stock should equal the sum of everything that came in and went out. Where it doesn&apos;t, its sales speed and history are off.</UiText>
           </p>
         )}
         {confirming && (
           <p className="rounded-xl bg-accent/[0.04] px-3 py-2 text-sm text-fg">
-            Each fixed size gets one &ldquo;opening stock&rdquo; line on the day it was made, for the units missing from its history. Stock, costs and the books don&apos;t change.
+            <UiText>Each fixed size gets one “opening stock” line on the day it was made, for the units missing from its history. Stock, costs and the books don&apos;t change.</UiText>
           </p>
         )}
         {data.historyGaps.length > 0 && (
@@ -108,7 +109,7 @@ function HealthSheet({ data, canFix, onClose }: { data: StockDataHealth; canFix:
               ))}
             </ul>
             {data.historyGaps.length > 60 && <p className="mt-1 text-xs text-fg-muted">and {num(data.historyGaps.length - 60)} more</p>}
-            {!canFix && fixable.length > 0 && <p className="mt-2 text-xs text-fg-muted">The owner can fix the history from here.</p>}
+            {!canFix && fixable.length > 0 && <p className="mt-2 text-xs text-fg-muted"><UiText>The owner can fix the history from here.</UiText></p>}
           </section>
         )}
         {data.costGaps.length > 0 && (

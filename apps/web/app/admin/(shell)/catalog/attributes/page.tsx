@@ -28,6 +28,8 @@ import { useCanManageCatalog } from "@/hooks/use-can-manage-catalog";
 import * as catalogApi from "@/lib/api/catalog";
 import { describeApiError } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 interface Draft {
   key: string;
@@ -51,6 +53,7 @@ function suggestKey(label: string) {
 const parseOptions = (text: string) => text.split("\n").map((o) => o.trim()).filter(Boolean);
 
 export default function AttributesCatalogPage() {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const canManage = useCanManageCatalog();
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
@@ -114,7 +117,7 @@ export default function AttributesCatalogPage() {
   }
 
   async function handleDelete(attr: catalogApi.AttributeDefinitionRow) {
-    if (!(await confirm(`Delete the "${attr.label}" field? This cannot be undone.`))) return;
+    if (!(await confirm(fill(say("Delete “{name}”? This cannot be undone."), { name: attr.label })))) return;
     try {
       await catalogApi.deleteAttributeDefinition(attr.id);
       refresh();
@@ -134,7 +137,7 @@ export default function AttributesCatalogPage() {
         cell: (a) => (
           <div className="min-w-0">
             <div className={cn("font-medium text-fg", a.isArchived && "text-fg-muted")}>
-              {a.label} {a.isArchived && <Badge>Archived</Badge>}
+              {a.label} {a.isArchived && <Badge><UiText>Archived</UiText></Badge>}
             </div>
             <div className="text-xs text-fg-subtle">{a.key}</div>
           </div>
@@ -145,7 +148,7 @@ export default function AttributesCatalogPage() {
         header: "Type",
         cell: (a) => (
           <span className="text-fg-muted">
-            {ATTRIBUTE_DATA_TYPE_LABELS[a.dataType]}
+            {say(ATTRIBUTE_DATA_TYPE_LABELS[a.dataType])}
             {a.unit && <span className="text-fg-subtle"> · {a.unit}</span>}
           </span>
         ),
@@ -169,7 +172,7 @@ export default function AttributesCatalogPage() {
         header: "Used",
         cell: (a) => (
           <span className="text-fg-muted">
-            {a.templateCount} template{a.templateCount === 1 ? "" : "s"} · {a.valueCount} value{a.valueCount === 1 ? "" : "s"}
+            <UiText>{a.templateCount} template{a.templateCount === 1 ? "" : "s"} · {a.valueCount} value{a.valueCount === 1 ? "" : "s"}</UiText>
           </span>
         ),
       },
@@ -191,11 +194,11 @@ export default function AttributesCatalogPage() {
       }
       intro={
         <>
-          Product fields are what a product collects — Material, Fit, Movement, Embroidery Type. Add them to a template to
-          make them appear for a product type. (Color and size variant options are managed under Products → Variant options.)
+          <UiText>Product fields are what a product collects — Material, Fit, Movement, Embroidery Type. Add them to a template to
+          make them appear for a product type. (Color and size variant options are managed under Products → Variant options.)</UiText>
         </>
       }
-      filters={attributes.length > 8 && <SearchInput value={search} onChange={setSearch} placeholder="Find a field" aria-label="Find a field" wrapperClassName="w-full sm:max-w-sm" />}
+      filters={attributes.length > 8 && <SearchInput value={search} onChange={setSearch} placeholder="Find a field" aria-label={say("Find a field")} wrapperClassName="w-full sm:max-w-sm" />}
       footnote={!canManage && "Only the store owner can change catalog setup."}
     >
       <DataTable<catalogApi.AttributeDefinitionRow>
@@ -208,7 +211,7 @@ export default function AttributesCatalogPage() {
         onRetry={() => void refetch()}
         empty={
           find ? (
-            <EmptyState icon={ListChecks} title="No field matches" description={`No field has "${search.trim()}" in its name or choices.`} action={<Button size="sm" variant="outline" onClick={() => setSearch("")}>Show all fields</Button>} variant="bordered" />
+            <EmptyState icon={ListChecks} title="No field matches" description={fill(say("No field has “{words}” in its name or choices."), { words: search.trim() })} action={<Button size="sm" variant="outline" onClick={() => setSearch("")}>Show all fields</Button>} variant="bordered" />
           ) : (
             <EmptyState icon={ListChecks} title="No product fields yet" description="Add fields like Material or Fit, then attach them to a template." variant="bordered" />
           )
@@ -218,8 +221,8 @@ export default function AttributesCatalogPage() {
         rowActions={canManage ? rowActions : undefined}
       />
 
-      <Modal open={editing !== null} onClose={() => setEditing(null)} title={isNew ? "Add field" : `Edit ${editing ? editing.label : ""}`} widthClassName="max-w-lg">
-        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
+      <Modal open={editing !== null} onClose={() => setEditing(null)} title={isNew ? "Add field" : fill(say("Edit {name}"), { name: editing?.label ?? "" })} widthClassName="max-w-lg">
+        {error && <p className="mb-3 text-sm text-danger-fg"><UiText>{error}</UiText></p>}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -252,14 +255,14 @@ export default function AttributesCatalogPage() {
                 placeholder="embroideryType"
                 required
               />
-              <p className="mt-1 text-xs text-fg-subtle">{isNew ? "Can't be changed later." : "Fixed once created."}</p>
+              <p className="mt-1 text-xs text-fg-subtle"><UiText>{isNew ? "Can't be changed later." : "Fixed once created."}</UiText></p>
             </div>
             <div>
               <Label htmlFor="attr-type">Field type</Label>
               <Select id="attr-type" value={draft.dataType} disabled={!isNew} onChange={(e) => setDraft({ ...draft, dataType: e.target.value as AttributeDataType })}>
                 {ATTRIBUTE_DATA_TYPES.map((t) => (
                   <option key={t} value={t}>
-                    {ATTRIBUTE_DATA_TYPE_LABELS[t]}
+                    {say(ATTRIBUTE_DATA_TYPE_LABELS[t])}
                   </option>
                 ))}
               </Select>
@@ -270,7 +273,7 @@ export default function AttributesCatalogPage() {
             <div>
               <Label htmlFor="attr-options">Options (one per line)</Label>
               <Textarea id="attr-options" rows={5} value={draft.optionsText} onChange={(e) => setDraft({ ...draft, optionsText: e.target.value })} placeholder={"Hand Embroidery\nMachine Embroidery\nNone"} />
-              {!isNew && <p className="mt-1 text-xs text-fg-subtle">An option that products already use can&rsquo;t be removed.</p>}
+              {!isNew && <p className="mt-1 text-xs text-fg-subtle"><UiText>An option that products already use can&rsquo;t be removed.</UiText></p>}
             </div>
           )}
           {attributeTypeHasUnit(draft.dataType) && (
@@ -292,7 +295,7 @@ export default function AttributesCatalogPage() {
           {!isNew && (
             <label className="flex items-center gap-2 text-sm text-fg">
               <Checkbox checked={draft.isArchived} onChange={(e) => setDraft({ ...draft, isArchived: e.target.checked })} />
-              Archived — hidden from products and can&rsquo;t be added to templates (saved values are kept)
+              <UiText>Archived — hidden from products and can&rsquo;t be added to templates (saved values are kept)</UiText>
             </label>
           )}
           <div className="flex justify-end gap-2 pt-2">

@@ -7,6 +7,7 @@ import { formatPriceWhole } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ItemThumb } from "./item-thumb";
 import { num } from "./stock-shared";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 /**
  * Every product with its sizes side by side (owner 2026-12-25): the whole shop on one screen, instead of one row per
@@ -40,6 +41,7 @@ function sayOf(s: StockGlanceSize): string {
 }
 
 export function SizeGrid({ products, showCost, onOpen }: { products: StockGlanceProduct[]; showCost: boolean; onOpen: (sku: string, variantId: string) => void }) {
+  const t = useUiWords();
   const [all, setAll] = useState(false);
   // a product with nothing on the shelf, nothing owed and no sales isn't stock any more
   const live = products.filter((p) => p.onShelf > 0 || p.owed > 0 || p.perDay > 0);
@@ -48,10 +50,10 @@ export function SizeGrid({ products, showCost, onOpen }: { products: StockGlance
   return (
     <section aria-labelledby="stock-sizes" className="space-y-3" data-testid="stock-size-grid">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="stock-sizes" className="ui-heading">Every size</h2>
+        <h2 id="stock-sizes" className="ui-heading"><UiText>Every size</UiText></h2>
         <p className="flex items-center gap-3 text-xs text-fg-muted">
-          <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-warning-solid" aria-hidden="true" />Running low</span>
-          <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-danger-solid" aria-hidden="true" />None left or owed</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-warning-solid" aria-hidden="true" /><UiText>Running low</UiText></span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-danger-solid" aria-hidden="true" /><UiText>None left or owed</UiText></span>
         </p>
       </div>
       <ul className="divide-y divide-line-subtle overflow-hidden ui-card">
@@ -62,9 +64,9 @@ export function SizeGrid({ products, showCost, onOpen }: { products: StockGlance
               <div className="min-w-0 flex-1">
                 <p className="line-clamp-2 text-sm font-medium leading-snug text-fg">{p.name}</p>
                 <p className="text-xs tabular-nums text-fg-muted">
-                  <span className="font-semibold text-fg">{num(p.onShelf)} pcs</span>
+                  <span className="font-semibold text-fg"><UiText>{num(p.onShelf)} pcs</UiText></span>
                   {showCost && p.cost !== null && <> · {formatPriceWhole(p.cost)}</>}
-                  {p.perDay > 0 && <> · {num(p.perDay)}/day</>}
+                  {p.perDay > 0 && <> · <UiText>{num(p.perDay)}/day</UiText></>}
                 </p>
               </div>
             </div>
@@ -78,12 +80,12 @@ export function SizeGrid({ products, showCost, onOpen }: { products: StockGlance
                         <button
                           type="button"
                           onClick={() => onOpen(s.sku, s.variantId)}
-                          title={sayOf(s)}
+                          title={t(sayOf(s))}
                           aria-label={`${p.name}, ${[line.color, word(s.size)].filter(Boolean).join(" ") || s.sku}: ${num(s.onShelf)} on the shelf, ${sayOf(s)}`}
                           data-testid={`stock-size-${s.sku}`}
                           className={cn("flex min-h-12 w-full flex-col items-center justify-center rounded-lg px-1 py-1 transition-opacity duration-fast hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40", TONE[s.status])}
                         >
-                          <span className="max-w-full truncate text-xs opacity-80">{word(s.size) ?? "One size"}</span>
+                          <span className="max-w-full truncate text-xs opacity-80">{word(s.size) ?? t("One size")}</span>
                           <span className="text-base font-semibold leading-tight tabular-nums">{s.owed > 0 && s.onShelf === 0 ? `−${num(s.owed)}` : num(s.onShelf)}</span>
                         </button>
                       </li>

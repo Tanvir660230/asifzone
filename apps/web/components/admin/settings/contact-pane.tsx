@@ -11,6 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { WhatsAppQuickConfig } from "@/components/admin/settings/settings-helpers";
 
 import type { SettingsPaneContext } from "@/components/admin/settings/settings-context";
+import { UiText } from "@/components/ui/ui-text";
 
 /** Settings › Contact — sections of the page's one form; each section saves on its own (the page's sectionFooter). */
 export function ContactPane({ ctx }: { ctx: SettingsPaneContext }) {
@@ -20,8 +21,8 @@ export function ContactPane({ ctx }: { ctx: SettingsPaneContext }) {
       <section id="settings-section-contact" className="ui-settings-card">
         <div className="ui-settings-card-head">
           <div>
-            <h2 className="ui-settings-card-title">Contact details</h2>
-            <p className="ui-settings-card-desc">Shown in the storefront footer, contact page, and Direct Call button.</p>
+            <h2 className="ui-settings-card-title"><UiText>Contact details</UiText></h2>
+            <p className="ui-settings-card-desc"><UiText>Shown in the storefront footer, contact page, and Direct Call button.</UiText></p>
           </div>
         </div>
 
@@ -42,14 +43,14 @@ export function ContactPane({ ctx }: { ctx: SettingsPaneContext }) {
       <section id="settings-section-contactOptions" className="ui-settings-card">
         <div className="ui-settings-card-head">
           <div>
-            <h2 className="ui-settings-card-title">Floating contact widget</h2>
-            <p className="ui-settings-card-desc">Choose which quick-contact channels appear in the storefront&rsquo;s floating button.</p>
+            <h2 className="ui-settings-card-title"><UiText>Floating contact widget</UiText></h2>
+            <p className="ui-settings-card-desc"><UiText>Choose which quick-contact channels appear in the storefront&rsquo;s floating button.</UiText></p>
           </div>
         </div>
 
         <div className="space-y-4">
           <div className="ui-setting-row">
-            <p className="text-sm font-semibold text-fg">WhatsApp</p>
+            <p className="text-sm font-semibold text-fg"><UiText>WhatsApp</UiText></p>
             <WhatsAppQuickConfig />
             <div className="mt-4 grid grid-cols-1 gap-4 border-t border-line-subtle pt-4 sm:grid-cols-2">
               <div>
@@ -66,8 +67,8 @@ export function ContactPane({ ctx }: { ctx: SettingsPaneContext }) {
           <div className="ui-setting-row" data-enabled={callEnabled ? "true" : undefined}>
             <div className="ui-setting-row-head">
               <div>
-                <p className="text-sm font-semibold text-fg">Direct Call</p>
-                <p className="ui-field-hint">Uses the contact phone number set above.</p>
+                <p className="text-sm font-semibold text-fg"><UiText>Direct Call</UiText></p>
+                <p className="ui-field-hint"><UiText>Uses the contact phone number set above.</UiText></p>
               </div>
               <Controller
                 control={control}
@@ -91,8 +92,8 @@ export function ContactPane({ ctx }: { ctx: SettingsPaneContext }) {
           <div className="ui-setting-row" data-enabled={liveChatEnabled ? "true" : undefined}>
             <div className="ui-setting-row-head">
               <div>
-                <p className="text-sm font-semibold text-fg">Live Chat (Tawk.to)</p>
-                <p className="ui-field-hint">Powered by Tawk.to — free to sign up at tawk.to.</p>
+                <p className="text-sm font-semibold text-fg"><UiText>Live Chat (Tawk.to)</UiText></p>
+                <p className="ui-field-hint"><UiText>Powered by Tawk.to — free to sign up at tawk.to.</UiText></p>
               </div>
               <Controller
                 control={control}
@@ -129,9 +130,9 @@ export function ContactPane({ ctx }: { ctx: SettingsPaneContext }) {
       <section id="settings-section-identity" className="ui-settings-card">
         <div className="ui-settings-card-head">
           <div>
-            <h2 className="ui-settings-card-title">Business identity &amp; address</h2>
+            <h2 className="ui-settings-card-title"><UiText>Business identity &amp; address</UiText></h2>
             <p className="ui-settings-card-desc">
-              Registered business details shown in the footer, terms pages, and search-engine schema. Leave blank to hide.
+              <UiText>Registered business details shown in the footer, terms pages, and search-engine schema. Leave blank to hide.</UiText>
             </p>
           </div>
         </div>

@@ -13,6 +13,7 @@ import { useCapability } from "@/hooks/use-capability";
 import { describeApiError } from "@/lib/api-client";
 import * as aiApi from "@/lib/api/ai";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 /** One chat bubble. `from` (not `role`) so it never reads like the admin's role. */
 type Turn = { from: "admin"; content: string } | { from: "assistant"; content: string; cards: AiResultCard[]; proposals: AiProposalView[] };
@@ -27,7 +28,7 @@ function ResultCard({ card }: { card: AiResultCard }) {
         <p className="text-sm font-medium text-fg">{card.title}</p>
         {card.href && (
           <Link href={card.href} className="flex items-center gap-1 text-xs font-medium text-accent hover:underline">
-            Open <ExternalLink size={12} aria-hidden="true" />
+            <UiText>Open</UiText> <ExternalLink size={12} aria-hidden="true" />
           </Link>
         )}
       </div>
@@ -77,7 +78,7 @@ function ProposalCard({ proposal, onChange }: { proposal: AiProposalView; onChan
   return (
     <div className={cn("rounded-xl border p-3.5", pending ? "border-accent/40 bg-accent/[0.04]" : "border-line-subtle bg-surface")}>
       <p className="flex items-center gap-1.5 text-xs font-medium text-fg-muted">
-        <ShieldCheck size={13} aria-hidden="true" /> Needs your confirmation — nothing has changed yet
+        <ShieldCheck size={13} aria-hidden="true" /> <UiText>Needs your confirmation — nothing has changed yet</UiText>
       </p>
       <p className="mt-1 text-sm font-semibold text-fg">{proposal.title}</p>
       <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-sm text-fg">
@@ -94,24 +95,24 @@ function ProposalCard({ proposal, onChange }: { proposal: AiProposalView; onChan
             <Button size="sm" variant="ghost" onClick={() => cancel.mutate()} disabled={cancel.isPending}>
               Cancel
             </Button>
-            {!canExecute && <span className="text-xs text-fg-muted">Only an owner can confirm.</span>}
+            {!canExecute && <span className="text-xs text-fg-muted"><UiText>Only an owner can confirm.</UiText></span>}
           </>
         ) : proposal.status === "EXECUTED" ? (
           <span className="flex items-center gap-1 text-sm text-success-fg">
-            <CheckCircle2 size={14} aria-hidden="true" /> Done
+            <CheckCircle2 size={14} aria-hidden="true" /> <UiText>Done</UiText>
           </span>
         ) : proposal.status === "CANCELLED" ? (
           <span className="flex items-center gap-1 text-sm text-fg-muted">
-            <XCircle size={14} aria-hidden="true" /> Cancelled
+            <XCircle size={14} aria-hidden="true" /> <UiText>Cancelled</UiText>
           </span>
         ) : (
           <span className="flex items-center gap-1 text-sm text-fg-muted">
-            <Clock size={14} aria-hidden="true" /> {proposal.status === "FAILED" ? "Couldn't be done" : "Expired — ask again"}
+            <Clock size={14} aria-hidden="true" /> <UiText>{proposal.status === "FAILED" ? "Couldn't be done" : "Expired — ask again"}</UiText>
           </span>
         )}
         {proposal.href && (
           <Link href={proposal.href} className="ml-auto text-xs font-medium text-accent hover:underline">
-            Open
+            <UiText>Open</UiText>
           </Link>
         )}
       </div>
@@ -122,6 +123,7 @@ function ProposalCard({ proposal, onChange }: { proposal: AiProposalView; onChan
 /** Ask the assistant (Blueprint V2 §T): answers from the store's own data; any change comes back as a proposal to
  * confirm (DR-23). The conversation lives in this page only. */
 export function AssistantChat({ configured }: { configured: boolean }) {
+  const say = useUiWords();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
@@ -173,21 +175,21 @@ export function AssistantChat({ configured }: { configured: boolean }) {
     setTurns((cur) => cur.map((t) => (t.from === "assistant" ? { ...t, proposals: t.proposals.map((x) => (x.id === p.id ? p : x)) } : t)));
 
   return (
-    <section aria-label="Ask the assistant" className="ui-card overflow-hidden">
+    <section aria-label={say("Ask the assistant")} className="ui-card overflow-hidden">
       <div className="flex items-center gap-2 border-b border-line-subtle px-5 py-3">
         <Bot size={18} className="text-accent" aria-hidden="true" />
-        <h2 className="ui-subheading">Ask the assistant</h2>
-        <span className="ml-auto text-xs text-fg-muted">Reads your store&apos;s data · changes need your confirmation</span>
+        <h2 className="ui-subheading"><UiText>Ask the assistant</UiText></h2>
+        <span className="ml-auto text-xs text-fg-muted"><UiText>Reads your store&apos;s data · changes need your confirmation</UiText></span>
       </div>
       <div className="max-h-[520px] min-h-[160px] space-y-4 overflow-y-auto px-5 py-4" aria-live="polite">
         {turns.length === 0 && (
           <div className="space-y-3">
-            <p className="text-sm text-fg-muted">{configured ? "Ask about sales, orders or stock. Try:" : "The assistant needs an Anthropic API key on the server (ANTHROPIC_API_KEY)."}</p>
+            <p className="text-sm text-fg-muted"><UiText>{configured ? "Ask about sales, orders or stock. Try:" : "The assistant needs an Anthropic API key on the server (ANTHROPIC_API_KEY)."}</UiText></p>
             {configured && (
               <div className="flex flex-wrap gap-2">
                 {SUGGESTIONS.map((s) => (
-                  <button key={s} type="button" onClick={() => send(s)} className="rounded-full border border-line bg-surface px-3 py-1.5 text-sm text-fg transition-colors hover:border-line-strong">
-                    {s}
+                  <button key={s} type="button" onClick={() => send(say(s))} className="rounded-full border border-line bg-surface px-3 py-1.5 text-sm text-fg transition-colors hover:border-line-strong">
+                    <UiText>{s}</UiText>
                   </button>
                 ))}
               </div>
@@ -211,7 +213,7 @@ export function AssistantChat({ configured }: { configured: boolean }) {
             </div>
           ),
         )}
-        {ask.isPending && <p className="text-sm text-fg-muted">Looking…</p>}
+        {ask.isPending && <p className="text-sm text-fg-muted"><UiText>Looking…</UiText></p>}
         <div ref={endRef} />
       </div>
       <form onSubmit={onSubmit} className="flex items-end gap-2 border-t border-line-subtle px-4 py-3">
@@ -223,10 +225,10 @@ export function AssistantChat({ configured }: { configured: boolean }) {
           maxLength={4000}
           disabled={!configured}
           placeholder={configured ? "Ask anything about the store…" : "Not configured"}
-          aria-label="Message the assistant"
+          aria-label={say("Message the assistant")}
           className="min-h-[40px] resize-none"
         />
-        <Button type="submit" aria-label="Send" disabled={!configured || !draft.trim() || ask.isPending} className="h-10 w-10 shrink-0 rounded-full p-0">
+        <Button type="submit" aria-label={say("Send")} disabled={!configured || !draft.trim() || ask.isPending} className="h-10 w-10 shrink-0 rounded-full p-0">
           <ArrowUp size={18} aria-hidden="true" />
         </Button>
       </form>

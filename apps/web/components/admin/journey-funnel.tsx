@@ -2,6 +2,7 @@ import { AlertTriangle, ArrowDown, ArrowUpRight } from "lucide-react";
 import type { JourneyFunnelStep } from "@/lib/api/admin-analytics";
 import { cn } from "@/lib/utils";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 interface JourneyFunnelProps {
   steps: JourneyFunnelStep[];
@@ -15,10 +16,11 @@ interface JourneyFunnelProps {
  * skips Category entirely) — that's shown as a neutral "direct entries" note, never as a fake
  * drop-off, since it isn't one. */
 export function JourneyFunnel({ steps, bottleneckKey }: JourneyFunnelProps) {
+  const t = useUiWords();
   const landing = steps[0]?.sessions ?? 0;
 
   if (landing === 0) {
-    return <p className="py-8 text-center text-sm text-fg-subtle">No visitor activity recorded yet for this range.</p>;
+    return <p className="py-8 text-center text-sm text-fg-subtle"><UiText>No visitor activity recorded yet for this range.</UiText></p>;
   }
 
   return (
@@ -32,24 +34,24 @@ export function JourneyFunnel({ steps, bottleneckKey }: JourneyFunnelProps) {
           <div key={step.key}>
             <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-medium text-fg">{step.label}</span>
+                <span className="text-sm font-medium text-fg"><UiText>{step.label}</UiText></span>
                 {isBottleneck && (
                   <span className="flex items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning-fg">
-                    <AlertTriangle size={11} /> Biggest drop-off
+                    <AlertTriangle size={11} /> <UiText>Biggest drop-off</UiText>
                   </span>
                 )}
               </div>
               <div className="flex items-center gap-2 text-xs">
                 <span className="font-semibold tabular-nums text-fg">{step.sessions.toLocaleString(DISPLAY_LOCALE)}</span>
-                <span className="text-fg-subtle">· {step.pctOfLanding.toFixed(1)}% of landing</span>
+                <span className="text-fg-subtle"><UiText>· {step.pctOfLanding.toFixed(1)}% of landing</UiText></span>
                 {isRealDrop && (
                   <span className="flex items-center gap-0.5 font-medium text-danger-fg">
-                    <ArrowDown size={11} /> {(100 - step.pctOfPrevious!).toFixed(1)}% drop
+                    <ArrowDown size={11} /> <UiText>{(100 - step.pctOfPrevious!).toFixed(1)}% drop</UiText>
                   </span>
                 )}
                 {grewFromPrevious && (
-                  <span className="flex items-center gap-0.5 font-medium text-fg-muted" title="More sessions reached this step directly than passed through the previous one — not a drop-off.">
-                    <ArrowUpRight size={11} /> direct entries
+                  <span className="flex items-center gap-0.5 font-medium text-fg-muted" title={t("More sessions reached this step directly than passed through the previous one — not a drop-off.")}>
+                    <ArrowUpRight size={11} /> <UiText>direct entries</UiText>
                   </span>
                 )}
               </div>

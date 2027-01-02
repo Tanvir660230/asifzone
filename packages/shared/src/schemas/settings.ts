@@ -2,8 +2,13 @@ import { isValidTimeZone } from "../metrics/business-time";
 import { featureOverridesSchema } from "../feature-flags";
 import { SUPPORTED_CURRENCIES, isSupportedCurrency } from "../engines/money";
 import { z } from "zod";
+import { alertNumberFields } from "../alert-numbers";
+import { BILL_UNITS_CHECKS } from "../bill-check";
 import { nullableEmail, nullableString, nullableMediaUrl } from "./common";
 import { labelWordingSchema } from "../label-wording";
+import { newOrderFormSchema } from "../new-order-form";
+import { orderStatusWordsSchema } from "../status-words";
+import { paperDesignSchema } from "../paper-design";
 
 /** A number input left blank (or one this page disabled, like defaultTaxRate while tax is off) comes
  * through react-hook-form's `valueAsNumber` as NaN, not "" or undefined — treat it as "not provided"
@@ -36,6 +41,9 @@ export const updateSettingsSchema = z.object({
   labelTagline: nullableString(40),
   /** The shop's own words for product names on shipping labels (label-wording.ts). */
   labelWording: labelWordingSchema.nullable().optional(),
+  paperDesign: paperDesignSchema.nullable().optional(),
+  newOrderForm: newOrderFormSchema.nullable().optional(),
+  orderStatusWords: orderStatusWordsSchema.nullable().optional(),
   logoUrl: nullableMediaUrl(),
   logoOnDarkUrl: nullableMediaUrl(),
   faviconUrl: nullableMediaUrl(),
@@ -123,6 +131,10 @@ export const updateSettingsSchema = z.object({
   shippedSmsTrigger: z.enum(["BOOKING", "HANDOVER"]).optional(),
   // Courier automation (phase 5, plan M8): days before a parcel counts as stuck in transit / a return as overdue.
   stuckInTransitDays: z.coerce.number().int().min(2, "At least 2 days").max(30, "At most 30 days").optional(),
+  ...alertNumberFields,
+  billUnitsCheck: z.enum(BILL_UNITS_CHECKS).optional(),
+  exchangeDaysCustomer: z.coerce.number().int().min(1, "At least 1 day").max(90, "At most 90 days").optional(),
+  exchangeDaysOurs: z.coerce.number().int().min(1, "At least 1 day").max(90, "At most 90 days").optional(),
   parcelCheckDays: z.coerce.number().int().min(1, "At least 1 day").max(14, "At most 14 days").optional(),
   returnNotBackDays: z.coerce.number().int().min(3, "At least 3 days").max(60, "At most 60 days").optional(),
 }).refine((s) => s.handlingDaysMin == null || s.handlingDaysMax == null || s.handlingDaysMin <= s.handlingDaysMax, {

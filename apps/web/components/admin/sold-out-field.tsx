@@ -6,6 +6,7 @@ import { NO_SIZE_VALUE, type CreateProductInput } from "@clothing-brand/shared";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select } from "@/components/ui/select";
 import { SegmentedControl } from "@/components/ui/tabs";
+import { UiText } from "@/components/ui/ui-text";
 
 type Mode = "selling" | "all" | "some";
 /** How one size sells: by the product's rule, only what is on the shelf, or not at all. */
@@ -72,12 +73,12 @@ export function SoldOutField({ form, boughtToOrder = false }: { form: UseFormRet
               <li key={v.id ?? i} className="flex items-center gap-3 px-3 py-2.5">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-fg">{name}</p>
-                  <p className="text-xs tabular-nums text-fg-muted">{rule === "left" ? leftNow(v.stock ?? 0) : `${v.stock ?? 0} in stock`}</p>
+                  <p className="text-xs tabular-nums text-fg-muted"><UiText>{rule === "left" ? leftNow(v.stock ?? 0) : `${v.stock ?? 0} in stock`}</UiText></p>
                 </div>
                 <Select className="w-44 shrink-0" aria-label={`${name} — sells`} value={rule} onChange={(e) => setRule(i, e.target.value as SizeRule)} data-testid={`size-rule-${v.sku || i}`}>
-                  <option value="selling">On sale</option>
-                  <option value="left">Sell what&rsquo;s left</option>
-                  <option value="sold">Sold out</option>
+                  <option value="selling"><UiText>On sale</UiText></option>
+                  <option value="left"><UiText>Sell what&rsquo;s left</UiText></option>
+                  <option value="sold"><UiText>Sold out</UiText></option>
                 </Select>
               </li>
             );
@@ -87,12 +88,12 @@ export function SoldOutField({ form, boughtToOrder = false }: { form: UseFormRet
 
       {mode === "some" && !canSellLeft && (
         <fieldset className="ui-inset space-y-2 p-3" data-testid="sold-out-variants">
-          <legend className="px-1 text-xs text-fg-muted">Tick the variants to show as sold out</legend>
+          <legend className="px-1 text-xs text-fg-muted"><UiText>Tick the variants to show as sold out</UiText></legend>
           {variants.map((v, i) => (
             <label key={v.id ?? i} className="flex min-h-9 items-center gap-2.5 text-sm text-fg">
               <Checkbox checked={v.markedSoldOut === true} onChange={(e) => form.setValue(`variants.${i}.markedSoldOut`, e.target.checked, { shouldDirty: true })} />
               <span className="flex-1">{variantName(v, i, differs)}</span>
-              {trackInventory && <span className="text-xs tabular-nums text-fg-muted">{v.stock ?? 0} in stock</span>}
+              {trackInventory && <span className="text-xs tabular-nums text-fg-muted"><UiText>{v.stock ?? 0} in stock</UiText></span>}
             </label>
           ))}
         </fieldset>
@@ -100,13 +101,13 @@ export function SoldOutField({ form, boughtToOrder = false }: { form: UseFormRet
 
       {mode === "some" && canSellLeft ? (
         <p className="text-xs text-fg-muted">
-          <span className="font-medium text-fg">Sell what&rsquo;s left</span> is for a size that won&rsquo;t be made again: it stays on sale while a piece is on the shelf, shows sold out
-          at zero, and comes back by itself when a return or a count adds one. <span className="font-medium text-fg">Sold out</span> hides it even with stock on the shelf.
+          <UiText><span className="font-medium text-fg"><UiText>Sell what&rsquo;s left</UiText></span> is for a size that won&rsquo;t be made again: it stays on sale while a piece is on the shelf, shows sold out
+          at zero, and comes back by itself when a return or a count adds one. <span className="font-medium text-fg"><UiText>Sold out</UiText></span> hides it even with stock on the shelf.</UiText>
         </p>
       ) : (
         <p className="text-xs text-fg-muted">
-          Customers see it as sold out and can&rsquo;t order it, even with stock left. The stock count doesn&rsquo;t change — switch back to
-          &ldquo;On sale&rdquo; and the same stock sells again. Customers who asked to be told when it&rsquo;s back are emailed then.
+          <UiText>Customers see it as sold out and can&rsquo;t order it, even with stock left. The stock count doesn&rsquo;t change — switch back to
+          &ldquo;On sale&rdquo; and the same stock sells again. Customers who asked to be told when it&rsquo;s back are emailed then.</UiText>
         </p>
       )}
     </div>

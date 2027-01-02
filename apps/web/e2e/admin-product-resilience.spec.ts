@@ -140,5 +140,16 @@ test.describe("product wizard: upload failures, save failures, variant bulk tool
         return variants.map((v) => `${v.size}:${v.stock}:${v.price === null ? "-" : Number(v.price)}`).sort().join(",");
       })
       .toBe("L:12:1999,M:12:-,XL:0:-");
+
+    // The sizes just added are saved ones from now on: a later edit updates them, it doesn't send them as new again.
+    const ids = async () => ((await apiProduct(page, productId)).variants as { id: string; size: string }[]).map((v) => `${v.size}:${v.id}`).sort();
+    const before = await ids();
+    expect(before).toHaveLength(3);
+    await page.locator('input[name="variants.1.stock"]').fill("9");
+    await expect
+      .poll(async () => ((await apiProduct(page, productId)).variants as { size: string; stock: number }[]).find((v) => v.size === "L")?.stock, { timeout: 15_000 })
+      .toBe(9);
+    await expect(page.getByTestId("wizard-autosave-status")).toHaveText("Saved", { timeout: 10_000 });
+    expect(await ids()).toEqual(before);
   });
 });

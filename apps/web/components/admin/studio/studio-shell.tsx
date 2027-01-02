@@ -27,6 +27,8 @@ import { DesignInspector, DesignOutline } from "./design-panels";
 import { DESIGN_META, designGroupOf } from "./design-meta";
 import { SECTION_META } from "./section-meta";
 import { TopBar } from "./top-bar";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const DEVICE_LABEL: Record<StudioDevice, string> = { desktop: "computers", tablet: "tablets", mobile: "phones" };
 
@@ -45,6 +47,7 @@ function isEditable(target: EventTarget | null) {
  * — until Publish.
  */
 export function StudioShell() {
+  const t = useUiWords();
   const draft = useStudioDraft();
   const queryClient = useQueryClient();
   const wide = useMediaQuery("(min-width: 1024px)");
@@ -138,17 +141,17 @@ export function StudioShell() {
 
   async function handleRestore(revisionId: string, publishedAt: string) {
     const when = new Date(publishedAt).toLocaleString(DISPLAY_LOCALE, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-    if (draft.hasUnpublishedChanges && !(await confirm(`Replace your unpublished changes with the homepage as published on ${when}?`, { confirmLabel: "Restore", tone: "default" }))) return;
+    if (draft.hasUnpublishedChanges && !(await confirm(fill(t("Replace your unpublished changes with the homepage as published on {when}?"), { when }), { confirmLabel: "Restore", tone: "default" }))) return;
     try {
       await draft.restore(revisionId);
-      toast.success(`Restored the ${when} version as your draft — publish to make it live`);
+      toast.success(fill(t("Restored the {when} version as your draft — publish to make it live"), { when }));
     } catch {
       toast.error("Couldn't restore that version");
     }
   }
 
   async function handleDelete(section: StudioSection) {
-    if (!(await confirm(`Delete this ${SECTION_META[section.type].label.toLowerCase()} section? You can undo this until you publish.`, { confirmLabel: "Delete" }))) return;
+    if (!(await confirm(fill(t("Delete this {name} section? You can undo this until you publish."), { name: t(SECTION_META[section.type].label).toLowerCase() }), { confirmLabel: "Delete" }))) return;
     draft.remove(section.id);
   }
 
@@ -252,7 +255,7 @@ export function StudioShell() {
         <>
           <div className="border-b border-line-subtle px-3 py-2">
             <SegmentedControl
-              aria-label="What to show"
+              aria-label={t("What to show")}
               size="sm"
               className="w-full"
               value={previewing ? "preview" : mode}
@@ -277,7 +280,7 @@ export function StudioShell() {
               {canvas}
             </div>
             {!previewing && (
-              <div role="region" aria-label={mode === "page" ? "Sections" : "Site design"} className="absolute inset-0 bg-surface">
+              <div role="region" aria-label={t(mode === "page" ? "Sections" : "Site design")} className="absolute inset-0 bg-surface">
                 {outline}
               </div>
             )}
@@ -285,10 +288,10 @@ export function StudioShell() {
         </>
       ) : (
         <div className={wide ? "grid min-h-0 flex-1 grid-cols-[280px_minmax(0,1fr)_360px]" : "grid min-h-0 flex-1 grid-cols-[260px_minmax(0,1fr)]"}>
-          <aside className="flex min-h-0 flex-col border-r border-line-subtle bg-surface" aria-label={mode === "page" ? "Sections" : "Site design"}>
+          <aside className="flex min-h-0 flex-col border-r border-line-subtle bg-surface" aria-label={t(mode === "page" ? "Sections" : "Site design")}>
             <div className="border-b border-line-subtle px-3 py-3">
               <SegmentedControl
-                aria-label="What to edit"
+                aria-label={t("What to edit")}
                 size="sm"
                 className="w-full"
                 value={mode}
@@ -306,7 +309,7 @@ export function StudioShell() {
           </aside>
           {canvas}
           {wide && (
-            <aside className="min-h-0 border-l border-line-subtle bg-surface" aria-label="Section settings">
+            <aside className="min-h-0 border-l border-line-subtle bg-surface" aria-label={t("Section settings")}>
               {inspector ?? <NothingSelected />}
             </aside>
           )}
@@ -334,9 +337,9 @@ function NothingSelected() {
       <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-surface-muted text-fg-muted">
         <MousePointerClick size={22} aria-hidden="true" />
       </span>
-      <p className="text-sm font-medium text-fg">Click any part of the page to edit it</p>
+      <p className="text-sm font-medium text-fg"><UiText>Click any part of the page to edit it</UiText></p>
       <p className="text-xs leading-relaxed text-fg-muted">
-        Or pick a section on the left. Changes show here instantly and are saved as a draft — shoppers see them only after you publish.
+        <UiText>Or pick a section on the left. Changes show here instantly and are saved as a draft — shoppers see them only after you publish.</UiText>
       </p>
     </div>
   );

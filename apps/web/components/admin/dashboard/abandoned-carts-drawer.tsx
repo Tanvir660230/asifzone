@@ -14,6 +14,7 @@ import { useCapability } from "@/hooks/use-capability";
 import * as analyticsApi from "@/lib/api/admin-analytics";
 import { formatPrice, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 const DEFAULT_MESSAGE = "Hi {{first_name}}, you left something in your cart. Complete your order before it sells out: {{website}}";
 
@@ -72,7 +73,7 @@ export function AbandonedCartsDrawer({ open, onClose }: { open: boolean; onClose
             { label: "Can be reminded", value: String(reachable.length) },
           ].map((s) => (
             <div key={s.label} className="rounded-xl bg-surface-muted px-3.5 py-3">
-              <p className="text-xs font-semibold text-fg-subtle">{s.label}</p>
+              <p className="text-xs font-semibold text-fg-subtle"><UiText>{s.label}</UiText></p>
               <p className="mt-0.5 truncate text-lg font-semibold tabular-nums text-fg">{isLoading ? "…" : s.value}</p>
             </div>
           ))}
@@ -87,7 +88,7 @@ export function AbandonedCartsDrawer({ open, onClose }: { open: boolean; onClose
         ) : carts.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-12 text-center">
             <ShoppingCart size={22} className="text-line-strong" />
-            <p className="text-sm text-fg-muted">No abandoned carts right now.</p>
+            <p className="text-sm text-fg-muted"><UiText>No abandoned carts right now.</UiText></p>
           </div>
         ) : (
           <div className="ui-inset overflow-hidden">
@@ -98,7 +99,7 @@ export function AbandonedCartsDrawer({ open, onClose }: { open: boolean; onClose
                   disabled={reachable.length === 0}
                   onChange={() => setSelected(allReachableSelected ? new Set() : new Set(reachable.map((c) => c.customerId)))}
                 />
-                Select everyone who can be reminded ({reachable.length})
+                <UiText>Select everyone who can be reminded ({reachable.length})</UiText>
               </label>
             )}
             <ul className="max-h-[42vh] divide-y divide-line-subtle overflow-y-auto">
@@ -117,16 +118,16 @@ export function AbandonedCartsDrawer({ open, onClose }: { open: boolean; onClose
                       {c.name}
                     </Link>
                     <p className="truncate text-xs text-fg-muted">
-                      {c.firstItemName ?? "—"}
-                      {c.itemCount > 1 ? ` · ${c.itemCount} items` : ""} · left {timeAgo(c.updatedAt)}
+                      <UiText>{c.firstItemName ?? "—"}
+                      {c.itemCount > 1 ? ` · ${c.itemCount} items` : ""} · left {timeAgo(c.updatedAt)}</UiText>
                     </p>
                     {!c.reachable ? (
                       <p className="mt-0.5 flex items-center gap-1 text-xs text-fg-subtle">
-                        <PhoneOff size={11} /> {c.phone ? "Not opted in to SMS" : "No phone number"}
+                        <PhoneOff size={11} /> <UiText>{c.phone ? "Not opted in to SMS" : "No phone number"}</UiText>
                       </p>
                     ) : c.reminderSentAt ? (
                       <p className="mt-0.5 flex items-center gap-1 text-xs text-success-fg">
-                        <BellRing size={11} /> Reminded {timeAgo(c.reminderSentAt)}
+                        <BellRing size={11} /> <UiText>Reminded {timeAgo(c.reminderSentAt)}</UiText>
                       </p>
                     ) : null}
                   </div>
@@ -139,7 +140,7 @@ export function AbandonedCartsDrawer({ open, onClose }: { open: boolean; onClose
 
         {canMessage && carts.length > 0 && (
           <div className="ui-inset space-y-3 p-4">
-            <p className="text-sm font-medium text-fg">Reminder message</p>
+            <p className="text-sm font-medium text-fg"><UiText>Reminder message</UiText></p>
             <SmsComposer
               value={body}
               onChange={setBody}
@@ -147,7 +148,7 @@ export function AbandonedCartsDrawer({ open, onClose }: { open: boolean; onClose
               previewLabel="first selected customer"
             />
             <div className="flex items-center justify-between gap-3">
-              <p className="text-xs text-fg-subtle">Only customers with a phone and SMS marketing opt-in are messaged.</p>
+              <p className="text-xs text-fg-subtle"><UiText>Only customers with a phone and SMS marketing opt-in are messaged.</UiText></p>
               <Button size="sm" disabled={selected.size === 0 || !body.trim() || remind.isPending} onClick={() => remind.mutate()}>
                 <Send size={14} /> {remind.isPending ? "Sending…" : `Send to ${selected.size}`}
               </Button>

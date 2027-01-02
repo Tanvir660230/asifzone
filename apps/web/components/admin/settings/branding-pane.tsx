@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 import type { SettingsPaneContext } from "@/components/admin/settings/settings-context";
+import { UiText } from "@/components/ui/ui-text";
 
 /** Settings › Branding — sections of the page's one form; each section saves on its own (the page's sectionFooter). */
 export function BrandingPane({ ctx }: { ctx: SettingsPaneContext }) {
@@ -19,8 +20,8 @@ export function BrandingPane({ ctx }: { ctx: SettingsPaneContext }) {
       <section id="settings-section-store" className="ui-settings-card">
         <div className="ui-settings-card-head">
           <div>
-            <h2 className="ui-settings-card-title">Store information</h2>
-            <p className="ui-settings-card-desc">Name, currency, tagline, and logos shown across the storefront.</p>
+            <h2 className="ui-settings-card-title"><UiText>Store information</UiText></h2>
+            <p className="ui-settings-card-desc"><UiText>Name, currency, tagline, and logos shown across the storefront.</UiText></p>
           </div>
         </div>
 
@@ -84,8 +85,8 @@ export function BrandingPane({ ctx }: { ctx: SettingsPaneContext }) {
       <section id="settings-section-seo" className="ui-settings-card">
         <div className="ui-settings-card-head">
           <div>
-            <h2 className="ui-settings-card-title">Search engines (SEO)</h2>
-            <p className="ui-settings-card-desc">Helps Google and social previews display your store accurately.</p>
+            <h2 className="ui-settings-card-title"><UiText>Search engines (SEO)</UiText></h2>
+            <p className="ui-settings-card-desc"><UiText>Helps Google and social previews display your store accurately.</UiText></p>
           </div>
         </div>
 
@@ -94,20 +95,20 @@ export function BrandingPane({ ctx }: { ctx: SettingsPaneContext }) {
             <Label htmlFor="googleSiteVerification">Google Search Console verification code</Label>
             <Input id="googleSiteVerification" placeholder="abc123XYZ..." {...register("googleSiteVerification")} />
             <p className="ui-field-hint">
-              From Search Console&rsquo;s HTML tag method — paste just the{" "}
-              <code className="rounded bg-surface-muted px-1 py-0.5 text-fg">content=&quot;...&quot;</code> value, not the full tag.
+              <UiText>From Search Console&rsquo;s HTML tag method — paste just the{" "}
+              <code className="rounded bg-surface-muted px-1 py-0.5 text-fg">content=&quot;...&quot;</code> value, not the full tag.</UiText>
             </p>
           </div>
           <div>
             <Label htmlFor="seoTitle">Homepage title</Label>
             <Input id="seoTitle" maxLength={70} {...register("seoTitle")} />
-            <p className="ui-field-hint">Title shown in search results. Empty uses the store name.</p>
+            <p className="ui-field-hint"><UiText>Title shown in search results. Empty uses the store name.</UiText></p>
             {errors.seoTitle && <p className="ui-field-error">{errors.seoTitle.message}</p>}
           </div>
           <div>
             <Label htmlFor="seoDescription">Homepage description</Label>
             <Textarea id="seoDescription" rows={2} maxLength={300} {...register("seoDescription")} />
-            <p className="ui-field-hint">Short summary under the title in search results. Empty uses the tagline.</p>
+            <p className="ui-field-hint"><UiText>Short summary under the title in search results. Empty uses the tagline.</UiText></p>
             {errors.seoDescription && <p className="ui-field-error">{errors.seoDescription.message}</p>}
           </div>
           <div className="sm:max-w-md">
@@ -129,8 +130,8 @@ export function BrandingPane({ ctx }: { ctx: SettingsPaneContext }) {
       <section id="settings-section-newsletter" className="ui-settings-card">
         <div className="ui-settings-card-head">
           <div>
-            <h2 className="ui-settings-card-title">Newsletter</h2>
-            <p className="ui-settings-card-desc">Copy shown in the footer email sign-up block.</p>
+            <h2 className="ui-settings-card-title"><UiText>Newsletter</UiText></h2>
+            <p className="ui-settings-card-desc"><UiText>Copy shown in the footer email sign-up block.</UiText></p>
           </div>
         </div>
 
@@ -138,12 +139,12 @@ export function BrandingPane({ ctx }: { ctx: SettingsPaneContext }) {
           <div>
             <Label htmlFor="newsletterHeading">Heading</Label>
             <Input id="newsletterHeading" maxLength={80} {...register("newsletterHeading")} />
-            <p className="ui-field-hint">Empty uses &quot;Get in Touch&quot;.</p>
+            <p className="ui-field-hint"><UiText>Empty uses &quot;Get in Touch&quot;.</UiText></p>
           </div>
           <div>
             <Label htmlFor="newsletterText">Supporting line</Label>
             <Input id="newsletterText" maxLength={300} {...register("newsletterText")} />
-            <p className="ui-field-hint">Empty uses &quot;New arrivals, offers and news — no spam, unsubscribe any time.&quot;</p>
+            <p className="ui-field-hint"><UiText>Empty uses &quot;New arrivals, offers and news — no spam, unsubscribe any time.&quot;</UiText></p>
           </div>
         </div>
         {sectionFooter("newsletter")}

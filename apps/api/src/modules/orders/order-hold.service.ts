@@ -20,6 +20,7 @@ import { getTimezone } from "../../domain/config/commerce-settings";
 // Not courier.service: that module imports order.service, and order.service imports this one.
 import { COURIER_BOOKING_LEASE_MS } from "../courier/booking-lease";
 import { notifyReplenished, notifyStockMoved, releaseOrderLines, reReserveOrderLines } from "../inventory/inventory.service";
+import { pickReason } from "../reason-lists/reason-lists.service";
 import { getOrderById } from "./order.service";
 
 /**
@@ -69,6 +70,13 @@ function holdTimes(input: PlaceOrderHoldInput, district: string, now: Date, time
   return { until: morning.getTime() > now.getTime() ? morning : new Date(now.getTime() + 60_000), deliverOn: input.deliverOn, sendDay };
 }
 
+/** The reason as the store's list has it: what it counts as, and the store's own words for it. Plain "Other" needs a note. */
+async function pickedHold(input: { reason: OrderHoldReason; reasonId?: string; note?: string }): Promise<{ reason: OrderHoldReason; reasonLabel: string | null }> {
+  const { meaning, label } = await pickReason("hold", input.reasonId, input.reason);
+  if (meaning === "OTHER" && !label && !input.note) throw AppError.badRequest("Say why the order is on hold");
+  return { reason: meaning as OrderHoldReason, reasonLabel: label };
+}
+
 /** Puts an order on hold. `canOverride` (owner/manager): a hold past the two-hold limit. */
 export async function placeOrderHold(orderId: string, input: PlaceOrderHoldInput, adminId: string, opts: { canOverride?: boolean } = {}) {
   const now = new Date();
@@ -77,6 +85,7 @@ export async function placeOrderHold(orderId: string, input: PlaceOrderHoldInput
   const before = await getOrderById(orderId);
   const advancePaid = holdAdvancePaid(before.payment.netPaid, Number(before.shippingFee));
   const timeZone = await getTimezone();
+  const { reason, reasonLabel } = await pickedHold(input);
   const { until, deliverOn, sendDay } = holdTimes(input, before.shippingDistrict, now, timeZone);
   const dateProblem = holdDateProblem(until, now);
   if (dateProblem) throw AppError.badRequest(dateProblem, { code: "HOLD_DATE" });
@@ -98,17 +107,18 @@ export async function placeOrderHold(orderId: string, input: PlaceOrderHoldInput
       moved = result.released.map((r) => r.variantId);
       replenished = result.replenished;
     }
-    const label = ORDER_HOLD_REASON_LABELS[input.reason as OrderHoldReason];
+    const label = reasonLabel ?? ORDER_HOLD_REASON_LABELS[reason];
     const when = deliverOn ? `Scheduled — wants it on ${deliverOn}, send ${sendDay}` : `On hold until ${untilText}`;
     const note = `${when} — ${label}${input.note ? `: ${input.note}` : ""} · ${keep ? "stock kept" : "stock released for other buyers"}`;
     const deliverOnDate = deliverOn ? new Date(`${deliverOn}T00:00:00Z`) : null;
-    await tx.orderHold.create({ data: { orderId, reason: input.reason, note: input.note || null, until, deliverOn: deliverOnDate, stockReleased: !keep, startedById: adminId } });
+    await tx.orderHold.create({ data: { orderId, reason, reasonLabel, note: input.note || null, until, deliverOn: deliverOnDate, stockReleased: !keep, startedById: adminId } });
     await tx.order.update({
       where: { id: orderId },
       data: {
         holdUntil: until,
         holdDeliverOn: deliverOnDate,
-        holdReason: input.reason,
+        holdReason: reason,
+        holdReasonLabel: reasonLabel,
         holdNote: input.note || null,
         holdStartedAt: now,
         holdStockReleased: !keep,
@@ -137,7 +147,10 @@ export async function rescheduleOrderHold(orderId: string, input: RescheduleOrde
   const before = await getOrderById(orderId);
   const advancePaid = holdAdvancePaid(before.payment.netPaid, Number(before.shippingFee));
   const timeZone = await getTimezone();
-  const reason = input.reason ?? (before.holdReason as OrderHoldReason | null) ?? "ON_A_DATE";
+  // No reason given: the one it has, in the words it has.
+  const { reason, reasonLabel } = input.reason
+    ? await pickedHold({ ...input, reason: input.reason })
+    : { reason: (before.holdReason as OrderHoldReason | null) ?? "ON_A_DATE", reasonLabel: before.holdReasonLabel ?? null };
   const { until, deliverOn, sendDay } = holdTimes({ reason, deliverOn: input.deliverOn }, before.shippingDistrict, now, timeZone);
   const dateProblem = holdDateProblem(until, now);
   if (dateProblem) throw AppError.badRequest(dateProblem, { code: "HOLD_DATE" });
@@ -160,7 +173,7 @@ export async function rescheduleOrderHold(orderId: string, input: RescheduleOrde
     const note = input.note === undefined ? undefined : input.note || null;
     await tx.orderHold.updateMany({
       where: { orderId, endedAt: null },
-      data: { until, deliverOn: deliverOnDate, reason, stockReleased: released, ...(note !== undefined ? { note } : {}) },
+      data: { until, deliverOn: deliverOnDate, reason, reasonLabel, stockReleased: released, ...(note !== undefined ? { note } : {}) },
     });
     await tx.order.update({
       where: { id: orderId },
@@ -168,6 +181,7 @@ export async function rescheduleOrderHold(orderId: string, input: RescheduleOrde
         holdUntil: until,
         holdDeliverOn: deliverOnDate,
         holdReason: reason,
+        holdReasonLabel: reasonLabel,
         ...(note !== undefined ? { holdNote: note } : {}),
         holdStockReleased: released,
         ...(row.status === "PENDING" ? { followUpAt: until, confirmationReprieveUntil: new Date(until.getTime() + 24 * 3_600_000) } : {}),
@@ -207,6 +221,7 @@ export async function endHoldInTx(tx: Tx, orderId: string, outcome: OrderHoldOut
       holdUntil: null,
       holdDeliverOn: null,
       holdReason: null,
+      holdReasonLabel: null,
       holdNote: null,
       holdStartedAt: null,
       holdStockReleased: false,

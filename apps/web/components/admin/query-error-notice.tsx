@@ -1,33 +1,30 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { useQueryClient, type Query, type QueryKey } from "@tanstack/react-query";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useQueryClient, type Query } from "@tanstack/react-query";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { ApiError } from "@/lib/api-client";
-
-/** A missing permission or a record that is gone is not a loading problem: those parts say so themselves. */
-const shown = (q: Query) => !(q.state.error instanceof ApiError && [401, 403, 404].includes(q.state.error.status));
+import { useUiWords } from "@/components/ui/ui-text";
+import { errorPanels, failedParts } from "@/lib/admin/load-failures";
 
 /**
- * One calm line when part of a page could not load — for pages made of many independent figures (Reports, Inventory,
- * Payments) whose sections simply stay empty when their request fails. It watches the requests the page is showing
- * right now, says how many failed and why, and retries just those. A page with one main request shows `ErrorState`
- * instead.
+ * One calm line when part of a page could not load. The admin frame shows it above every page, so a list or a figure whose
+ * request failed never just looks empty. It watches the requests the page is showing right now, says why they failed, and
+ * retries just those. It stays away when `ErrorState` panels already say all of it.
  */
-export function QueryErrorNotice({ match, className }: { match?: (key: QueryKey) => boolean; className?: string }) {
+export function QueryErrorNotice({ className }: { className?: string }) {
   const client = useQueryClient();
+  const t = useUiWords();
   const [failed, setFailed] = useState<Query[]>([]);
   const [retrying, setRetrying] = useState(false);
+  const panels = useSyncExternalStore(errorPanels.subscribe, errorPanels.count, () => 0);
 
   useEffect(() => {
     const cache = client.getQueryCache();
     let queued = false;
     const read = () => {
       queued = false;
-      const next = cache
-        .findAll({ type: "active" })
-        .filter((q) => q.state.status === "error" && q.state.fetchStatus === "idle" && shown(q) && (!match || match(q.queryKey)));
+      const next = failedParts(cache.findAll({ type: "active" }));
       // Same failed set → keep the old array, so a busy cache does not re-render the page.
       setFailed((prev) => (prev.length === next.length && prev.every((q, i) => q === next[i]) ? prev : next));
     };
@@ -42,7 +39,7 @@ export function QueryErrorNotice({ match, className }: { match?: (key: QueryKey)
       queued = true;
       unsubscribe();
     };
-  }, [client, match]);
+  }, [client]);
 
   const retry = useCallback(async () => {
     setRetrying(true);
@@ -53,20 +50,20 @@ export function QueryErrorNotice({ match, className }: { match?: (key: QueryKey)
     }
   }, [client, failed]);
 
-  if (failed.length === 0) return null;
+  if (failed.length === 0 || (panels >= failed.length && !retrying)) return null;
   const reason = failed.map((q) => q.state.error).find((e): e is Error => e instanceof Error)?.message;
   return (
     <Alert
       variant="warning"
       className={className}
-      title={failed.length === 1 ? "One part of this page couldn't load" : `${failed.length} parts of this page couldn't load`}
+      title={failed.length === 1 ? "One part of this page couldn't load" : "Some parts of this page couldn't load"}
       action={
         <Button size="sm" variant="outline" loading={retrying} onClick={() => void retry()}>
           Retry
         </Button>
       }
     >
-      {reason ? `The server said: ${reason}` : "Check the connection and try again."}
+      {reason ? t("The server said: {reason}").replace("{reason}", () => reason) : "Check the connection and try again."}
     </Alert>
   );
 }
