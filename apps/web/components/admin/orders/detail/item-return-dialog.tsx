@@ -18,6 +18,7 @@ import { adjustmentErrorOf } from "@/lib/order-adjustment-errors";
 import { cn } from "@/lib/utils";
 import { invalidateOrderQueries, orderKeys } from "../order-domain";
 import { UnitStepper } from "./unit-stepper";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * Item-level return on a delivered order (docs/ORDER_ADJUSTMENTS.md §8, §11 — "kept 1 of 3"). Staff pick exact units per
@@ -187,9 +188,9 @@ function ItemReturnBody({ order, onClose }: { order: Order; onClose: () => void 
               <label key={o.value} className={cn("flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm", compensation === o.value ? "border-accent" : "border-line-subtle")}>
                 <input type="radio" name="return-compensation" className="mt-1" checked={compensation === o.value} onChange={() => setCompensation(o.value)} />
                 <span className="min-w-0 flex-1">
-                  <span className="font-medium text-fg">{o.label}</span>
+                  <span className="font-medium text-fg"><UiText>{o.label}</UiText></span>
                   {o.value !== "NONE" && <span className="ml-2 tabular-nums text-fg">{formatPrice(o.amount)}</span>}
-                  <span className="block text-xs text-fg-muted">{o.hint}</span>
+                  <span className="block text-xs text-fg-muted"><UiText>{o.hint}</UiText></span>
                 </span>
               </label>
             ))}

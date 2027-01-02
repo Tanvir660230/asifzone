@@ -91,7 +91,7 @@ export function getProviderStatus() {
   return apiFetch<{ providers: ProviderStatusEntry[] }>("/api/v1/ops/providers");
 }
 
-/** Phase 12 D-4: booleans only — which provider-backed actions work on this deployment (GET /api/v1/ops/capabilities). */
+/** Phase 12 D-4: booleans only — which provider-backed actions work on this deployment. Read from the answer every admin may have, whatever their role. */
 export interface ProviderCapabilities {
   sms: boolean;
   email: boolean;
@@ -101,7 +101,7 @@ export interface ProviderCapabilities {
 }
 
 export function getProviderCapabilities() {
-  return apiFetch<{ capabilities: ProviderCapabilities }>("/api/v1/ops/capabilities");
+  return apiFetch<{ capabilities: ProviderCapabilities }>("/api/v1/admin/store-capabilities");
 }
 
 /** Settings › Integrations — third-party credentials (OWNER). Secrets come back only as a source + last-4 hint. */

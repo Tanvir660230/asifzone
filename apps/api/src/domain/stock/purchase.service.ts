@@ -42,6 +42,7 @@
 import { type ExtrasMethod } from "@clothing-brand/shared";
 import { monthPeriod, goodsReceiptCreateSchema, stockPurchaseFinishSchema, stockPurchaseSchema, supplierCreateSchema, supplierInvoiceCreateSchema, type PurchaseDuplicateCheckInput, type StockPurchaseFinishInput, type StockPurchaseInput } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
+import { assertBillUnits } from "./bill-check";
 import { actorCan, type FinanceActor } from "../finance/finance-audit";
 import { businessToday, getFinanceContext, type FinanceBusinessInfo } from "../finance/finance-context";
 import { businessDateOf, dateColumn, financeError, toMajorNumber, toMinor } from "../finance/finance-values";
@@ -518,6 +519,7 @@ async function recordSimplePurchase(input: ParsedPurchase, actor: FinanceActor, 
 export async function recordPurchase(raw: StockPurchaseInput, actor: FinanceActor, key: string | null) {
   if (!key) throw financeError(400, "IDEMPOTENCY_KEY_REQUIRED", "Send an Idempotency-Key header with every purchase");
   const input = stockPurchaseSchema.parse(raw);
+  await assertBillUnits(input);
   const { business } = await getFinanceContext();
   // P1.4 / Q-F: before costing is live the purchase is recorded in simple mode (stock and catalog cost, money pending)
   if (!(await costingLive(business.id))) return recordSimplePurchase(input, actor, key, business);

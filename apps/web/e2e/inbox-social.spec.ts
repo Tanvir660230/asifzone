@@ -128,6 +128,64 @@ test("a WhatsApp message arrives, the AI draft is ready to send, and the reply g
   await expect(sent.getByText("Sent")).toBeVisible({ timeout: 20_000 });
 });
 
+test("a saved answer, a product and the orders open beside the chat, and one tap puts them in the reply", async ({ page }) => {
+  test.setTimeout(120_000);
+  await adminLogin(page);
+  const title = `Delivery charge ${RUN}?`;
+  const made = await call<{ id: string }>(page, "/api/v1/admin/saved-answers", "POST", { title, answer: "Hi {name}, {delivery_time}" });
+  expect(made.status).toBe(201);
+  try {
+    await page.goto("/admin/feedback?channel=WHATSAPP&status=all");
+    await page.getByRole("button", { name: new RegExp(`Rahim ${RUN}`) }).click();
+    const reply = page.getByLabel("Your reply");
+    const helper = page.getByTestId("reply-helper");
+    await reply.fill("Ji bhai");
+    await page.getByTestId("helper-answers").click();
+    await helper.getByRole("button", { name: `Add ${title} to the reply` }).click();
+    // Under what was typed, with the live values filled in, and not sent.
+    await expect(reply).toHaveValue(/^Ji bhai\n\nHi Rahim, Dhakar/);
+    await expect(reply).toBeFocused();
+
+    await page.getByTestId("helper-products").click();
+    await reply.fill("");
+    await helper.getByTestId("helper-item").first().getByRole("button").click();
+    await expect(reply).toHaveValue(/: (from )?৳[\d,]+\n[\s\S]*\/product\//);
+    // The chat stays readable beside it.
+    await expect(page.getByRole("list", { name: "Messages" })).toBeVisible();
+
+    await page.getByTestId("helper-orders").click();
+    await expect(helper.getByText("No orders on this number")).toBeVisible();
+    await helper.getByRole("button", { name: "Close Orders" }).click();
+    await expect(helper).toHaveCount(0);
+
+    // On a phone it slides over the chat and gets out of the way after one tap.
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.getByTestId("helper-products").click();
+    await reply.fill("");
+    await helper.getByTestId("helper-item").first().getByRole("button").click();
+    await expect(helper).toHaveCount(0);
+    await expect(reply).toHaveValue(/\/product\//);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  } finally {
+    await call(page, `/api/v1/admin/saved-answers/${made.body.id}`, "DELETE");
+  }
+});
+
+test("a long chat opens at its newest message", async ({ page }) => {
+  await adminLogin(page);
+  await page.route(/\/api\/v1\/admin\/conversations\/[^/?]+$/, async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    const res = await route.fetch();
+    const json = await res.json();
+    const first = json.messages[0];
+    await route.fulfill({ response: res, json: { ...json, messages: Array.from({ length: 30 }, (_, i) => ({ ...first, id: `m${i}`, body: `Message ${i + 1}` })) } });
+  });
+  await page.goto("/admin/feedback?channel=WHATSAPP&status=all");
+  await page.getByRole("button", { name: new RegExp(`Rahim ${RUN}`) }).click();
+  await expect(page.getByText("Message 30", { exact: true })).toBeInViewport();
+  await expect(page.getByText("Message 1", { exact: true })).not.toBeInViewport();
+});
+
 test("a Messenger chat past 24 hours explains the human-agent reply", async ({ page }) => {
   await adminLogin(page);
   await page.goto("/admin/feedback?channel=MESSENGER");

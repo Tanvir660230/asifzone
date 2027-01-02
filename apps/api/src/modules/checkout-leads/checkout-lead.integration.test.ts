@@ -14,6 +14,7 @@ import request from "supertest";
 import { leadDeliveryRisk, nextCallingMoment, recordCheckoutLeadActionSchema } from "@clothing-brand/shared";
 import { app } from "../../app";
 import { prisma } from "../../config/prisma";
+import { getReasonLists, updateReasonList } from "../reason-lists/reason-lists.service";
 import { cleanupFixtures, createStockedProduct, ownerId, placeOrder, stockOf } from "../../test-fixtures";
 import { createManualOrder } from "../orders/order.service";
 import {
@@ -166,6 +167,23 @@ describe("the work list", () => {
     const after = await checkoutLeadSummary(1);
     expect(after.notInterested).toBe(before.notInterested + 1);
     expect(after.reasons.find((r) => r.reason === "DELIVERY_CHARGE")!.count).toBeGreaterThanOrEqual(1);
+  });
+
+  it("the store's own reason is kept in its words and counted under what it stands for", async () => {
+    await prisma.reasonList.deleteMany({ where: { list: "lead" } });
+    const { items } = (await getReasonLists()).lead;
+    await updateReasonList("lead", { items: [...items, { id: "own_gift01", label: "Was for a gift", meaning: "JUST_LOOKING", hidden: false }], version: null }, { adminId: owner });
+    try {
+      const p = phone();
+      await captureCheckoutLead({ phone: p, items: [{ variantId: await product(), quantity: 1 }], source: "CHECKOUT" });
+      const { id } = await leadOf(p);
+      const closed = await recordCheckoutLeadAction(id, { action: "NOT_INTERESTED", reason: "JUST_LOOKING", reasonId: "own_gift01" }, owner);
+      expect(closed).toMatchObject({ reason: "JUST_LOOKING", reasonLabel: "Was for a gift" });
+      expect((await checkoutLeadSummary(1)).reasons.find((r) => r.reason === "JUST_LOOKING")!.own).toEqual([{ label: "Was for a gift", count: 1 }]);
+    } finally {
+      await prisma.reasonList.deleteMany({ where: { list: "lead" } });
+      await prisma.configRevision.deleteMany({ where: { scope: "reason-lists" } });
+    }
   });
 
   it("an order staff enter from the lead closes it as ordered on the call", async () => {

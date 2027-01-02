@@ -11,7 +11,7 @@ import { createOrder } from "./modules/orders/order.service";
  * sales). Every row is created here with a per-run suffix and removed by `cleanupFixtures`, and stock is opened
  * through the inventory service so the ledger is complete from the first unit (INV-1 holds from the start). */
 
-export const RUN = `${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
+export const RUN = `${Date.now()}${Math.random().toString(16).slice(2, 6)}`; // hex: no letters that spell a size ("xl") and match a size search by chance
 const CSRF = "vitest-csrf";
 
 const made = { productIds: [] as string[], orderIds: [] as string[] };

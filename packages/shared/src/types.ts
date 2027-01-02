@@ -6,6 +6,8 @@ import type { PublicIntegrationIds } from "./integrations";
 // CustomerTag is exported from schemas/customer.ts (derived from customerTagEnum) — imported here
 // rather than redeclared, to avoid a duplicate-export collision via the package's barrel index.ts.
 import type { CustomerTag } from "./schemas/customer";
+import type { OwnTagChip } from "./own-tags";
+import type { OwnFieldShown } from "./own-fields";
 import type { HomepageSectionType } from "./schemas/homepage-section";
 import type { StorefrontDesign } from "./storefront-design";
 import type { ProductType } from "./config/product-types";
@@ -727,6 +729,14 @@ export interface Order {
   /** Scheduled: the day the customer wants it ("YYYY-MM-DD"); holdUntil is then the send morning. */
   holdDeliverOn?: string | null;
   holdReason?: string | null;
+  /** The store's own words for the hold reason, as they were when it was picked. */
+  holdReasonLabel?: string | null;
+  /** The store's own tags (docs/OWN_TAGS.md) — admin list and order page only. */
+  ownTags?: OwnTagChip[];
+  /** The store's own fields (docs/OWN_FIELDS.md): on a list only those shown there. Staff pages only. */
+  ownFields?: OwnFieldShown[];
+  /** Tags on the customer, shown on the admin order page. */
+  customerOwnTags?: OwnTagChip[];
   holdNote?: string | null;
   holdStartedAt?: string | null;
   /** The hold gave this order's units back to stock; ending it takes them back. */
@@ -748,7 +758,7 @@ export interface Order {
   /** Admin order detail only — finished, nothing left to do: listed in Order history, not the daily work list. */
   inHistory?: boolean;
   /** Admin list + detail — another open order from the same phone within 48 hours, if any (findPossibleDuplicates). */
-  possibleDuplicateOf?: { id: string; orderNumber: string } | null;
+  possibleDuplicateOf?: { id: string; orderNumber: string; withinHours?: number } | null;
   /** Admin list + detail — where the order came from (order-source.ts); null when nothing is known. */
   source?: import("./order-source").OrderSource | null;
   deletedAt: string | null;
@@ -820,7 +830,7 @@ export interface AdminOrderListItem extends Order {
   itemsSummary: OrderListItemSummary;
   deliveryScore: DeliveryScore | null;
   /** Another open order from the same phone within 48 hours (findPossibleDuplicates), if any. */
-  possibleDuplicateOf: { id: string; orderNumber: string } | null;
+  possibleDuplicateOf: { id: string; orderNumber: string; withinHours?: number } | null;
 }
 
 export interface FlashSaleItem {
@@ -1069,6 +1079,10 @@ interface AdminCustomerFields {
   lastOrderAt: string | null;
   district: string | null;
   tags: CustomerTag[];
+  /** Set by hand (docs/OWN_TAGS.md); `tags` are worked out from the orders. */
+  ownTags?: OwnTagChip[];
+  /** The store's own fields (docs/OWN_FIELDS.md). */
+  ownFields?: OwnFieldShown[];
 }
 
 export interface AdminCustomerListItem extends Customer, AdminCustomerFields {
@@ -1125,6 +1139,10 @@ export interface StoreSettings {
   labelTagline?: string | null;
   /** Read it with readLabelWording (label-wording.ts): the stored value is checked again on the way out. */
   labelWording?: unknown;
+  /** How the printed papers look — read it with readPaperDesigns. */
+  paperDesign?: unknown;
+  /** What New order asks for — read it with readNewOrderForm. */
+  newOrderForm?: unknown;
   logoUrl: string | null;
   logoOnDarkUrl: string | null;
   faviconUrl: string | null;
@@ -1195,6 +1213,18 @@ export interface StoreSettings {
   stuckInTransitDays?: number;
   returnNotBackDays?: number;
   parcelCheckDays?: number;
+  /** When the store warns staff (alert-numbers.ts). */
+  codPendingHours?: number;
+  duplicateOrderHours?: number;
+  courierUnpaidDays?: number;
+  exchangeItemBackDays?: number;
+  reorderWithinDays?: number;
+  runOutDays?: number;
+  /** When a purchase asks for the unit count on the bill (bill-check.ts). */
+  billUnitsCheck?: string;
+  /** Days after delivery staff accept an exchange without giving a reason. */
+  exchangeDaysCustomer?: number;
+  exchangeDaysOurs?: number;
   /** Phase 12 D-4 (derived, read-only): which online gateways this deployment can actually use. Checkout offers a gateway
    * only when the store's own toggle is on AND this is true. Absent on old API responses → treated as available. */
   onlineGateways?: { SSLCOMMERZ: boolean; EPS_PG: boolean };

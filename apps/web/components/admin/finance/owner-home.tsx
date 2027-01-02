@@ -297,7 +297,7 @@ function CashPosition({ money }: { money: Home["money"] }) {
   const coming = [
     { label: "Coming from Steadfast", hint: "Collected, not paid out yet", value: money.owedToUs.courier, href: "/admin/finance/courier", always: true },
     { label: "Coming from payment gateways", value: money.owedToUs.gateways, href: "/admin/finance/settlements" },
-    { label: "Customers still owe", value: money.owedToUs.customers, href: "/admin/finance/sales" },
+    { label: "Customers still owe", value: money.owedToUs.customers, href: "/admin/finance/bills?view=in" },
   ].filter((r) => r.always || Math.abs(r.value) >= 1);
   const owe = [
     { label: "You owe suppliers", value: money.weOwe.suppliers, href: "/admin/finance/bills", always: true },

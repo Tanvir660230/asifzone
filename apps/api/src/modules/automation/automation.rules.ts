@@ -3,14 +3,18 @@
  * and whether an order meets it. No database here; automation.service.ts gathers the order's facts and acts.
  *
  * A rule is "when <trigger>, if <every condition given>, then <actions>". The actions are the safe ones only: a My work
- * task, who makes the confirmation calls, a follow-up hold, a note on the order, a bell alert. A rule never books a
+ * task, who makes the confirmation calls, a follow-up hold, a note on the order, one of the store's own tags, an SMS to the customer, a bell alert. A rule never books a
  * courier, never changes a price and never cancels (owner rules) — there is simply no such action to choose.
  */
 import { z } from "zod";
 import { formatMoney } from "@clothing-brand/shared";
 
-export const TRIGGERS = ["PLACED", "STATUS", "WAITING"] as const;
+/** PAID: money the customer paid the store, online or taken by staff (never the courier's cash, a return charge or store
+ * balance). RETURN_ASKED: the customer asked for a return or an exchange. */
+export const TRIGGERS = ["PLACED", "STATUS", "WAITING", "PAID", "RETURN_ASKED"] as const;
 export type RuleTrigger = (typeof TRIGGERS)[number];
+/** Only these name a status. */
+export const triggerNamesStatus = (t: RuleTrigger) => t === "STATUS" || t === "WAITING";
 
 /** Statuses a STATUS rule can wait for: the ones people act on next. */
 export const RULE_STATUSES = ["CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "PARTIALLY_DELIVERED", "CANCELLED", "RETURNED"] as const;
@@ -75,6 +79,10 @@ export const conditionsSchema = z
     customer: z.enum(["new", "repeat"]).optional(),
     /** The order's COD risk (analytics/order-risk.ts) is at least this. */
     risk: z.enum(["medium", "high"]).optional(),
+    /** Pieces in the order, all items together, at least this many. */
+    minPieces: z.number().int().min(2).max(10_000).optional(),
+    /** The order carries this tag of the store's own (docs/OWN_TAGS.md). */
+    tagId: z.string().min(1).max(40).optional(),
   })
   .strict()
   .refine((c) => c.minTotal === undefined || c.maxTotal === undefined || c.minTotal <= c.maxTotal, { message: "The lowest total is above the highest" });
@@ -94,10 +102,22 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("assign_calls"), adminId: z.string().min(1).max(64) }).strict(),
   z.object({ type: z.literal("hold"), hours: z.number().int().min(1).max(72), note: z.string().trim().max(200).optional() }).strict(),
   z.object({ type: z.literal("note"), text: z.string().trim().min(1).max(300) }).strict(),
+  z.object({ type: z.literal("tag"), on: z.enum(["order", "customer"]), tagId: z.string().min(1).max(40) }).strict(),
+  /** To the order's phone. {customerName}, {orderNumber}, {total} and {storeName} are filled in when it is sent. */
+  z.object({ type: z.literal("sms"), text: z.string().trim().min(1).max(320) }).strict(),
   z.object({ type: z.literal("alert"), title: z.string().trim().min(1).max(120) }).strict(),
 ]);
 export type RuleAction = z.infer<typeof actionSchema>;
-export const actionsSchema = z.array(actionSchema).min(1).max(5);
+export const actionsSchema = z
+  .array(actionSchema)
+  .min(1)
+  .max(5)
+  .refine((list) => list.filter((a) => a.type === "sms").length <= 1, { message: "A rule can send one SMS" });
+
+/** A rule's SMS goes out between these hours, store time; one that comes up at night waits for the morning. */
+export const SMS_HOURS = [9, 21] as const;
+/** The most SMS all rules together send one phone in 24 hours. The store's own order SMS don't count. */
+export const SMS_PER_PHONE_PER_DAY = 2;
 
 /** What a rule looks at, gathered once per order event. */
 export interface OrderFacts {
@@ -109,6 +129,8 @@ export interface OrderFacts {
   /** Earlier orders from the same phone (any outcome). */
   earlierOrders: number;
   risk: "low" | "medium" | "high" | null;
+  pieces: number;
+  tagIds: readonly string[];
 }
 
 const RISK_RANK = { low: 0, medium: 1, high: 2 } as const;
@@ -126,13 +148,14 @@ export function ruleMatches(c: RuleConditions, f: OrderFacts): boolean {
   if (c.dhaka && (c.dhaka === "inside") !== insideDhaka(f.district)) return false;
   if (c.customer && (c.customer === "new") !== (f.earlierOrders === 0)) return false;
   if (c.risk && (!f.risk || RISK_RANK[f.risk] < RISK_RANK[c.risk])) return false;
+  if (c.minPieces !== undefined && f.pieces < c.minPieces) return false;
+  if (c.tagId && !f.tagIds.includes(c.tagId)) return false;
   return true;
 }
 
 
-
 /** The rule's "if" in words, for the list and the log: "COD, outside Dhaka, ৳3,000 or more" (BDT). */
-export function describeConditions(c: RuleConditions, currency: string): string {
+export function describeConditions(c: RuleConditions, currency: string, tagNames?: ReadonlyMap<string, string>): string {
   const money = (n: number) => formatMoney(n, currency);
   const parts: string[] = [];
   if (c.minTotal !== undefined && c.maxTotal !== undefined) parts.push(`${money(c.minTotal)}–${money(c.maxTotal)}`);
@@ -144,5 +167,7 @@ export function describeConditions(c: RuleConditions, currency: string): string 
   if (c.dhaka) parts.push(c.dhaka === "inside" ? "inside Dhaka" : "outside Dhaka");
   if (c.customer) parts.push(c.customer === "new" ? "first order" : "repeat customer");
   if (c.risk) parts.push(c.risk === "high" ? "high risk" : "medium or high risk");
+  if (c.minPieces !== undefined) parts.push(`${c.minPieces} pieces or more`);
+  if (c.tagId) parts.push(`tagged ${tagNames?.get(c.tagId) ?? "with one of your tags"}`);
   return parts.length ? parts.join(", ") : "every order";
 }
