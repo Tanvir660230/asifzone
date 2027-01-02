@@ -40,6 +40,7 @@ export interface AdminOrderListParams {
   search?: string;
   deleted?: boolean;
   courierBooked?: "true" | "false";
+  ownTag?: string;
   courierStatus?: string;
   shippingDivision?: string;
   shippingDistrict?: string;
@@ -111,6 +112,7 @@ function buildOrderListQuery(params: AdminOrderListParams) {
   if (params.courierStatus) query.set("courierStatus", params.courierStatus);
   if (params.shippingDivision) query.set("shippingDivision", params.shippingDivision);
   if (params.shippingDistrict) query.set("shippingDistrict", params.shippingDistrict);
+  if (params.ownTag) query.set("ownTag", params.ownTag);
   if (params.followUpDue) query.set("followUpDue", params.followUpDue);
   if (params.codPendingStale) query.set("codPendingStale", params.codPendingStale);
   if (params.needsAction) query.set("needsAction", params.needsAction);
@@ -187,14 +189,14 @@ export function holdOrder(id: string, followUpAt: string, note?: string) {
 
 /** Order hold (docs/ORDER_HOLD.md): the customer asked us to wait until `until` (ISO). The server decides whether the
  * stock stays reserved or goes back on sale (`order.holdStockReleased`). */
-export function placeOrderHold(id: string, input: { reason: string; until?: string; deliverOn?: string; note?: string }) {
+export function placeOrderHold(id: string, input: { reason: string; reasonId?: string; until?: string; deliverOn?: string; note?: string }) {
   return apiFetch<{ order: Order }>(`/api/orders/${id}/order-hold`, { method: "POST", body: input });
 }
 
 /** Ends the hold: the order returns to its queue and takes its stock back (409 when it sold out meanwhile). */
 /** Orders › Scheduled: every order waiting for its send day, by send day (order-schedule.service). */
 /** Scheduled › Change date: the same hold, a new day (POST /:id/order-hold/reschedule). */
-export function rescheduleOrderHold(id: string, input: { deliverOn: string; reason?: string; note?: string }) {
+export function rescheduleOrderHold(id: string, input: { deliverOn: string; reason?: string; reasonId?: string; note?: string }) {
   return apiFetch<{ order: Order }>(`/api/orders/${id}/order-hold/reschedule`, { method: "POST", body: input });
 }
 

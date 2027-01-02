@@ -23,6 +23,7 @@ import {
   type Money,
 } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
+import { getSettings } from "../settings/settings.service";
 import { AppError } from "../../lib/app-error";
 import { quoteCart } from "../../domain/pricing/pricing.service";
 import { getCurrency } from "../../domain/config/commerce-settings";
@@ -137,9 +138,10 @@ export async function createDoorSwap(
     });
 
   const ourFault = EXCHANGE_OUR_FAULT.includes(input.reason);
+  const settings = await getSettings();
   const windowDays = ourFault
-    ? EXCHANGE_WINDOW_DAYS.ours
-    : EXCHANGE_WINDOW_DAYS.customer;
+    ? (settings.exchangeDaysOurs ?? EXCHANGE_WINDOW_DAYS.ours)
+    : (settings.exchangeDaysCustomer ?? EXCHANGE_WINDOW_DAYS.customer);
   const deliveredAt = await deliveredAtOf(order.id);
   const days = deliveredAt
     ? Math.floor((Date.now() - deliveredAt.getTime()) / DAY_MS)

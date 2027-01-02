@@ -37,6 +37,9 @@ import * as adminCustomersApi from "@/lib/api/admin-customers";
 import { formatPrice, formatStoreDate, formatStoreDateTime, orderStatusLabel } from "@/lib/format";
 import { ApiError } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
+import { useCapability } from "@/hooks/use-capability";
+import { OwnTagChips } from "@/components/admin/own-tags/own-tag-chips";
+import { OwnTagPicker } from "@/components/admin/own-tags/own-tag-picker";
 import { TAG_META } from "@/lib/customer-tags";
 import { useProviderCapabilities } from "@/hooks/use-provider-capabilities";
 import { CallLink } from "@/components/admin/softphone/call-link";
@@ -113,6 +116,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
 
   // The Courier record card (2026-12-08): the same verdict as the order page, with every past check of the phone.
   const orderPerms = useOrderPermissions();
+  const canTag = useCapability("customers.manage");
   const scoreMutation = useMutation({
     mutationFn: () => adminCustomersApi.checkCustomerDeliveryScore(id),
     onSuccess: () => {
@@ -176,7 +180,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
             {customer.phone && " · "}
             {customer.email ? `${customer.email} · ` : ""}Joined {formatStoreDate(customer.createdAt)}
           </p>
-          {(customer.phone || customer.tags.length > 0) && (
+          {(customer.phone || customer.tags.length > 0 || Boolean(customer.ownTags?.length)) && (
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               {customer.phone && (
                 <span data-testid="customer-trust-line" className="inline-flex">
@@ -195,6 +199,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
                   </span>
                 );
               })}
+              <OwnTagChips tags={customer.ownTags} />
             </div>
           )}
         </div>
@@ -218,6 +223,7 @@ export function CustomerDetailPanel({ customerId: id, variant = "page", focusSms
               </a>
             </>
           )}
+          {canTag && <OwnTagPicker kind="customers" rows={[customer]} className="max-sm:px-2.5" />}
           {/* The rare, careful actions sit behind More so the row is the three everyday ones; a flag or block in force
               still shows as a coloured chip in the tags. */}
           <Button
