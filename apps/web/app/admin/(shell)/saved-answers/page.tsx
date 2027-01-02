@@ -17,12 +17,14 @@ import { describeApiError } from "@/lib/api-client";
 import * as answersApi from "@/lib/api/saved-answers";
 import { formatCount, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { UiText } from "@/components/ui/ui-text";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const KEY = ["saved-answers"];
 
 /** Live-value chips: clicking one adds {key} to the answer, so a fee or link is always today's. */
 function PlaceholderChips({ onInsert }: { onInsert: (token: string) => void }) {
+  const t = useUiWords();
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <span className="text-xs text-fg-subtle"><UiText>Insert live value:</UiText></span>
@@ -30,7 +32,7 @@ function PlaceholderChips({ onInsert }: { onInsert: (token: string) => void }) {
         <button
           key={p.key}
           type="button"
-          title={`e.g. ${p.example}`}
+          title={`${t("e.g.")} ${p.example}`}
           onClick={() => onInsert(`{${p.key}}`)}
           className="rounded-full border border-line px-2 py-0.5 text-xs text-fg-muted transition-colors duration-fast hover:border-accent hover:text-accent"
         >
@@ -47,6 +49,7 @@ function staleHint(answer: string): string | null {
 }
 
 function AnswerCard({ item, canEdit }: { item: SavedAnswerView; canEdit: boolean }) {
+  const t = useUiWords();
   const queryClient = useQueryClient();
   const { confirm, dialog } = useConfirmDialog();
   const [answer, setAnswer] = useState(item.answer);
@@ -82,15 +85,15 @@ function AnswerCard({ item, canEdit }: { item: SavedAnswerView; canEdit: boolean
           <p className="text-base font-semibold text-fg">&ldquo;{item.title}&rdquo;</p>
           {others.length > 0 && (
             <p className="mt-0.5 text-xs text-fg-subtle">
-              Also asked as {others.slice(0, 3).map((e) => `“${e}”`).join(", ")}
-              {item.exampleCount > others.length + 1 ? ` · ${formatCount(item.exampleCount)} times in all` : ""}
+              {fill(t("Also asked as {questions}"), { questions: others.slice(0, 3).map((e) => `“${e}”`).join(", ") })}
+              {item.exampleCount > others.length + 1 ? ` · ${t(`${formatCount(item.exampleCount)} times in all`)}` : ""}
             </p>
           )}
         </div>
         {!suggested && (
           <p className="shrink-0 text-xs tabular-nums text-fg-subtle">
-            Used {formatCount(item.hits)}×{item.corrections ? ` · rewritten ${formatCount(item.corrections)}×` : ""}
-            {item.lastHitAt ? ` · last ${timeAgo(item.lastHitAt)}` : ""}
+            {t(`Used ${formatCount(item.hits)}×`)}{item.corrections ? ` · ${t(`rewritten ${formatCount(item.corrections)}×`)}` : ""}
+            {item.lastHitAt ? ` · ${fill(t("last {when}"), { when: t(timeAgo(item.lastHitAt)) })}` : ""}
           </p>
         )}
       </div>
@@ -116,7 +119,7 @@ function AnswerCard({ item, canEdit }: { item: SavedAnswerView; canEdit: boolean
           <Switch
             checked={autoSend}
             disabled={!canEdit}
-            aria-label="Send automatically"
+            aria-label={t("Send automatically")}
             onChange={(next) => {
               setAutoSend(next);
               if (!suggested) save.mutate({ autoSend: next });
@@ -142,10 +145,10 @@ function AnswerCard({ item, canEdit }: { item: SavedAnswerView; canEdit: boolean
               <>
                 <button
                   type="button"
-                  aria-label="Delete answer"
+                  aria-label={t("Delete answer")}
                   className="rounded-full p-2 text-fg-subtle transition-colors hover:bg-danger-soft hover:text-danger-fg"
                   onClick={async () => {
-                    if (await confirm(`Delete the answer to “${item.title}”? The Inbox stops using it.`)) remove.mutate();
+                    if (await confirm(fill(t("Delete the answer to “{question}”? The Inbox stops using it."), { question: item.title }))) remove.mutate();
                   }}
                 >
                   <Trash2 size={16} aria-hidden="true" />
@@ -163,6 +166,7 @@ function AnswerCard({ item, canEdit }: { item: SavedAnswerView; canEdit: boolean
 }
 
 function NewAnswer({ onClose }: { onClose: () => void }) {
+  const t = useUiWords();
   const queryClient = useQueryClient();
   const [title, setTitle] = useState("");
   const [examples, setExamples] = useState("");
@@ -216,7 +220,7 @@ function NewAnswer({ onClose }: { onClose: () => void }) {
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-subtle pt-3">
         <label className="flex items-center gap-2 text-sm text-fg">
-          <Switch checked={autoSend} onChange={setAutoSend} aria-label="Send automatically" />
+          <Switch checked={autoSend} onChange={setAutoSend} aria-label={t("Send automatically")} />
           <UiText>Send automatically</UiText>
         </label>
         <div className="flex items-center gap-2">
@@ -235,6 +239,7 @@ function NewAnswer({ onClose }: { onClose: () => void }) {
 /** Messages › Saved answers (owner 2026-10-18): what the Inbox learned from the team's replies. Approved answers reply to
  * the same question — however it's typed — instantly and without the AI; corrections pause them by themselves. */
 export default function SavedAnswersPage() {
+  const t = useUiWords();
   const canEdit = useCapability("customers.message");
   const [creating, setCreating] = useState(false);
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: KEY, queryFn: answersApi.listSavedAnswers });
@@ -263,7 +268,7 @@ export default function SavedAnswersPage() {
         )}
         {creating && <NewAnswer onClose={() => setCreating(false)} />}
         {isLoading && (
-          <div className="space-y-3" aria-busy="true" aria-label="Loading saved answers">
+          <div className="space-y-3" aria-busy="true" aria-label={t("Loading saved answers")}>
             {[0, 1].map((i) => (
               <div key={i} className="h-40 animate-pulse rounded-2xl bg-accent/[0.04]" />
             ))}
@@ -296,7 +301,7 @@ export default function SavedAnswersPage() {
         {data && data.approved.length > 0 && (
           <section aria-labelledby="approved-heading" className={cn("space-y-3", data.suggested.length > 0 && "pt-2")}>
             <h2 id="approved-heading" className="ui-subheading">
-              In use · {formatCount(data.approved.length)}
+              <UiText>In use · {formatCount(data.approved.length)}</UiText>
             </h2>
             <ul className="space-y-3">
               {data.approved.map((item) => (

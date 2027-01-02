@@ -12,7 +12,7 @@ import { getCurrentAdmin } from "@/lib/auth";
 import { listTasks, taskKeys, type WorkTask } from "@/lib/api/tasks";
 import { QuickAddTask, TaskRow } from "./task-list";
 import { dueBucket, type DueBucket } from "@/lib/task-due";
-import { UiText } from "@/components/ui/ui-text";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 /**
  * My work (/admin/tasks): every follow-up with your name — or your role — on it. Late first, then today, then what's
@@ -25,6 +25,7 @@ const GROUPS: Array<{ id: DueBucket; title: string }> = [
 ];
 
 export function MyWork() {
+  const t = useUiWords();
   const me = useQuery({ queryKey: ["current-admin"], queryFn: getCurrentAdmin, staleTime: 5 * 60_000 });
   const admin = me.data?.admin;
   // Whoever decides on escalated calls (owner, manager) oversees the team's work too — the API enforces the same.
@@ -62,7 +63,7 @@ export function MyWork() {
               ]}
               value={scope}
               onChange={setScope}
-              aria-label="Whose tasks"
+              aria-label={t("Whose tasks")}
             />
           ) : undefined
         }
@@ -75,7 +76,7 @@ export function MyWork() {
       {list.isError ? (
         <ErrorState onRetry={() => void list.refetch()} />
       ) : !list.data ? (
-        <div className="space-y-3" aria-busy="true" aria-label="Loading tasks">
+        <div className="space-y-3" aria-busy="true" aria-label={t("Loading tasks")}>
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-16 w-full rounded-xl" />
           ))}

@@ -32,6 +32,11 @@ export function wordFor(words: UiWords, phrase: string, whole = false): string {
   return other === undefined ? phrase : phrase.replace(phrase.trim(), () => other);
 }
 
+/** A sentence with names in it: `fill(t("{order} moved to {status}"), { order, status })`. The sentence is looked up first, so a
+ * name is never read as a word. */
+export const fill = (sentence: string, names: Readonly<Record<string, string | number>>): string =>
+  sentence.replace(/\{(\w+)\}/g, (slot, name: string) => (Object.hasOwn(names, name) ? String(names[name]) : slot));
+
 /** A list put together from fixed phrases ("cash on delivery, outside Dhaka"): each on its own, in the other language. */
 export const listWords = (t: (phrase: string) => string, text: string): string => text.split(", ").map(t).join(", ");
 

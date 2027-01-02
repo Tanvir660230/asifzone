@@ -16,6 +16,9 @@ import { courierStatusLabel, formatPrice, orderStatusLabel } from "@/lib/format"
 import { BulkResultDialog, type BulkResult } from "./bulk-result-dialog";
 import { COURIER_PROVIDER_LABEL, invalidateOrderQueries, orderKeys } from "./order-domain";
 import { StatusChangeDialog, type StatusChangeOrder, type StatusChangeRequest } from "./status-change-dialog";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
+import { courierReason } from "@/lib/admin/sentence-words";
 
 type OrderRef = Pick<Order, "id" | "orderNumber">;
 type TrashableOrder = OrderRef & Pick<Order, "status">;
@@ -36,6 +39,7 @@ export const canMarkPacked = (o: Pick<Order, "status" | "deletedAt">) => !o.dele
  * Mount the returned `dialogs` once.
  */
 export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id: string) => void; onPurged?: (id: string) => void } = {}) {
+  const t = useUiWords();
   const queryClient = useQueryClient();
   const router = useRouter();
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
@@ -52,7 +56,7 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
       succeeded: outcome.succeeded.map((id) => ({ orderId: id, orderNumber: numberOf.get(id) ?? id, detail: detailOk })),
       failed: outcome.failed.map((f) => ({ orderId: f.id, orderNumber: f.orderNumber ?? numberOf.get(f.id) ?? f.id, detail: f.reason })),
     };
-    if (result.failed.length === 0) toast.success(`${ordersWord(result.succeeded.length)} ${succeededLabel.toLowerCase()}`);
+    if (result.failed.length === 0) toast.success(`${t(ordersWord(result.succeeded.length))}: ${t(succeededLabel).toLowerCase()}`);
     else setBulkResult(result);
   }
 
@@ -63,7 +67,7 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
     onSuccess: (_, { order, to }) => {
       refresh(order.id);
       setStatusRequest(null);
-      toast.success(`${order.orderNumber} moved to ${orderStatusLabel(to)}`);
+      toast.success(fill(t("{order} moved to {status}"), { order: order.orderNumber, status: t(orderStatusLabel(to)) }));
     },
     onError: (err) => toast.error(errorText(err, "Failed to update order status")),
   });
@@ -76,7 +80,7 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
     onSuccess: (result, { orders, to }) => {
       setStatusRequest(null);
       reportBulk(
-        `Move to ${orderStatusLabel(to)}`,
+        fill(t("Move to {status}"), { status: t(orderStatusLabel(to)) }),
         "Updated",
         orders,
         { succeeded: [...result.updated, ...result.unchanged], failed: result.failed },
@@ -99,7 +103,7 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
         reportBulk("Mark packed", "Packed", orders, { succeeded: [...result.updated, ...result.unchanged], failed: result.failed });
         return;
       }
-      const label = moved.length === 1 ? `${moved[0]!.orderNumber} packed` : `${moved.length || orders.length} orders packed`;
+      const label = moved.length === 1 ? fill(t("{order} packed"), { order: moved[0]!.orderNumber }) : t(`${moved.length || orders.length} orders packed`);
       toast.success(label, moved.length > 0 ? { action: { label: "Undo", onClick: () => undoPacked(moved) } } : undefined);
     },
     onError: (err) => toast.error(errorText(err, "Couldn't mark the order packed")),
@@ -111,7 +115,7 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
     for (const o of orders) byStatus.set(o.status, [...(byStatus.get(o.status) ?? []), o.id]);
     try {
       for (const [status, ids] of byStatus) await adminOrdersApi.bulkUpdateOrderStatus(ids, status, "Undo: not packed yet");
-      toast.info(orders.length === 1 ? `${orders[0]!.orderNumber} is back in ${orderStatusLabel(orders[0]!.status)}` : `${orders.length} orders put back`);
+      toast.info(orders.length === 1 ? fill(t("{order} is back in {status}"), { order: orders[0]!.orderNumber, status: t(orderStatusLabel(orders[0]!.status)) }) : `${orders.length} orders put back`);
     } catch (err) {
       toast.error(errorText(err, "Couldn't undo — change the status on the order"));
     } finally {
@@ -145,7 +149,7 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
     mutationFn: (order: OrderRef) => adminOrdersApi.deleteOrder(order.id),
     onSuccess: (_, order) => {
       refresh(order.id);
-      toast.success(`${order.orderNumber} moved to Trash`);
+      toast.success(fill(t("{order} moved to Trash"), { order: order.orderNumber }));
     },
     onError: (err) => toast.error(errorText(err, "Failed to move the order to Trash")),
   });
@@ -153,7 +157,7 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
     mutationFn: (order: OrderRef) => adminOrdersApi.restoreOrder(order.id),
     onSuccess: (_, order) => {
       refresh(order.id);
-      toast.success(`${order.orderNumber} restored`);
+      toast.success(fill(t("{order} restored"), { order: order.orderNumber }));
     },
     onError: (err) => toast.error(errorText(err, "Failed to restore the order")),
   });
@@ -162,7 +166,7 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
     onSuccess: (_, order) => {
       refresh();
       queryClient.removeQueries({ queryKey: orderKeys.detail(order.id) });
-      toast.success(`${order.orderNumber} permanently deleted`);
+      toast.success(fill(t("{order} permanently deleted"), { order: order.orderNumber }));
       onPurged?.(order.id);
     },
     onError: (err) => toast.error(errorText(err, "Failed to permanently delete the order")),
@@ -190,17 +194,17 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
   const releasesStock = (o: TrashableOrder) => PRE_SHIPMENT_STATUSES.includes(o.status);
 
   async function trash(order: TrashableOrder) {
-    const stock = releasesStock(order) ? " Its reserved stock goes back to inventory." : "";
-    if (!(await confirm(`Move ${order.orderNumber} to Trash?${stock} You can restore it from the Trash view.`, { confirmLabel: "Move to Trash" }))) return;
+    const stock = releasesStock(order) ? ` ${t("Its reserved stock goes back to inventory.")}` : "";
+    if (!(await confirm(`${fill(t("Move {order} to Trash?"), { order: order.orderNumber })}${stock} ${t("You can restore it from the Trash view.")}`, { confirmLabel: "Move to Trash" }))) return;
     trashMutation.mutate(order);
   }
   async function restore(order: TrashableOrder) {
-    const stock = releasesStock(order) ? " Its items are reserved again — if that stock has sold since, the restore is refused." : "";
-    if (!(await confirm(`Restore ${order.orderNumber}?${stock}`, { confirmLabel: "Restore", tone: "default" }))) return;
+    const stock = releasesStock(order) ? ` ${t("Its items are reserved again — if that stock has sold since, the restore is refused.")}` : "";
+    if (!(await confirm(`${fill(t("Restore {order}?"), { order: order.orderNumber })}${stock}`, { confirmLabel: "Restore", tone: "default" }))) return;
     restoreMutation.mutate(order);
   }
   async function purge(order: OrderRef) {
-    const ok = await confirm(`Permanently delete ${order.orderNumber}? Its line items and history are removed forever — this cannot be undone.`, {
+    const ok = await confirm(fill(t("Permanently delete {order}? Its line items and history are removed forever — this cannot be undone."), { order: order.orderNumber }), {
       confirmLabel: "Delete forever",
       requireText: order.orderNumber,
       title: "Delete permanently",
@@ -209,16 +213,16 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
   }
   async function bulkTrash(orders: TrashableOrder[]) {
     const releasing = orders.filter(releasesStock).length;
-    const stock = releasing > 0 ? ` ${releasing} of them still hold reserved stock, which goes back to inventory.` : "";
-    if (!(await confirm(`Move ${ordersWord(orders.length)} to Trash?${stock}`, { confirmLabel: "Move to Trash" }))) return;
+    const stock = releasing > 0 ? ` ${t(`${releasing} of them still hold reserved stock, which goes back to inventory.`)}` : "";
+    if (!(await confirm(`${fill(t("Move {orders} to Trash?"), { orders: t(ordersWord(orders.length)) })}${stock}`, { confirmLabel: "Move to Trash" }))) return;
     bulkTrashMutation.mutate(orders);
   }
   async function bulkRestore(orders: OrderRef[]) {
-    if (!(await confirm(`Restore ${ordersWord(orders.length)}? Pre-shipment orders reserve their stock again; any whose stock has sold since are reported, not restored.`, { confirmLabel: "Restore", tone: "default" }))) return;
+    if (!(await confirm(fill(t("Restore {orders}? Pre-shipment orders reserve their stock again; any whose stock has sold since are reported, not restored."), { orders: t(ordersWord(orders.length)) }), { confirmLabel: "Restore", tone: "default" }))) return;
     bulkRestoreMutation.mutate(orders);
   }
   async function bulkPurge(orders: OrderRef[]) {
-    const ok = await confirm(`Permanently delete ${ordersWord(orders.length)}? Their line items and history are removed forever — this cannot be undone.`, {
+    const ok = await confirm(fill(t("Permanently delete {orders}? Their line items and history are removed forever — this cannot be undone."), { orders: t(ordersWord(orders.length)) }), {
       confirmLabel: "Delete forever",
       requireText: "DELETE",
       title: "Delete permanently",
@@ -231,9 +235,9 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
     mutationFn: (order: OrderRef) => adminOrdersApi.bookCourier(order.id),
     onSuccess: (_, order) => {
       refresh(order.id);
-      toast.success(`${order.orderNumber} booked with ${COURIER_PROVIDER_LABEL}`);
+      toast.success(fill(t("{order} booked with {courier}"), { order: order.orderNumber, courier: COURIER_PROVIDER_LABEL }));
     },
-    onError: (err) => toast.error(errorText(err, `Failed to book with ${COURIER_PROVIDER_LABEL}`)),
+    onError: (err) => toast.error(errorText(err, fill(t("Failed to book with {courier}"), { courier: COURIER_PROVIDER_LABEL }))),
   });
   const syncMutation = useMutation({
     mutationFn: (order: OrderRef) => adminOrdersApi.refreshCourierStatus(order.id),
@@ -256,15 +260,15 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
       adminOrdersApi.linkCourier(order.id, { consignmentId, trackingCode, ...(trackingLink ? { trackingLink } : {}) }),
     onSuccess: (_, { order }) => {
       refresh(order.id);
-      toast.success(`${order.orderNumber} linked to its ${COURIER_PROVIDER_LABEL} parcel`);
+      toast.success(fill(t("{order} linked to its {courier} parcel"), { order: order.orderNumber, courier: COURIER_PROVIDER_LABEL }));
     },
-    onError: (err) => toast.error(errorText(err, `Failed to link the ${COURIER_PROVIDER_LABEL} parcel`)),
+    onError: (err) => toast.error(errorText(err, fill(t("Failed to link the {courier} parcel"), { courier: COURIER_PROVIDER_LABEL }))),
   });
   const bulkBookMutation = useMutation({
     mutationFn: (orders: OrderRef[]) => adminOrdersApi.bulkBookCourier(orders.map((o) => o.id)),
     onSettled: () => refresh(),
     onSuccess: (r, orders) =>
-      reportBulk(`Book with ${COURIER_PROVIDER_LABEL}`, "Booked", orders, {
+      reportBulk(fill(t("Book with {courier}"), { courier: COURIER_PROVIDER_LABEL }), "Booked", orders, {
         succeeded: r.booked.map((b) => b.orderId),
         failed: r.failed.map((f) => ({ id: f.orderId, orderNumber: f.orderNumber, reason: f.reason })),
       }),
@@ -282,7 +286,7 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
         succeeded: r.synced.map((s) => ({ orderId: s.orderId, orderNumber: s.orderNumber ?? numberOf.get(s.orderId) ?? s.orderId, detail: statusById.get(s.orderId) })),
         failed: r.failed.map((f) => ({ orderId: f.orderId, orderNumber: f.orderNumber, detail: f.reason })),
       };
-      if (result.failed.length === 0) toast.success(`${ordersWord(result.succeeded.length)} synced`);
+      if (result.failed.length === 0) toast.success(`${t(ordersWord(result.succeeded.length))}: ${t("Synced").toLowerCase()}`);
       else setBulkResult(result);
     },
     onError: (err) => toast.error(errorText(err, "Bulk courier sync failed")),
@@ -342,7 +346,7 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
         succeeded: r.checked.map((c) => ({
           orderId: c.orderId,
           orderNumber: c.orderNumber,
-          detail: `${c.successRate === null ? "No history" : `${c.successRate}%`} (${c.volumeRange ?? c.totalParcels} parcel${(c.volumeRange ?? String(c.totalParcels)) === "1" ? "" : "s"})`,
+          detail: `${c.successRate === null ? t("No history") : `${c.successRate}%`} (${t(`${c.volumeRange ?? c.totalParcels} parcel${(c.volumeRange ?? String(c.totalParcels)) === "1" ? "" : "s"}`)})`,
         })),
         failed: r.failed.map((f) => ({ orderId: f.orderId, orderNumber: f.orderNumber, detail: f.reason })),
       };
@@ -364,9 +368,9 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
     const risky = trust?.level === "RISKY" || Boolean(callFirst);
     const cod =
       codToCollect === undefined
-        ? "The courier collects the order's balance due, as calculated by the server at booking."
-        : `COD to collect: ${formatPrice(codToCollect)}.`;
-    const ok = await confirm(`Book delivery with ${COURIER_PROVIDER_LABEL} for ${order.customerName} (${order.customerPhone})? ${cod}`, {
+        ? t("The courier collects the order's balance due, as calculated by the server at booking.")
+        : t(`COD to collect: ${formatPrice(codToCollect)}.`);
+    const ok = await confirm(`${fill(t("Book delivery with {courier} for {customer}?"), { courier: COURIER_PROVIDER_LABEL, customer: `${order.customerName} (${order.customerPhone})` })} ${cod}`, {
       confirmLabel: callFirst ? "Called — book" : risky ? "Book anyway" : "Book courier",
       tone: risky ? "danger" : "default",
       title: callFirst ? "Call before booking" : risky ? "Risky courier record" : "Book courier",
@@ -374,10 +378,10 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
         <div className="space-y-2">
           {callFirst && (
             <div className="rounded-lg border border-danger-100 bg-danger-soft px-3 py-2 text-sm text-danger-fg" data-testid="book-call-first">
-              <p className="font-semibold">High return risk — confirm on a call before it ships.</p>
+              <p className="font-semibold"><UiText>High return risk — confirm on a call before it ships.</UiText></p>
               <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs">
                 {callFirst.map((r) => (
-                  <li key={r}>{r}</li>
+                  <li key={r}>{courierReason(t, r)}</li>
                 ))}
               </ul>
             </div>
@@ -385,17 +389,17 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
           {trust?.level === "RISKY" && (
             <div className="rounded-lg border border-danger-100 bg-danger-soft px-3 py-2 text-sm text-danger-fg" data-testid="book-risky-warning">
               <p className="font-semibold">
-                {COURIER_TRUST_LEVEL_LABEL.RISKY}
-                {trust.pct !== null && ` · ${trust.pct}% likely delivered`} — think about asking the delivery charge in advance.
+                <UiText>{COURIER_TRUST_LEVEL_LABEL.RISKY}</UiText>
+                {trust.pct !== null && ` · ${t(`${trust.pct}% likely delivered`)}`} — <UiText>think about asking the delivery charge in advance.</UiText>
               </p>
               <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs">
                 {trust.reasons.map((r) => (
-                  <li key={r}>{r}</li>
+                  <li key={r}>{courierReason(t, r)}</li>
                 ))}
               </ul>
             </div>
           )}
-          <p className="text-xs text-fg-muted">A pre-shipment order moves to Packed once booked. Name, address and price lock until the booking is unlinked.</p>
+          <p className="text-xs text-fg-muted"><UiText>A pre-shipment order moves to Packed once booked. Name, address and price lock until the booking is unlinked.</UiText></p>
         </div>
       ),
     });
@@ -405,7 +409,7 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
     // Up to 100 orders per risk call; a failure leaves the warning out rather than the booking.
     const risks = await getOrderRisk(orders.slice(0, 100).map((o) => o.id)).then((r) => r.orders).catch((): Record<string, OrderRisk> => ({}));
     const highRisk = orders.filter((o) => risks[o.id]?.level === "high" && !risks[o.id]?.trusted);
-    const ok = await confirm(`Book ${ordersWord(orders.length)} with ${COURIER_PROVIDER_LABEL}? Orders already booked, closed or in Trash are skipped and reported.`, {
+    const ok = await confirm(fill(t("Book {orders} with {courier}? Orders already booked, closed or in Trash are skipped and reported."), { orders: t(ordersWord(orders.length)), courier: COURIER_PROVIDER_LABEL }), {
       confirmLabel: highRisk.length ? "Book all anyway" : "Book courier",
       tone: highRisk.length ? "danger" : "default",
       title: "Book courier",
@@ -413,7 +417,7 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
         ? {
             details: (
               <div className="rounded-lg border border-danger-100 bg-danger-soft px-3 py-2 text-sm text-danger-fg" data-testid="bulk-book-high-risk">
-                <p className="font-semibold">{highRisk.length} high return risk — call before booking:</p>
+                <p className="font-semibold"><UiText>{highRisk.length} high return risk — call before booking:</UiText></p>
                 <p className="mt-1 text-xs">{highRisk.map((o) => o.orderNumber).join(", ")}</p>
               </div>
             ),
@@ -425,14 +429,14 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
   /** Booking while no courier is connected: say why and where it is fixed, rather than failing or hiding the action. */
   async function explainCourierNotConnected() {
     const open = await confirm(
-      `${COURIER_PROVIDER_LABEL} isn't connected to this store yet, so orders can't be booked from here. Add its API keys in Settings › Integrations.`,
+      fill(t("{courier} isn't connected to this store yet, so orders can't be booked from here. Add its API keys in Settings › Integrations."), { courier: COURIER_PROVIDER_LABEL }),
       { title: "Courier not connected", confirmLabel: "Add API keys", tone: "default" },
     );
     if (open) router.push("/admin/settings?pane=integrations");
   }
   async function unlinkCourier(order: OrderRef) {
     const ok = await confirm(
-      `Unlink the courier booking of ${order.orderNumber}? Only do this if the consignment was cancelled or deleted in the courier's own panel — nothing is cancelled on the courier's side; the link here is cleared so the order can be booked again.`,
+      fill(t("Unlink the courier booking of {order}? Only do this if the consignment was cancelled or deleted in the courier's own panel — nothing is cancelled on the courier's side; the link here is cleared so the order can be booked again."), { order: order.orderNumber }),
       { confirmLabel: "Unlink booking", title: "Unlink courier booking" },
     );
     if (ok) unlinkMutation.mutate(order);

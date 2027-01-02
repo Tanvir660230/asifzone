@@ -64,7 +64,7 @@ export function useConfirmDialog() {
       {request?.requireText && (
         <div className="mt-3">
           <label className="mb-1 block text-xs text-ink-500">
-            Type <span className="font-medium text-ink-800">{request.requireText}</span> to confirm
+            <UiText>Type <span className="font-medium text-ink-800">{request.requireText}</span> to confirm</UiText>
           </label>
           <Input value={typedText} onChange={(e) => setTypedText(e.target.value)} autoFocus />
         </div>

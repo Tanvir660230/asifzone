@@ -25,7 +25,7 @@ import { urlParam } from "@/lib/url-state";
 import { approvalStatusBadgeVariant, formatPrice, formatStoreDate, orderStatusLabel } from "@/lib/format";
 import { CallLink } from "@/components/admin/softphone/call-link";
 import { ApiError } from "@/lib/api-client";
-import { UiText } from "@/components/ui/ui-text";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 const PAGE_SIZE = 20;
 type StatusFilter = ReturnRequestStatus | "ALL";
@@ -42,6 +42,11 @@ const STATUS_FILTERS: Array<{ value: StatusFilter; label: string }> = [
   { value: "REJECTED", label: "Rejected" },
   { value: "ALL", label: "All" },
 ];
+
+const REVIEW_TITLE = {
+  APPROVED: { exchange: "Approve exchange", return: "Approve return" },
+  REJECTED: { exchange: "Reject exchange", return: "Reject return" },
+} as const;
 
 interface Review {
   request: ReturnRequest;
@@ -62,6 +67,7 @@ function approvalEffects(r: ReturnRequest): string[] {
 }
 
 export default function AdminReturnRequestsPage() {
+  const t = useUiWords();
   const queryClient = useQueryClient();
   const perms = useOrderPermissions();
   const [url, setUrl] = useUrlState(URL_SCHEMA, { aliases: URL_ALIASES });
@@ -142,7 +148,7 @@ export default function AdminReturnRequestsPage() {
 
   const typeCell = (r: ReturnRequest) => (
     <>
-      {r.type === "EXCHANGE" ? "Exchange" : "Return"}
+      <UiText>{r.type === "EXCHANGE" ? "Exchange" : "Return"}</UiText>
       {r.type === "EXCHANGE" && r.originalSizeSnapshot && (
         <span className="block text-xs text-fg-subtle">
           {r.originalSizeSnapshot}/{r.originalColorSnapshot} → {r.requestedSizeSnapshot}/{r.requestedColorSnapshot}
@@ -150,7 +156,7 @@ export default function AdminReturnRequestsPage() {
       )}
       {r.exchangeOrder && (
         <Link href={`/admin/orders/${r.exchangeOrder.id}`} className="block text-xs text-info-fg hover:underline">
-          Replacement {r.exchangeOrder.orderNumber}
+          <UiText>Replacement</UiText> {r.exchangeOrder.orderNumber}
         </Link>
       )}
     </>
@@ -169,12 +175,12 @@ export default function AdminReturnRequestsPage() {
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <SegmentedControl
-          aria-label="Filter by review status"
+          aria-label={t("Filter by review status")}
           value={status}
           onChange={(v) => setUrl({ "f.status": v, page: 1 })}
           options={STATUS_FILTERS}
         />
-        {data && <span className="text-xs tabular-nums text-fg-subtle">{data.total} {data.total === 1 ? "request" : "requests"}</span>}
+        {data && <span className="text-xs tabular-nums text-fg-subtle"><UiText>{data.total} {data.total === 1 ? "request" : "requests"}</UiText></span>}
       </div>
 
       <TableContainer className="hidden lg:block">
@@ -205,7 +211,7 @@ export default function AdminReturnRequestsPage() {
                     {orderLink(r)}
                     {r.order && (
                       <span className="block text-xs text-fg-subtle">
-                        {formatPrice(r.order.total)} · {orderStatusLabel(r.order.status)}
+                        {formatPrice(r.order.total)} · <UiText>{orderStatusLabel(r.order.status)}</UiText>
                       </span>
                     )}
                   </td>
@@ -217,12 +223,12 @@ export default function AdminReturnRequestsPage() {
                   <td className="max-w-xs px-4 py-3 text-fg-muted">
                     {r.reason}
                     {r.note && <span className="block text-xs text-fg-subtle">{r.note}</span>}
-                    {r.adminNote && <span className="block text-xs text-fg-muted">Staff: {r.adminNote}</span>}
+                    {r.adminNote && <span className="block text-xs text-fg-muted"><UiText>Staff</UiText>: {r.adminNote}</span>}
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-fg-muted">{formatStoreDate(r.createdAt)}</td>
                   <td className="px-4 py-3">
                     <Badge variant={approvalStatusBadgeVariant(r.status)} dot>
-                      {r.status.charAt(0) + r.status.slice(1).toLowerCase()}
+                      <UiText>{r.status.charAt(0) + r.status.slice(1).toLowerCase()}</UiText>
                     </Badge>
                   </td>
                   <td className="px-4 py-3">{actions(r)}</td>
@@ -236,17 +242,17 @@ export default function AdminReturnRequestsPage() {
         {isLoading && Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-36 rounded-xl ui-skeleton" aria-hidden="true" />)}
         {data && items.length === 0 && <div className="ui-card">{empty}</div>}
         {items.map((r) => (
-          <article key={r.id} className="ui-card space-y-2 p-3.5 text-sm" aria-label={`Request on ${r.order?.orderNumber ?? "order"}`}>
+          <article key={r.id} className="ui-card space-y-2 p-3.5 text-sm" aria-label={`${t("Return request")} ${r.order?.orderNumber ?? ""}`}>
             <div className="flex items-center justify-between gap-2">
               {orderLink(r)}
               <Badge variant={approvalStatusBadgeVariant(r.status)} dot>
-                {r.status.charAt(0) + r.status.slice(1).toLowerCase()}
+                <UiText>{r.status.charAt(0) + r.status.slice(1).toLowerCase()}</UiText>
               </Badge>
             </div>
             <p className="text-fg-muted">{typeCell(r)}</p>
             <p className="text-fg">{r.reason}</p>
             {r.note && <p className="text-xs text-fg-muted">{r.note}</p>}
-            {r.adminNote && <p className="text-xs text-fg-muted">Staff: {r.adminNote}</p>}
+            {r.adminNote && <p className="text-xs text-fg-muted"><UiText>Staff</UiText>: {r.adminNote}</p>}
             <p className="text-xs text-fg-subtle">
               {r.customer?.name} · {formatStoreDate(r.createdAt)}
             </p>
@@ -260,7 +266,7 @@ export default function AdminReturnRequestsPage() {
       <Modal
         open={Boolean(review)}
         onClose={() => setReview(null)}
-        title={review ? `${review.decision === "APPROVED" ? "Approve" : "Reject"} ${review.request.type === "EXCHANGE" ? "exchange" : "return"} — ${review.request.order?.orderNumber ?? ""}` : ""}
+        title={review ? `${t(REVIEW_TITLE[review.decision][review.request.type === "EXCHANGE" ? "exchange" : "return"])} — ${review.request.order?.orderNumber ?? ""}` : ""}
         widthClassName={review?.decision === "APPROVED" && review.request.type === "EXCHANGE" ? "max-w-xl" : "max-w-md"}
         footer={
           <>
@@ -292,8 +298,8 @@ export default function AdminReturnRequestsPage() {
               <div className="ui-inset bg-surface-muted p-3.5">
                 <p className="mb-2 text-xs font-semibold text-fg-muted"><UiText>What happens</UiText></p>
                 <ul className="list-disc space-y-1 pl-4 text-sm text-fg">
-                  {approvalEffects(review.request).map((t) => (
-                    <li key={t}>{t}</li>
+                  {approvalEffects(review.request).map((effect) => (
+                    <li key={effect}><UiText>{effect}</UiText></li>
                   ))}
                 </ul>
               </div>

@@ -1,7 +1,11 @@
+import { fill } from "@/lib/ui-words";
+
 /** Sentences the server and the shared package put together with names inside, in the reader's language (docs/ADMIN_LANGUAGE.md):
  * the fixed words go through `t`, a name (a product, a person, a channel, a courier) stays as it is. With a `t` that changes
  * nothing, the sentence comes back exactly as it was. */
 type Words = (phrase: string) => string;
+
+const capital = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 /** Each part between " · " and " — " on its own; a part that isn't in the list (a name) stays. */
 const pieces = (t: Words, text: string) => text.split(/( · | — )/).map((p) => (p === " · " || p === " — " ? p : t(p))).join("");
@@ -55,8 +59,22 @@ export function productActionTitle(t: Words, title: string): string {
 /** Why an order wasn't reported to an ad platform (apps/api delivered.ts, messaging-purchase.ts). A platform's own error stays. */
 export function adSignalReason(t: Words, reason: string): string {
   const now = /^order is (.+) now$/.exec(reason);
-  if (now) return t("order is {status} now").replace("{status}", () => t(now[1]!.charAt(0).toUpperCase() + now[1]!.slice(1)));
+  if (now) return t("order is {status} now").replace("{status}", () => t(capital(now[1]!)));
   const chat = /^(.+) chats cannot be reported to Meta$/.exec(reason);
   if (chat) return t("{channel} chats cannot be reported to Meta").replace("{channel}", () => chat[1]!);
   return t(reason);
+}
+
+/** What a status change does, or why it isn't allowed (packages/shared order-state.ts): the message and the statuses named in it. */
+export function orderMoveText(t: Words, text: string): string {
+  if (t("Pending") === "Pending") return text;
+  const sms = /^The customer gets the "(order \w+)" SMS \(if enabled in SMS settings\)\.$/.exec(text);
+  if (sms) return fill(t('The customer gets the "{event}" SMS (if it is on in SMS settings).'), { event: t(capital(sms[1]!)) });
+  const closed = /^A (.+) order can't be moved to (.+?)( \(only to refunded, once a refund is recorded\))? — place a new order instead$/.exec(text);
+  if (closed) {
+    const say = closed[3] ? t("The order is {from}, so it can't become {to} (only Refunded, once a refund is recorded). Place a new order instead.") : t("The order is {from}, so it can't become {to}. Place a new order instead.");
+    return fill(say, { from: t(capital(closed[1]!)), to: t(capital(closed[2]!)) });
+  }
+  const move = /^An order can't move from (.+) to (.+)$/.exec(text);
+  return move ? fill(t("The order can't go from {from} to {to}"), { from: t(capital(move[1]!)), to: t(capital(move[2]!)) }) : t(text);
 }

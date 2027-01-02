@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { wordFor } from "@/lib/ui-words";
+import { canTransitionOrder, describeOrderTransitionConsequences, describeRefusedTransition, orderStatusEnum, orderTransitionContext } from "@clothing-brand/shared";
+import { fill, wordFor } from "@/lib/ui-words";
 import { BN } from "./bn";
-import { adSignalReason, anomalyName, briefLine, channelName, courierReason, productActionTitle } from "./sentence-words";
+import { adSignalReason, anomalyName, briefLine, channelName, courierReason, orderMoveText, productActionTitle } from "./sentence-words";
 
 // Sentences the server and the shared package put together, often with a name inside (a product, a person, a courier): the fixed
 // words change language, the names never do. The English goes in exactly as daily-brief.ts, order-risk.ts and courier-trust.ts write it.
@@ -78,6 +79,29 @@ describe("sentences with names in them", () => {
     expect(channelName(t, "Other websites")).toBe("অন্য ওয়েবসাইট");
     expect(channelName(t, "Friend or family · told staff")).toBe("বন্ধু বা আত্মীয় · স্টাফকে বলেছে");
     expect(channelName(same, "TikTok ads")).toBe("TikTok ads");
+  });
+
+  it("says what every status change does, and why one isn't allowed", () => {
+    const order = { courierConsignmentId: "1", courierStatus: "in_transit", courierSyncError: null, followUpAt: "2027-01-02T00:00:00Z", couponId: "c", deletedAt: null, partialDeliveryReconciledAt: null };
+    for (const from of orderStatusEnum.options)
+      for (const to of orderStatusEnum.options) {
+        if (from === to) continue;
+        const texts = canTransitionOrder(from, to)
+          ? (["COD", "EPS"] as const).flatMap((paymentMethod) => (["UNPAID", "PAID"] as const).flatMap((paymentStatus) => describeOrderTransitionConsequences(from, to, orderTransitionContext({ ...order, paymentMethod, paymentStatus })) ?? [])).map((c) => c.text)
+          : [describeRefusedTransition(from, to)];
+        for (const text of texts) {
+          expect(orderMoveText(t, text), text).toMatch(/[\u0980-\u09FF]/);
+          expect(orderMoveText(t, text).replace(/SMS/g, ""), text).not.toMatch(/[A-Za-z]/);
+          expect(orderMoveText(same, text)).toBe(text);
+        }
+      }
+  });
+
+  it("puts a name in after the sentence is looked up", () => {
+    expect(fill(t("{order} moved to {status}"), { order: "TH-1042", status: t("Shipped") })).toBe("TH-1042-এর অবস্থা এখন: পাঠানো হয়েছে");
+    // a name that looks like a slot, or like a special replacement, stays as it is
+    expect(fill("Call {name} on {phone}", { name: "{phone} $&", phone: "01" })).toBe("Call {phone} $& on 01");
+    expect(fill("{missing} stays", {})).toBe("{missing} stays");
   });
 
   it("keeps every figure", () => {

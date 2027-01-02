@@ -43,6 +43,11 @@ test("a person reads their own console in Bangla, and goes back to English", asy
     // The server already writes the next page in Bangla.
     const html = await (await page.request.get("/admin/orders")).text();
     expect(html).toContain("অর্ডার");
+    for (const [path, heading] of [["reviews", "রিভিউ"], ["return-requests", "রিটার্নের অনুরোধ"]] as const) {
+      await page.goto(`/admin/${path}`, NAV);
+      await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible(NAV);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBeLessThanOrEqual(0);
+    }
     await page.goto("/admin/orders/new", NAV);
     await expect(page.getByRole("heading", { name: "নতুন অর্ডার", level: 1 })).toBeVisible(NAV);
     await expect(page.getByLabel("ফোন", { exact: true })).toBeVisible(NAV);

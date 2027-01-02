@@ -28,7 +28,8 @@ import {
   type WorkTask,
 } from "@/lib/api/tasks";
 import { cn } from "@/lib/utils";
-import { UiText } from "@/components/ui/ui-text";
+import { useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 /**
  * My work's building blocks (ERP redesign 2026-12-17): a task row with a one-tap Done, a quick-add line, and the
@@ -89,6 +90,7 @@ export function useTaskActions() {
 }
 
 export function TaskRow({ task, showSubject = true }: { task: WorkTask; showSubject?: boolean }) {
+  const t = useUiWords();
   const { done, reopen, move, remove } = useTaskActions();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLButtonElement>(null);
@@ -101,7 +103,7 @@ export function TaskRow({ task, showSubject = true }: { task: WorkTask; showSubj
       <button
         type="button"
         onClick={() => (isDone ? reopen.mutate(task.id) : done.mutate(task.id))}
-        aria-label={isDone ? `Mark "${task.title}" not done` : `Mark "${task.title}" done`}
+        aria-label={fill(isDone ? t('Mark "{task}" not done') : t('Mark "{task}" done'), { task: task.title })}
         className="ui-tap-min -m-2 flex shrink-0 items-center justify-center p-2"
       >
         <span
@@ -130,11 +132,11 @@ export function TaskRow({ task, showSubject = true }: { task: WorkTask; showSubj
           )}
           <span className="inline-flex items-center gap-1">
             <UserRound className="h-3.5 w-3.5" aria-hidden />
-            {task.assignee?.name ?? (task.role ? `Any ${task.role.toLowerCase().replace(/_/g, " ")}` : "Anyone")}
+            {task.assignee?.name ?? (task.role ? fill(t("Any {role}"), { role: t(task.role.charAt(0) + task.role.slice(1).toLowerCase().replace(/_/g, " ")).toLowerCase() }) : t("Anyone"))}
           </span>
         </p>
       </div>
-      <Button ref={menuRef} variant="ghost" size="icon-sm" aria-label={`More for "${task.title}"`} onClick={() => setMenuOpen((v) => !v)}>
+      <Button ref={menuRef} variant="ghost" size="icon-sm" aria-label={fill(t('More for "{task}"'), { task: task.title })} onClick={() => setMenuOpen((v) => !v)}>
         <MoreHorizontal className="h-4 w-4" aria-hidden />
       </Button>
       <DropdownMenu
@@ -173,6 +175,7 @@ export function QuickAddTask({
   placeholder?: string;
   autoFocus?: boolean;
 }) {
+  const t = useUiWords();
   const { create } = useTaskActions();
   const people = useQuery({ queryKey: taskKeys.people, queryFn: getTaskPeople, staleTime: 5 * 60_000 });
   const [title, setTitle] = useState("");
@@ -202,21 +205,21 @@ export function QuickAddTask({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-2" aria-label="Add a task">
+    <form onSubmit={submit} className="space-y-2" aria-label={t("Add a task")}>
       <Input
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         placeholder={placeholder}
-        aria-label="What needs doing"
+        aria-label={t("What needs doing")}
         maxLength={200}
         autoFocus={autoFocus}
         leading={<Plus className="h-4 w-4" aria-hidden />}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <SegmentedControl options={WHEN_OPTIONS} value={when} onChange={setWhen} aria-label="When" />
-        <Select value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)} aria-label="Whose task" className="h-8 w-auto min-w-[9rem] text-sm">
-          <option value="me"><UiText>Me</UiText></option>
-          <option value=""><UiText>Anyone on the team</UiText></option>
+        <SegmentedControl options={WHEN_OPTIONS} value={when} onChange={setWhen} aria-label={t("When")} />
+        <Select value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)} aria-label={t("Whose task")} className="h-8 w-auto min-w-[9rem] text-sm">
+          <option value="me">{t("Me")}</option>
+          <option value="">{t("Anyone on the team")}</option>
           {people.data?.filter((p) => p.id !== me.data?.admin.id).map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}

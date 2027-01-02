@@ -6,7 +6,7 @@ It follows them to every device. Nobody else's console changes, and neither do t
 In Bangla now: the menu and tabs, search, order, payment and courier statuses, what an order needs (its warning tag), the buttons, labels and column names most pages share, Home,
 the Orders list, one order and New order; Calls and calling mode, Incomplete orders, Today, Packing, Courier, Dispatch scan, Returns in, Returns history,
 Return requests, Exchanges, Part deliveries, Collected less, Order history, the Customers list and My work; the Inbox, Saved answers, Stock, counting, goods in, purchases, what orders used and
-the Products list, one product, product families, grouping colours, product and parcel label printing (the screens, never what is printed on a label or what the customer preview shows); Money: its home, profit, expenses, spending, accounts, My cash, bills, Steadfast, payouts, payroll, attendance and ads; Settings: the list and its search, every store page, Rules and Delivery zones (the sample paper stays as it prints); Reports: every page, and the courier record of a phone number. Everything else stays in English until its words are added, and so do sentences with a name in them. Numbers, money, dates and names
+the Products list, one product, product families, grouping colours, product and parcel label printing (the screens, never what is printed on a label or what the customer preview shows); Money: its home, profit, expenses, spending, accounts, My cash, bills, Steadfast, payouts, payroll, attendance and ads; Settings: the list and its search, every store page, Rules and Delivery zones (the sample paper stays as it prints); Reports: every page, and the courier record of a phone number; the phone panel and a number's history; what every order action asks and answers; Reviews, Return requests, Saved answers and Tasks. Everything else stays in English until its words are added. Names and anything a person typed stay as written. Numbers, money, dates and names
 (Steadfast, SKU, COD) stay as they are.
 
 ## How it works
@@ -35,7 +35,7 @@ the Products list, one product, product families, grouping colours, product and 
 8. A value put together in code (a setting in the history, a rule's steps) takes `t` and translates its fixed words only, so a name someone typed stays
    as it is: `formatSettingValue(field, value, t)`. Don't put the finished text through `<UiText>`.
 9. A sentence the server writes with a name in it (the daily brief, why a phone number is risky) goes through `apps/web/lib/admin/sentence-words.ts`:
-   it translates the fixed parts and leaves the name. Its test holds the sentences exactly as the server writes them, so change both together.
+   it translates the fixed parts and leaves the name. A sentence written in the web app uses `fill(t("{order} moved to {status}"), { order, status })` (`lib/ui-words.ts`). Its test holds the sentences exactly as the server writes them, so change both together.
 
 Write the way the shop talks: অর্ডার, কুরিয়ার, স্টক; আপনি, not তুমি. `bn.test.ts` fails when a menu entry or a status has no Bangla, and when the
 list has a phrase the code no longer says.
