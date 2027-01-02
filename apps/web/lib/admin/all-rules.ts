@@ -3,7 +3,7 @@ import { SECTIONS, type SettingsSection } from "@/components/admin/settings/sett
 import { formatSettingValue, settingLabel, settingPane, SETTING_FIELDS } from "./settings-fields";
 
 /** The settings pages that hold rules, in the order All rules lists them. Names, texts and pictures are not rules. */
-export const RULE_PANES = ["operations", "neworder", "shipping", "papers", "labels"] as const;
+export const RULE_PANES = ["operations", "neworder", "statuses", "shipping", "papers", "labels"] as const;
 /** Old copies kept by the delivery zones (the zones decide), a picture and a text. */
 const NOT_RULES = new Set(["shippingFeeDhaka", "shippingFeeOutsideDhaka", "paymentMethodsImageUrl", "labelTagline"]);
 /** Changed on its own page only: online payment needs its keys first, and putting label names back would empty a list someone typed. */

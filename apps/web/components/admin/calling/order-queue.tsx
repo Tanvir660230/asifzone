@@ -10,7 +10,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState, ErrorState } from "@/components/ui/empty-state";
 import * as adminOrdersApi from "@/lib/api/admin-orders";
 import { getErrorMessage } from "@/lib/api-client";
-import { formatPrice, timeAgo } from "@/lib/format";
+import { formatPrice, timeAgo, orderStatusLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { orderKeys, useOrderPermissions } from "@/components/admin/orders/order-domain";
 import { useOrderCommands } from "@/components/admin/orders/use-order-commands";
@@ -252,7 +252,7 @@ function OrderCallCard({
               <AutoDialCountdown enabled={autoDial} dialKey={order.id} phone={order.customerPhone} name={order.customerName} orderId={order.id} />
             ) : recordedHere ? null : (
               <p role="status" className="rounded-xl bg-info-soft px-3.5 py-2.5 text-sm text-info-fg">
-                Someone already handled this order — it&apos;s {order.status.toLowerCase()} now.
+                Someone already handled this order — it&apos;s {orderStatusLabel(order.status).toLowerCase()} now.
               </p>
             )}
             <CallPanel

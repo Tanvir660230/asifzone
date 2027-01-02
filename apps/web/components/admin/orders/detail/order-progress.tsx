@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import { orderWaitingFor, type Order, type OrderStatus } from "@clothing-brand/shared";
 import { formatStoreDateTime, orderStatusLabel } from "@/lib/format";
+import { ownStatusName } from "@/lib/status";
 import { cn } from "@/lib/utils";
 import { UiText } from "@/components/ui/ui-text";
 
@@ -12,6 +13,10 @@ const STEPS: { label: string; reachedBy: OrderStatus[] }[] = [
   { label: "Shipped", reachedBy: ["SHIPPED"] },
   { label: "Delivered", reachedBy: ["DELIVERED", "PARTIALLY_DELIVERED"] },
 ];
+
+/** A step's name: the store's own one for that status when it renamed it. */
+const stepName = (step: (typeof STEPS)[number]) => ownStatusName(step.reachedBy[0] ?? "") ?? step.label;
+const PARTLY = "PARTIALLY_DELIVERED";
 
 const CLOSED: OrderStatus[] = ["CANCELLED", "RETURNED", "REFUNDED"];
 
@@ -46,7 +51,7 @@ export function OrderProgress({ order }: { order: Order }) {
   };
 
   const waiting = orderWaitingFor(order);
-  const currentLabel = current === 4 && order.status === "PARTIALLY_DELIVERED" ? "Partly delivered" : STEPS[current]?.label;
+  const currentLabel = current === 4 && order.status === "PARTIALLY_DELIVERED" ? ownStatusName(PARTLY) ?? "Partly delivered" : STEPS[current] && stepName(STEPS[current]);
 
   return (
     <nav aria-label="Order progress" className="ui-card px-4 py-4 sm:px-5">
@@ -73,7 +78,7 @@ export function OrderProgress({ order }: { order: Order }) {
                 {done ? <Check size={13} strokeWidth={3} aria-hidden /> : i + 1}
               </span>
               <span className={cn("mt-2 text-sm max-sm:mt-1.5 max-sm:text-xs", here ? "font-semibold text-fg" : done ? "font-medium text-fg" : "text-fg-subtle")}>
-                <UiText>{i === 4 && order.status === "PARTIALLY_DELIVERED" ? "Partly delivered" : step.label}</UiText>
+                <UiText>{i === 4 && order.status === "PARTIALLY_DELIVERED" ? ownStatusName(PARTLY) ?? "Partly delivered" : stepName(step)}</UiText>
               </span>
               <span className="mt-0.5 text-xs text-fg-subtle max-sm:hidden">{at ? formatStoreDateTime(at) : " "}</span>
             </li>

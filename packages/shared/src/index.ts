@@ -93,6 +93,7 @@ export * from "./admin-language";
 export * from "./bill-check";
 export * from "./own-fields";
 export * from "./rule-kinds";
+export * from "./status-words";
 export * from "./parcel-lifecycle";
 export * from "./order-exceptions";
 export * from "./warehouse";

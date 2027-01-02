@@ -21,6 +21,7 @@ export type SettingsIcon =
   | "neworder"
   | "allrules"
   | "reasons"
+  | "statuses"
   | "tags"
   | "fields"
   | "sms"
@@ -66,6 +67,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
       { id: "neworder", label: "New order form", hint: "What staff fill in on New order, and in which order", href: "/admin/settings?pane=neworder", pane: "neworder", icon: "neworder", nodeId: "settings.store", keywords: "new order form fields hide show required mandatory email note coupon where did they see us shop sale already paid arrange phone order entry" },
       { id: "papers", label: "Papers", hint: "How invoices, receipts, vouchers and payslips print", href: "/admin/settings?pane=papers", pane: "papers", icon: "papers", nodeId: "settings.store", keywords: "invoice voucher payslip statement print paper size a4 80mm 58mm receipt printer logo footer note signature address bill memo document design template" },
       { id: "reasons", label: "Reasons", hint: "What staff pick when they cancel, schedule or change a price", href: "/admin/settings?pane=reasons", pane: "reasons", icon: "reasons", nodeId: "settings.store", keywords: "reasons cancel hold schedule not interested call back later price change parcel returned own words rename hide list karon" },
+      { id: "statuses", label: "Status names", hint: "What your team calls each order status", href: "/admin/settings?pane=statuses", pane: "statuses", icon: "statuses", nodeId: "settings.store", keywords: "order status names rename words pending confirmed processing packed shipped delivered returned own bangla" },
       { id: "tags", label: "Tags", hint: "Your own tags for orders and customers", href: "/admin/settings?pane=tags", pane: "tags", icon: "tags", nodeId: "settings.store", keywords: "tags labels colour vip gift wholesale mark order customer own filter" },
       { id: "fields", label: "Your fields", hint: "Your own things to note on orders, customers, suppliers and staff", href: "/admin/settings?pane=fields", pane: "fields", icon: "fields", nodeId: "settings.store", keywords: "custom fields own extra note gift birthday size number date choice yes no order customer supplier employee staff column" },
       { id: "zones", label: "Delivery zones", hint: "Area fees and free-delivery limits", href: "/admin/settings/delivery-zones", icon: "zones", nodeId: "settings.delivery-zones", keywords: "delivery zones shipping charge free delivery area dhaka outside" },

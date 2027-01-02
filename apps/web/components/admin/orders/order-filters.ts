@@ -62,7 +62,7 @@ export const ORDER_OPS_EVENT_LABELS = {
 
 export const ORDER_FILTERS: readonly FilterDefinition[] = [
   { key: "f.queue", label: "Queue", kind: "select", placement: "quick", options: ORDER_QUEUE_IDS.map((id) => ({ value: id, label: ORDER_QUEUE_LABELS[id] })), chip: (label) => label },
-  { key: "f.status", label: "Status", kind: "multi", placement: "quick", options: orderStatusEnum.options.map((s) => ({ value: s, label: orderStatusShortLabel(s) })) },
+  { key: "f.status", label: "Status", kind: "multi", placement: "quick", get options() { return orderStatusEnum.options.map((s) => ({ value: s, label: orderStatusShortLabel(s) })); } }, // read when drawn: a store can rename a status
   { key: "f.payment", label: "Payment status", kind: "select", options: paymentStatusEnum.options.map((s) => ({ value: s, label: paymentStatusLabel(s) })), chip: (label) => `Payment: ${label}` },
   {
     key: "f.method",

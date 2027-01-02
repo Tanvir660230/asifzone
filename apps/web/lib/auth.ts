@@ -10,6 +10,7 @@ import type {
   Permission,
   AdminRoleName,
   AdminLanguage,
+  StatusWords,
 } from "@clothing-brand/shared";
 import { apiFetch } from "./api-client";
 import { clearAdminHint } from "./admin-hint";
@@ -139,7 +140,8 @@ export function revokeAdminSession(id: string) {
 }
 
 export function getCurrentAdmin() {
-  return apiFetch<{ admin: AdminUser }>("/api/auth/me");
+  /** orderStatusWords: what this store calls its order statuses (docs/STATUS_NAMES.md). */
+  return apiFetch<{ admin: AdminUser; orderStatusWords?: StatusWords }>("/api/auth/me");
 }
 
 /** Each role and what it can do — from the API's role map (the web never re-derives it). */

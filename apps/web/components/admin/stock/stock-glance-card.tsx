@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { StockGlance } from "@/lib/api/stock-smart";
-import { formatPriceWhole } from "@/lib/format";
+import { formatPriceWhole, orderStatusLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { num } from "./stock-shared";
 
@@ -84,7 +84,7 @@ function Figure({ label, value, note, warn }: { label: string; value: string; no
 function Places({ glance, owned, places }: { glance: StockGlance; owned: StockGlance["owned"]; places: StockGlance["places"] }) {
   const rows: Array<{ key: string; label: string; pieces: number; tone: string; href?: string; cost: number | null }> = [
     { key: "shelf", label: "On the shelf", pieces: glance.pieces.onShelf, tone: "bg-accent", cost: places.shelf.cost },
-    { key: "packed", label: "Packed", pieces: places.packed.pieces, tone: "bg-info-solid", href: "/admin/orders?f.status=PACKED", cost: places.packed.cost },
+    { key: "packed", label: orderStatusLabel("PACKED"), pieces: places.packed.pieces, tone: "bg-info-solid", href: "/admin/orders?f.status=PACKED", cost: places.packed.cost },
     { key: "courier", label: "With the courier", pieces: places.courier.pieces, tone: "bg-info-line", href: "/admin/orders?f.status=SHIPPED", cost: places.courier.cost },
     { key: "back", label: "Coming back", pieces: places.comingBack.pieces, tone: "bg-warning-solid", href: "/admin/orders?queue=comingBack", cost: places.comingBack.cost },
   ];

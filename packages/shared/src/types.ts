@@ -1145,6 +1145,8 @@ export interface StoreSettings {
   paperDesign?: unknown;
   /** What New order asks for — read it with readNewOrderForm. */
   newOrderForm?: unknown;
+  /** What staff call each order status — read it with readStatusWords. */
+  orderStatusWords?: unknown;
   logoUrl: string | null;
   logoOnDarkUrl: string | null;
   faviconUrl: string | null;

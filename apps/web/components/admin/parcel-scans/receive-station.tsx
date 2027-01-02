@@ -14,7 +14,7 @@ import { toast } from "@/components/ui/toast";
 import { ApiError, getErrorMessage } from "@/lib/api-client";
 import { getOrderExceptions, getOrderStats } from "@/lib/api/admin-orders";
 import * as scansApi from "@/lib/api/parcel-scans";
-import { formatCount, formatPrice, formatStoreDate } from "@/lib/format";
+import { formatCount, formatPrice, formatStoreDate, orderStatusLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CameInsteadPicker } from "./came-instead-picker";
 import { CameraScanner } from "./camera-scanner";
@@ -479,7 +479,7 @@ export function ReceiveStation() {
                     {c.orderNumber} <span className="font-normal text-fg-muted">· {c.customerName}</span>
                   </p>
                   <p className="text-xs text-fg-muted">
-                    {c.area} · {formatPrice(c.total)} · {formatStoreDate(c.createdAt)} · {c.status.toLowerCase().replace(/_/g, " ")}
+                    {c.area} · {formatPrice(c.total)} · {formatStoreDate(c.createdAt)} · {orderStatusLabel(c.status).toLowerCase()}
                   </p>
                 </div>
                 <Button size="sm" variant="outline" onClick={() => void pick(c.orderId)} data-testid="candidate-pick">

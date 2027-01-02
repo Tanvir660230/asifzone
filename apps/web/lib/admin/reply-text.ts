@@ -1,5 +1,6 @@
 import { formatVariantLabel, isAvailable, type CallerOrderSummary, type Product, type ProductVariant } from "@clothing-brand/shared";
-import { formatPrice, orderStatusShortLabel } from "@/lib/format";
+import { formatPrice } from "@/lib/format";
+import { statusOf } from "@/lib/status";
 import { productDisplayPrice } from "@/lib/pricing-display";
 
 /** What the Inbox puts in a reply about a product or an order, and how it shows stock to staff. */
@@ -36,7 +37,10 @@ export function productReply(p: StockedProduct & Pick<Product, "name" | "slug" |
 
 /** The order's number, where it is, and the courier's own tracking page when it has one. */
 export function orderReply(o: Pick<CallerOrderSummary, "orderNumber" | "status" | "courierTrackingLink">): string {
-  return [`Order ${o.orderNumber}: ${orderStatusShortLabel(o.status)}`, o.courierTrackingLink].filter(Boolean).join("\n");
+  // The customer reads this: the built-in words, not a name staff gave the status (docs/STATUS_NAMES.md).
+  const { short, label } = statusOf("order", o.status);
+  const where = short ?? label;
+  return [`Order ${o.orderNumber}: ${where}`, o.courierTrackingLink].filter(Boolean).join("\n");
 }
 
 /** Adds `text` under what is already typed. */

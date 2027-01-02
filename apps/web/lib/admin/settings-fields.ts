@@ -1,5 +1,6 @@
 import { FEATURE_FLAGS, PAPER_KINDS, paperDesignSchema, type FeatureFlag } from "@clothing-brand/shared";
 import { newOrderFormWords } from "@/lib/admin/new-order-form";
+import { statusNamesInWords } from "@/lib/admin/status-names";
 import { PAPER_NAMES, PAPER_PARTS } from "@/lib/admin/papers";
 import { formatPrice } from "@/lib/format";
 
@@ -7,7 +8,7 @@ import { formatPrice } from "@/lib/format";
  * How Settings › Change history names a stored setting and shows its value. One entry per field the store settings save
  * can change; a field missing here still shows, under its raw name, so a new setting never disappears from the history.
  */
-type Kind = "text" | "bool" | "money" | "number" | "days" | "hours" | "minutes" | "percent" | "image" | "features" | "papers" | "neworder" | "set";
+type Kind = "text" | "bool" | "money" | "number" | "days" | "hours" | "minutes" | "percent" | "image" | "features" | "papers" | "neworder" | "statuses" | "set";
 
 const FIELDS: Record<string, { label: string; pane: string; kind?: Kind; words?: Record<string, string> }> = {
   storeName: { label: "Store name", pane: "branding" },
@@ -27,6 +28,7 @@ const FIELDS: Record<string, { label: string; pane: string; kind?: Kind; words?:
   labelTagline: { label: "Line beside the logo on stickers", pane: "labels" },
   labelWording: { label: "Label names", pane: "labels", kind: "set" },
   newOrderForm: { label: "New order form", pane: "neworder", kind: "neworder" },
+  orderStatusWords: { label: "Status names", pane: "statuses", kind: "statuses" },
   contactEmail: { label: "Contact email", pane: "contact" },
   contactPhone: { label: "Contact phone", pane: "contact" },
   whatsappLabel: { label: "WhatsApp button text", pane: "contact" },
@@ -100,7 +102,7 @@ export function settingPane(field: string): string | null {
 /** A value as a person reads it; `null` (never set / cleared) reads "Empty", or what the store then gets. */
 export function formatSettingValue(field: string, value: unknown): string {
   const kind = FIELDS[field]?.kind ?? "text";
-  if (value === null || value === undefined || value === "") return kind === "papers" ? "Built-in look" : kind === "neworder" ? "Built-in form" : "Empty";
+  if (value === null || value === undefined || value === "") return kind === "papers" ? "Built-in look" : kind === "neworder" ? "Built-in form" : kind === "statuses" ? "Built-in names" : "Empty";
   const words = FIELDS[field]?.words?.[String(value)];
   if (words) return words;
   const n = typeof value === "number" ? value : Number(value);
@@ -128,6 +130,8 @@ export function formatSettingValue(field: string, value: unknown): string {
     }
     case "neworder":
       return newOrderFormWords(value);
+    case "statuses":
+      return statusNamesInWords(value);
     case "papers": {
       const saved = paperDesignSchema.safeParse(value);
       if (!saved.success) return "Empty";

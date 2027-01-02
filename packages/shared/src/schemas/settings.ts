@@ -7,6 +7,7 @@ import { BILL_UNITS_CHECKS } from "../bill-check";
 import { nullableEmail, nullableString, nullableMediaUrl } from "./common";
 import { labelWordingSchema } from "../label-wording";
 import { newOrderFormSchema } from "../new-order-form";
+import { orderStatusWordsSchema } from "../status-words";
 import { paperDesignSchema } from "../paper-design";
 
 /** A number input left blank (or one this page disabled, like defaultTaxRate while tax is off) comes
@@ -42,6 +43,7 @@ export const updateSettingsSchema = z.object({
   labelWording: labelWordingSchema.nullable().optional(),
   paperDesign: paperDesignSchema.nullable().optional(),
   newOrderForm: newOrderFormSchema.nullable().optional(),
+  orderStatusWords: orderStatusWordsSchema.nullable().optional(),
   logoUrl: nullableMediaUrl(),
   logoOnDarkUrl: nullableMediaUrl(),
   faviconUrl: nullableMediaUrl(),

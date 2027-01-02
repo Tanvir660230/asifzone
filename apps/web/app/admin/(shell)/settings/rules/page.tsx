@@ -26,6 +26,7 @@ import { RuleSmsStep } from "@/components/admin/settings/rule-sms-step";
 import { useProviderCapabilities } from "@/hooks/use-provider-capabilities";
 import { RuleHistory } from "@/components/admin/settings/rule-history";
 import { formatStoreDateTime, storeCurrencySymbol } from "@/lib/format";
+import { ownStatusName } from "@/lib/status";
 
 const rulesKey = ["automation-rules"] as const;
 const runsKey = ["automation-runs"] as const;
@@ -41,6 +42,9 @@ const STATUS_LABEL: Record<RuleStatus, string> = {
   CANCELLED: "Cancelled",
   RETURNED: "Returned",
 };
+
+/** The store's own name for a status, or how this page words it. */
+const statusWord = (s: RuleStatus) => ownStatusName(s) ?? STATUS_LABEL[s];
 
 const ACTION_LABEL: Record<RuleAction["type"], string> = {
   task: "Add a task to My work",
@@ -65,8 +69,8 @@ function whenText(r: Pick<Rule, "trigger" | "statusTo" | "afterHours">) {
   if (r.trigger === "RETURN_ASKED") return "A customer asks for a return or exchange";
   if (r.trigger === "STOCK_LOW") return "A product runs low";
   if (r.trigger === "LEAD_LEFT") return "Someone leaves without ordering";
-  if (r.trigger === "WAITING") return `An order is still ${STATUS_LABEL[r.statusTo ?? "PENDING"].toLowerCase()} after ${waitText(r.afterHours ?? 1)}`;
-  return `An order becomes ${STATUS_LABEL[r.statusTo ?? "DELIVERED"].toLowerCase()}`;
+  if (r.trigger === "WAITING") return `An order is still ${statusWord(r.statusTo ?? "PENDING").toLowerCase()} after ${waitText(r.afterHours ?? 1)}`;
+  return `An order becomes ${statusWord(r.statusTo ?? "DELIVERED").toLowerCase()}`;
 }
 
 /** Hold and who-calls only fit an order that still waits for its confirmation call. */
@@ -399,7 +403,7 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
               <Select id="rule-status" value={d.statusTo ?? ""} onChange={(e) => setWhen({ trigger: d.trigger, statusTo: e.target.value as RuleStatus, afterHours: d.afterHours })}>
                 {(waiting ? WAIT_STATUSES : CHANGE_STATUSES).map((s) => (
                   <option key={s} value={s}>
-                    {STATUS_LABEL[s]}
+                    {statusWord(s)}
                   </option>
                 ))}
               </Select>

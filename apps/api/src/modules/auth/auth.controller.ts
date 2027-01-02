@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import type { Request, Response } from "express";
 import type { Prisma } from "@prisma/client";
+import { readStatusWords } from "@clothing-brand/shared";
 import { asyncHandler } from "../../lib/async-handler";
 import { AppError } from "../../lib/app-error";
 import { accessTokenCookieOptions, refreshTokenCookieOptions, csrfTokenCookieOptions } from "../../lib/cookies";
@@ -152,8 +153,9 @@ export const refresh = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const me = asyncHandler(async (req: Request, res: Response) => {
-  const admin = await authService.getAdminById(req.admin!.adminId);
-  res.json({ admin });
+  const [admin, settings] = await Promise.all([authService.getAdminById(req.admin!.adminId), getSettings()]);
+  // What this store calls its order statuses (docs/STATUS_NAMES.md): every page needs it, so it comes with the sign-in.
+  res.json({ admin, orderStatusWords: readStatusWords(settings.orderStatusWords) });
 });
 
 export const listAdmins = asyncHandler(async (_req: Request, res: Response) => {

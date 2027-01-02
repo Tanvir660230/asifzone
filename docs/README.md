@@ -23,6 +23,7 @@ Start with [MASTER_SYSTEM_INVENTORY.md](MASTER_SYSTEM_INVENTORY.md), the platfor
 - [OWN_ROLES.md](OWN_ROLES.md): roles a store makes itself
 - [RULES.md](RULES.md): when something happens to an order, do this
 - [PAPERS.md](PAPERS.md): how invoices, vouchers, statements and payslips print
+- [STATUS_NAMES.md](STATUS_NAMES.md): what the team calls each order status
 - [NEW_ORDER_FORM.md](NEW_ORDER_FORM.md): which optional parts it has, what is required, and the order of its cards
 - [ALL_RULES.md](ALL_RULES.md): every rule on one page, what it was at first, who changed it, putting it back
 - [OWN_REPORTS.md](OWN_REPORTS.md): reports people build themselves, and getting them in the morning

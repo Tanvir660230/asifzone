@@ -53,6 +53,7 @@ import {
   Headphones,
   History,
   ListChecks,
+  Milestone,
   ListPlus,
   Lock,
   Megaphone,
@@ -148,6 +149,7 @@ import { LabelNamesPane } from "@/components/admin/settings/label-names-pane";
 import { ReasonsPane } from "@/components/admin/settings/reasons-pane";
 import { FieldsPane } from "@/components/admin/settings/fields-pane";
 import { AllRulesPane } from "@/components/admin/settings/all-rules-pane";
+import { StatusNamesPane } from "@/components/admin/settings/status-names-pane";
 import { NewOrderPane } from "@/components/admin/settings/new-order-pane";
 import { PapersPane } from "@/components/admin/settings/papers-pane";
 import { TagsPane } from "@/components/admin/settings/tags-pane";
@@ -273,7 +275,7 @@ interface SettingsTabDef {
 }
 
 
-type SettingsTab = "branding" | "contact" | "operations" | "shipping" | "integrations" | "ads" | "labels" | "neworder" | "papers" | "reasons" | "tags" | "fields" | "allrules" | "history";
+type SettingsTab = "branding" | "contact" | "operations" | "shipping" | "integrations" | "ads" | "labels" | "neworder" | "papers" | "reasons" | "statuses" | "tags" | "fields" | "allrules" | "history";
 
 const TABS: readonly SettingsTabDef[] = [
   {
@@ -330,6 +332,14 @@ const TABS: readonly SettingsTabDef[] = [
     shortLabel: "Reasons",
     description: "What staff pick when they cancel, schedule or change a price",
     icon: ListChecks,
+    sections: [],
+  },
+  {
+    value: "statuses",
+    label: "Status names",
+    shortLabel: "Statuses",
+    description: "What your team calls each order status",
+    icon: Milestone,
     sections: [],
   },
   {
@@ -692,6 +702,8 @@ export default function SettingsPage() {
         <TagsPane />
       ) : tab === "fields" ? (
         <FieldsPane />
+      ) : tab === "statuses" ? (
+        <StatusNamesPane />
       ) : tab === "neworder" ? (
         <NewOrderPane />
       ) : tab === "papers" ? (

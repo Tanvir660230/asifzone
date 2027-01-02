@@ -27,6 +27,7 @@ import {
   Users,
   Wallet,
   ListChecks,
+  Milestone,
   ListPlus,
   type LucideIcon,
 } from "lucide-react";
@@ -49,6 +50,7 @@ const ICONS: Record<SettingsIcon, LucideIcon> = {
   labels: Tag,
   papers: FileText,
   neworder: ClipboardPen,
+  statuses: Milestone,
   allrules: SlidersHorizontal,
   reasons: ListChecks,
   tags: Tags,
