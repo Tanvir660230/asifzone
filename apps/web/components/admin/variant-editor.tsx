@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 interface VariantEditorProps {
   control: Control<CreateProductInput>;
@@ -250,7 +251,7 @@ export function VariantEditor({
             className="flex w-full items-center justify-between gap-3 text-left text-sm font-medium text-fg"
           >
             <span className="flex items-center gap-2">
-              <Sparkles size={15} className="text-fg-muted" aria-hidden="true" /> Generate variants from attributes
+              <Sparkles size={15} className="text-fg-muted" aria-hidden="true" /> <UiText>Generate variants from attributes</UiText>
             </span>
             <ChevronDown size={16} className={cn("shrink-0 transition-transform duration-base ease-smooth", generatorOpen && "rotate-180")} aria-hidden="true" />
           </button>
@@ -279,7 +280,7 @@ export function VariantEditor({
                         </button>
                       );
                     })}
-                    {attr.values.length === 0 && <span className="text-xs text-fg-subtle">No values yet — add some under Products → Variant options.</span>}
+                    {attr.values.length === 0 && <span className="text-xs text-fg-subtle"><UiText>No values yet — add some under Products → Variant options.</UiText></span>}
                   </div>
                 </fieldset>
               ))}
@@ -288,9 +289,9 @@ export function VariantEditor({
                   <Sparkles size={14} aria-hidden="true" /> Generate combinations
                 </Button>
                 <p className="text-xs text-fg-muted">
-                  {variantDimensions.length
+                  <UiText>{variantDimensions.length
                     ? `Variants for ${typeName} are defined by ${variantDimensions.map((d) => d.label).join(" & ")}.`
-                    : `${typeName} has no size or colour dimension — each variant is a single option.`}
+                    : `${typeName} has no size or colour dimension — each variant is a single option.`}</UiText>
                 </p>
               </div>
             </div>
@@ -300,7 +301,7 @@ export function VariantEditor({
 
       {duplicateSkuRows.size > 0 && (
         <p className="rounded-lg border border-danger-line bg-danger-soft px-3 py-2 text-xs text-danger-fg" role="alert" data-testid="duplicate-sku-warning">
-          {duplicateSkuRows.size} variants share a SKU — each variant needs its own before this can be saved.
+          <UiText>{duplicateSkuRows.size} variants share a SKU — each variant needs its own before this can be saved.</UiText>
         </p>
       )}
 
@@ -308,19 +309,19 @@ export function VariantEditor({
         <div className="ui-card flex flex-wrap items-end gap-3 p-3" data-testid="variant-bulk-bar">
           <div>
             <Label className="text-xs" htmlFor="bulk-field">
-              Set
+              Set this field
             </Label>
             <Select id="bulk-field" value={bulkField} onChange={(e) => setBulkField(e.target.value as BulkField)} className="h-9 text-xs">
               {bulkFields.map((f) => (
                 <option key={f.key} value={f.key}>
-                  {f.label}
+                  <UiText>{f.label}</UiText>
                 </option>
               ))}
             </Select>
           </div>
           <div>
             <Label className="text-xs" htmlFor="bulk-value">
-              to
+              To this value
             </Label>
             <Input
               id="bulk-value"
@@ -341,7 +342,7 @@ export function VariantEditor({
             </Button>
           )}
           <p className="basis-full text-xs text-fg-muted">
-            Drag <GripVertical size={11} className="-mt-0.5 inline" aria-hidden="true" /> to reorder — the top variant is what customers see selected by default.
+            <UiText>Drag <GripVertical size={11} className="-mt-0.5 inline" aria-hidden="true" /> to reorder — the top variant is what customers see selected by default.</UiText>
           </p>
         </div>
       )}
@@ -375,19 +376,19 @@ export function VariantEditor({
                     {row.colorHex && /^#[0-9a-fA-F]{6}$/.test(row.colorHex) && (
                       <span className="h-4 w-4 shrink-0 rounded-full ring-1 ring-accent/10" style={{ backgroundColor: row.colorHex }} aria-hidden="true" />
                     )}
-                    <span className="min-w-0 truncate text-sm font-medium text-fg">{title}</span>
+                    <span className="min-w-0 truncate text-sm font-medium text-fg"><UiText>{title}</UiText></span>
                     {index === 0 ? (
                       <Badge variant="accent" className="gap-1 px-2 py-0 text-xs">
-                        <Star size={10} className="fill-current" aria-hidden="true" /> Default
+                        <Star size={10} className="fill-current" aria-hidden="true" /> <UiText>Shown first</UiText>
                       </Badge>
                     ) : (
                       <button type="button" onClick={() => move(index, 0)} className="rounded-full px-2 py-0.5 text-xs text-fg-muted hover:bg-accent/[0.05] hover:text-fg">
-                        Set as default
+                        <UiText>Set as default</UiText>
                       </button>
                     )}
                     {row.isActive === false && (
                       <Badge variant="neutral" className="px-2 py-0 text-xs">
-                        Off sale
+                        <UiText>Off sale</UiText>
                       </Badge>
                     )}
                     {chips.map((chip) => (
@@ -398,7 +399,7 @@ export function VariantEditor({
                     <span className="ml-auto flex items-center gap-1">
                       {!open && (
                         <span className="hidden text-xs tabular-nums text-fg-muted sm:inline">
-                          {row.sku || "No SKU"} · {Number.isFinite(row.stock) ? row.stock : 0} in stock
+                          <UiText>{row.sku || "No SKU"} · {Number.isFinite(row.stock) ? row.stock : 0} in stock</UiText>
                         </span>
                       )}
                       <IconButton
@@ -423,7 +424,7 @@ export function VariantEditor({
                         {sizeDim && (
                           <div>
                             <Label htmlFor={id("size")} className="text-xs">
-                              {sizeDim.label}
+                              <UiText>{sizeDim.label}</UiText>
                             </Label>
                             <Input
                               id={id("size")}
@@ -446,7 +447,7 @@ export function VariantEditor({
                           <>
                             <div>
                               <Label htmlFor={id("color")} className="text-xs">
-                                {colorDim.label}
+                                <UiText>{colorDim.label}</UiText>
                               </Label>
                               <Input id={id("color")} placeholder={colorDim.options?.[0] ?? "Black"} aria-invalid={Boolean(err("color")) || undefined} {...register(`variants.${index}.color`)} />
                               {err("color") && <p className="ui-field-error">{err("color")}</p>}
@@ -486,7 +487,7 @@ export function VariantEditor({
                             className="flex items-center gap-1 rounded-full px-1.5 text-xs font-medium text-fg-muted hover:bg-accent/[0.05] hover:text-fg disabled:opacity-40"
                             title="Generate from the SKU pattern (Catalog setup → SKUs)"
                           >
-                            <Wand2 size={12} aria-hidden="true" /> {generatingSku === index ? "…" : "Generate"}
+                            <Wand2 size={12} aria-hidden="true" /> <UiText>{generatingSku === index ? "…" : "Generate"}</UiText>
                           </button>
                         </div>
                         <Input
@@ -495,7 +496,7 @@ export function VariantEditor({
                           aria-invalid={duplicateSkuRows.has(index) || Boolean(err("sku")) || undefined}
                           {...register(`variants.${index}.sku`)}
                         />
-                        {duplicateSkuRows.has(index) && <p className="ui-field-error">Same SKU as another variant</p>}
+                        {duplicateSkuRows.has(index) && <p className="ui-field-error"><UiText>Same SKU as another variant</UiText></p>}
                         {err("sku") && <p className="ui-field-error">{err("sku")}</p>}
                       </div>
                       <div className="col-span-2">
@@ -544,7 +545,7 @@ export function VariantEditor({
                               className="flex items-center gap-0.5 text-xs text-fg-muted hover:text-fg"
                               title="View stock history"
                             >
-                              <History size={11} aria-hidden="true" /> History
+                              <History size={11} aria-hidden="true" /> <UiText>History</UiText>
                             </Link>
                           )}
                         </div>
@@ -560,7 +561,7 @@ export function VariantEditor({
                               {...register(`variants.${index}.stock`, { valueAsNumber: true })}
                             />
                             <Link id={id("stock-hub")} href="/admin/stock" className="mt-1 inline-block text-xs font-medium text-accent hover:underline">
-                              Change on the Stock page
+                              <UiText>Change on the Stock page</UiText>
                             </Link>
                           </>
                         ) : (
@@ -576,12 +577,12 @@ export function VariantEditor({
                       </div>
                       <label className="flex items-center gap-2 self-end pb-2.5 text-sm text-fg" title="Inactive variants are hidden from the storefront and can't be bought">
                         <Checkbox {...register(`variants.${index}.isActive`)} />
-                        On sale
+                        <UiText>On sale</UiText>
                       </label>
                     </div>
 
                     <div>
-                      <p className="ui-label text-xs">Variant images</p>
+                      <p className="ui-label text-xs"><UiText>Variant images</UiText></p>
                       {productImages.length > 0 ? (
                         <Controller
                           control={control}
@@ -591,7 +592,7 @@ export function VariantEditor({
                           )}
                         />
                       ) : (
-                        <p className="text-xs text-fg-muted">Upload product photos first (Media), then choose which belong to this variant.</p>
+                        <p className="text-xs text-fg-muted"><UiText>Upload product photos first (Media), then choose which belong to this variant.</UiText></p>
                       )}
                     </div>
                   </div>

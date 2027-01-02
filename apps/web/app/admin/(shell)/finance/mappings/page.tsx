@@ -74,7 +74,7 @@ export default function AccountMappingPage() {
       {mappings.isLoading || chart.isLoading ? (
         <Skeleton className="h-96 w-full" />
       ) : mappings.isError || chart.isError ? (
-        <Alert variant="danger" title="Mappings couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => { void mappings.refetch(); void chart.refetch(); }}>Retry</Button>}>
+        <Alert variant="danger" loadFailed title="Mappings couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => { void mappings.refetch(); void chart.refetch(); }}>Retry</Button>}>
           {getErrorMessage(mappings.error ?? chart.error, "")}
         </Alert>
       ) : (

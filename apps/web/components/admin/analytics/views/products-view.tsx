@@ -15,6 +15,7 @@ import * as analyticsApi from "@/lib/api/admin-analytics";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { productEditHref } from "@/lib/admin-routes";
+import { UiText } from "@/components/ui/ui-text";
 
 type RangeOption = 7 | 30 | 90 | "all";
 const RANGE_OPTIONS: RangeOption[] = [7, 30, 90, "all"];
@@ -66,8 +67,8 @@ export default function ProductIntelligencePage() {
     <div className="space-y-8 max-sm:space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="ui-heading">Product insights</h2>
-          <p className="mt-1 text-sm text-fg-muted">Which products earn attention, which convert it, and which need restocking.</p>
+          <h2 className="ui-heading"><UiText>Product insights</UiText></h2>
+          <p className="mt-1 text-sm text-fg-muted"><UiText>Which products earn attention, which convert it, and which need restocking.</UiText></p>
         </div>
         <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-line-subtle bg-surface-muted/60 p-1">
           {RANGE_OPTIONS.map((opt) => (
@@ -79,7 +80,7 @@ export default function ProductIntelligencePage() {
                 range === opt ? "bg-accent text-accent-fg shadow-sm" : "text-fg-muted hover:text-fg",
               )}
             >
-              {opt === "all" ? "All" : `${opt}D`}
+              <UiText>{opt === "all" ? "All" : `${opt}D`}</UiText>
             </button>
           ))}
         </div>
@@ -89,7 +90,7 @@ export default function ProductIntelligencePage() {
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
-            <CardTitle>Most viewed</CardTitle>
+            <CardTitle><UiText>Most viewed</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
@@ -106,7 +107,7 @@ export default function ProductIntelligencePage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Most wishlisted (lifetime)</CardTitle>
+            <CardTitle><UiText>Most wishlisted (lifetime)</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
@@ -123,7 +124,7 @@ export default function ProductIntelligencePage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Most added to cart</CardTitle>
+            <CardTitle><UiText>Most added to cart</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
@@ -140,7 +141,7 @@ export default function ProductIntelligencePage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Most removed from cart</CardTitle>
+            <CardTitle><UiText>Most removed from cart</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
@@ -161,7 +162,7 @@ export default function ProductIntelligencePage() {
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
-            <CardTitle>Highest conversion (views → orders)</CardTitle>
+            <CardTitle><UiText>Highest conversion (views → orders)</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
@@ -178,7 +179,7 @@ export default function ProductIntelligencePage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Lowest conversion</CardTitle>
+            <CardTitle><UiText>Lowest conversion</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
@@ -199,7 +200,7 @@ export default function ProductIntelligencePage() {
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
-            <CardTitle>{`Highest net merchandise sales (${range === "all" ? "365d" : `${range}D`})`}</CardTitle>
+            <CardTitle><UiText>{`Highest net merchandise sales (${range === "all" ? "365d" : `${range}D`})`}</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
@@ -216,7 +217,7 @@ export default function ProductIntelligencePage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Highest profit (recorded cost)</CardTitle>
+            <CardTitle><UiText>Highest profit (recorded cost)</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
@@ -229,7 +230,7 @@ export default function ProductIntelligencePage() {
               })}
               emptyLabel="No sales recorded yet."
             />
-            <p className="mt-3 text-xs text-fg-subtle">Profit uses the cost recorded on each order line when it was sold (excluding VAT); lines with no recorded cost are left out.</p>
+            <p className="mt-3 text-xs text-fg-subtle"><UiText>Profit uses the cost recorded on each order line when it was sold (excluding VAT); lines with no recorded cost are left out.</UiText></p>
           </CardContent>
         </Card>
       </section>
@@ -238,19 +239,19 @@ export default function ProductIntelligencePage() {
       <section>
         <Card>
           <CardHeader>
-            <CardTitle>Return &amp; refund risk</CardTitle>
+            <CardTitle><UiText>Return &amp; refund risk</UiText></CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!risk || risk.products.length === 0 ? (
-              <p className="py-8 text-center text-sm text-fg-subtle">No orders recorded yet for this range.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle"><UiText>No orders recorded yet for this range.</UiText></p>
             ) : (
               <Table className="min-w-[560px]">
                 <thead>
                   <tr className="ui-card-table-head">
-                    <th className="pb-2 pr-4">Product</th>
-                    <th className="pb-2 pr-4">Return rate</th>
-                    <th className="pb-2 pr-4">Refund rate (order-level)</th>
-                    <th className="pb-2">Orders</th>
+                    <th className="pb-2 pr-4"><UiText>Product</UiText></th>
+                    <th className="pb-2 pr-4"><UiText>Return rate</UiText></th>
+                    <th className="pb-2 pr-4"><UiText>Refund rate (order-level)</UiText></th>
+                    <th className="pb-2"><UiText>Orders</UiText></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -274,8 +275,8 @@ export default function ProductIntelligencePage() {
               </Table>
             )}
             <p className="mt-3 text-xs text-fg-subtle">
-              Refund rate is an order-level signal (of orders containing this product, how many ended up fully refunded) — not an exact
-              per-item figure, since refunds aren&apos;t recorded per line item.
+              <UiText>Refund rate is an order-level signal (of orders containing this product, how many ended up fully refunded) — not an exact
+              per-item figure, since refunds aren&apos;t recorded per line item.</UiText>
             </p>
           </CardContent>
         </Card>
@@ -285,11 +286,11 @@ export default function ProductIntelligencePage() {
       <section>
         <Card>
           <CardHeader>
-            <CardTitle>Frequently bought together</CardTitle>
+            <CardTitle><UiText>Frequently bought together</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             {!fbt || fbt.pairs.length === 0 ? (
-              <p className="py-8 text-center text-sm text-fg-subtle">Not enough multi-product orders yet to detect pairs.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle"><UiText>Not enough multi-product orders yet to detect pairs.</UiText></p>
             ) : (
               <ul className="divide-y divide-ink-50">
                 {fbt.pairs.map((pair, i) => (
@@ -297,7 +298,7 @@ export default function ProductIntelligencePage() {
                     <span className="text-fg">
                       {pair.productA} <span className="text-fg-subtle">+</span> {pair.productB}
                     </span>
-                    <span className="font-semibold tabular-nums text-fg-muted">{pair.coCount} orders</span>
+                    <span className="font-semibold tabular-nums text-fg-muted"><UiText>{pair.coCount} orders</UiText></span>
                   </li>
                 ))}
               </ul>
@@ -310,20 +311,20 @@ export default function ProductIntelligencePage() {
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>Variant (SKU) performance</CardTitle>
+            <CardTitle><UiText>Variant (SKU) performance</UiText></CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!variants || variants.variants.length === 0 ? (
-              <p className="py-8 text-center text-sm text-fg-subtle">No sales recorded yet for this range.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle"><UiText>No sales recorded yet for this range.</UiText></p>
             ) : (
               <Table className="min-w-[560px]">
                 <thead>
                   <tr className="ui-card-table-head">
-                    <th className="pb-2 pr-4">SKU</th>
-                    <th className="pb-2 pr-4">Product</th>
-                    <th className="pb-2 pr-4">Size / Color</th>
-                    <th className="pb-2 pr-4">Units sold</th>
-                    <th className="pb-2">Net merchandise sales</th>
+                    <th className="pb-2 pr-4"><UiText>SKU</UiText></th>
+                    <th className="pb-2 pr-4"><UiText>Product</UiText></th>
+                    <th className="pb-2 pr-4"><UiText>Size / Color</UiText></th>
+                    <th className="pb-2 pr-4"><UiText>Units sold</UiText></th>
+                    <th className="pb-2"><UiText>Net merchandise sales</UiText></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -345,7 +346,7 @@ export default function ProductIntelligencePage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Size performance</CardTitle>
+            <CardTitle><UiText>Size performance</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
@@ -361,7 +362,7 @@ export default function ProductIntelligencePage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Color performance</CardTitle>
+            <CardTitle><UiText>Color performance</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
@@ -381,7 +382,7 @@ export default function ProductIntelligencePage() {
       <section>
         <Card>
           <CardHeader>
-            <CardTitle>Product sales heatmap (top 10 × last 14 days)</CardTitle>
+            <CardTitle><UiText>Product sales heatmap (top 10 × last 14 days)</UiText></CardTitle>
           </CardHeader>
           <CardContent>{heatmap && <ProductSalesHeatmap data={heatmap} />}</CardContent>
         </Card>
@@ -391,7 +392,7 @@ export default function ProductIntelligencePage() {
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
-            <CardTitle>Inventory turnover</CardTitle>
+            <CardTitle><UiText>Inventory turnover</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
@@ -404,18 +405,18 @@ export default function ProductIntelligencePage() {
               })}
               emptyLabel="No turnover data yet — needs both sales and cost-priced stock on hand."
             />
-            <p className="mt-3 text-xs text-fg-subtle">Recorded COGS sold ÷ current inventory value (stock held now at current cost) — a practical stand-in for average inventory, since stock isn&apos;t snapshotted over time.</p>
+            <p className="mt-3 text-xs text-fg-subtle"><UiText>Recorded COGS sold ÷ current inventory value (stock held now at current cost) — a practical stand-in for average inventory, since stock isn&apos;t snapshotted over time.</UiText></p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Restock prediction</CardTitle>
+            <CardTitle><UiText>Restock prediction</UiText></CardTitle>
           </CardHeader>
           <CardContent>{demandForecast && <DemandForecastTable variants={demandForecast.variants} />}</CardContent>
         </Card>
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>{`Dead stock (${range === "all" ? "365d" : `${range}D`})`}</CardTitle>
+            <CardTitle><UiText>{`Dead stock (${range === "all" ? "365d" : `${range}D`})`}</UiText></CardTitle>
           </CardHeader>
           <CardContent>{slowMoving && <SlowMovingTable products={slowMoving.products} />}</CardContent>
         </Card>
@@ -425,7 +426,7 @@ export default function ProductIntelligencePage() {
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
-            <CardTitle>{`Top brands (${range === "all" ? "365d" : `${range}D`})`}</CardTitle>
+            <CardTitle><UiText>{`Top brands (${range === "all" ? "365d" : `${range}D`})`}</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             {topBrands && (
@@ -445,7 +446,7 @@ export default function ProductIntelligencePage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <TrendingUp size={16} className="text-fg-muted" /> Trending (views, this week vs. last)
+              <TrendingUp size={16} className="text-fg-muted" /> <UiText>Trending (views, this week vs. last)</UiText>
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -468,9 +469,9 @@ export default function ProductIntelligencePage() {
             <ShoppingCart size={20} />
           </span>
           <div>
-            <p className="text-xs font-semibold text-fg-subtle">Abandoned carts</p>
+            <p className="text-xs font-semibold text-fg-subtle"><UiText>Abandoned carts</UiText></p>
             <p className="mt-0.5 text-xl font-semibold tabular-nums text-fg">
-              {cartAbandonment ? `${cartAbandonment.cartCount} carts · ${formatPrice(cartAbandonment.potentialRevenue)} potential` : "—"}
+              <UiText>{cartAbandonment ? `${cartAbandonment.cartCount} carts · ${formatPrice(cartAbandonment.potentialRevenue)} potential` : "—"}</UiText>
             </p>
           </div>
         </Card>
@@ -479,8 +480,8 @@ export default function ProductIntelligencePage() {
       <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
         <Info size={18} className="mt-0.5 shrink-0 text-info-fg" />
         <p className="text-sm text-info-fg">
-          Highest CTR and Most Clicked aren&apos;t shown yet — they need impression tracking (was a product shown vs. clicked) across every
-          product card store-wide, which doesn&apos;t exist today. Planned as a focused follow-up.
+          <UiText>Highest CTR and Most Clicked aren&apos;t shown yet — they need impression tracking (was a product shown vs. clicked) across every
+          product card store-wide, which doesn&apos;t exist today. Planned as a focused follow-up.</UiText>
         </p>
       </Card>
     </div>

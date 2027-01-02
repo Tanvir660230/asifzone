@@ -34,6 +34,7 @@ import { DEFAULT_STICKER_SETUP, applyStickerPrefs, clearLegacyStickerPrefs, desc
 import { usePrintPreferences } from "@/hooks/use-print-preferences";
 import { PrintPrefsBar } from "@/components/admin/print/print-prefs-bar";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 const MAX_PER_PRODUCT = 500;
 const SEARCH_LIMIT = 60;
@@ -197,7 +198,7 @@ export default function ProductLabelsPage() {
       <div className="space-y-6 print:hidden max-sm:space-y-4">
         <div>
           <Link href="/admin/orders/today" data-back-link="" className="mb-3 inline-flex items-center gap-1 text-sm text-fg-muted hover:text-fg md:hidden">
-            <ArrowLeft size={14} /> Today
+            <ArrowLeft size={14} /> <UiText>Today</UiText>
           </Link>
           <PageHeader
             title="Product labels"
@@ -205,7 +206,7 @@ export default function ProductLabelsPage() {
             action={
               tab === "print" ? (
                 <Button size="sm" disabled={printBlocked} loading={printing || (dot && rows.length > 0 && !ready)} onClick={print}>
-                  <Printer size={14} /> Print {totalLabels > 0 ? `${formatCount(totalLabels)} labels` : "labels"}
+                  <Printer size={14} /> {totalLabels > 0 ? `Print ${formatCount(totalLabels)} labels` : "Print labels"}
                 </Button>
               ) : undefined
             }
@@ -255,11 +256,11 @@ export default function ProductLabelsPage() {
                 <Card className="divide-y divide-line-subtle overflow-hidden p-0">
                   {results.isLoading && <Skeleton className="m-3 h-8" />}
                   {results.isError && <ErrorState variant="plain" description="Search didn't load." onRetry={() => void results.refetch()} />}
-                  {results.data?.variants.length === 0 && <p className="p-4 text-sm text-fg-muted">No product matches “{q}”.</p>}
+                  {results.data?.variants.length === 0 && <p className="p-4 text-sm text-fg-muted"><UiText>No product matches “{q}”.</UiText></p>}
                   {found.length > 1 && (
                     <div className="flex items-center justify-between gap-3 bg-accent/[0.02] px-4 py-2 text-sm">
                       <span className="text-fg-muted">
-                        {formatCount(found.length)} sizes and colours{found.length === SEARCH_LIMIT ? ` (first ${SEARCH_LIMIT})` : ""}
+                        <UiText>{formatCount(found.length)} sizes and colours{found.length === SEARCH_LIMIT ? ` (first ${SEARCH_LIMIT})` : ""}</UiText>
                       </span>
                       <Button size="sm" variant="outline" onClick={() => add(...found)}>
                         <Plus size={14} /> Add all
@@ -324,7 +325,7 @@ export default function ProductLabelsPage() {
             <aside className="space-y-4">
               <Card className="space-y-4 p-4">
                 <fieldset>
-                  <legend className="text-sm font-medium text-fg">Sticker size</legend>
+                  <legend className="text-sm font-medium text-fg"><UiText>Sticker size</UiText></legend>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {(Object.keys(STICKER_SIZES) as StickerSize[]).map((k) => (
                       <button
@@ -341,7 +342,7 @@ export default function ProductLabelsPage() {
                 </fieldset>
                 {dot && (
                   <fieldset>
-                    <legend className="text-sm font-medium text-fg">Printer</legend>
+                    <legend className="text-sm font-medium text-fg"><UiText>Printer</UiText></legend>
                     <SegmentedControl<"203" | "300">
                       aria-label="Printer resolution"
                       className="mt-2"
@@ -352,10 +353,10 @@ export default function ProductLabelsPage() {
                         { value: "300", label: "300 dpi" },
                       ]}
                     />
-                    <p className="mt-2 text-xs text-fg-muted">Most 2-inch label printers are 203 dpi (Gprinter GP-3120, Xprinter). It&rsquo;s on the printer&rsquo;s box.</p>
+                    <p className="mt-2 text-xs text-fg-muted"><UiText>Most 2-inch label printers are 203 dpi (Gprinter GP-3120, Xprinter). It&rsquo;s on the printer&rsquo;s box.</UiText></p>
                   </fieldset>
                 )}
-                <p className="text-xs text-fg-muted">Set the printer&rsquo;s paper to {dims.label} too, and print at 100% scale (not “fit to page”).</p>
+                <p className="text-xs text-fg-muted"><UiText>Set the printer&rsquo;s paper to {dims.label} too, and print at 100% scale (not “fit to page”).</UiText></p>
                 {dot && canSetTagline && (
                   <form
                     className="space-y-2"
@@ -365,7 +366,7 @@ export default function ProductLabelsPage() {
                     }}
                   >
                     <label htmlFor="sticker-tagline" className="block text-sm font-medium text-fg">
-                      Text beside the logo
+                      <UiText>Text beside the logo</UiText>
                     </label>
                     <div className="flex gap-2">
                       <Input id="sticker-tagline" value={tagline} maxLength={40} placeholder="e.g. OUTERWEAR" onChange={(e) => setTagline(e.target.value)} />
@@ -377,20 +378,20 @@ export default function ProductLabelsPage() {
                 )}
                 {!dot && (
                   <label className="flex items-center justify-between gap-3 text-sm text-fg">
-                    Show price
+                    <UiText>Show price</UiText>
                     <Switch checked={showPrice} onChange={setShowPrice} aria-label="Show price on labels" />
                   </label>
                 )}
               </Card>
               {!dot && missingBarcode > 0 && (
                 <Alert variant="info" title={`${missingBarcode} ${missingBarcode === 1 ? "product has" : "products have"} no barcode`}>
-                  Their labels carry the SKU instead, which the scanner reads the same way. Add a barcode on the product to use your own.
+                  <UiText>Their labels carry the SKU instead, which the scanner reads the same way. Add a barcode on the product to use your own.</UiText>
                 </Alert>
               )}
               {dot && settings.isError && <ErrorState variant="plain" description="The store's logo didn't load." onRetry={() => void settings.refetch()} />}
               {rows[0] && (
                 <div>
-                  <p className="mb-2 text-xs text-fg-subtle">Preview, shown larger than the {dims.label} sticker</p>
+                  <p className="mb-2 text-xs text-fg-subtle"><UiText>Preview, shown larger than the {dims.label} sticker</UiText></p>
                   {dot ? (
                     preview?.ok ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -412,7 +413,7 @@ export default function ProductLabelsPage() {
                   )}
                   {dot && (
                     <p className="mt-2 text-xs text-fg-muted">
-                      Sticker name and tag come from each product&rsquo;s <span className="font-medium">Sticker</span> fields; empty, the product name is used.
+                      <UiText>Sticker name and tag come from each product&rsquo;s <span className="font-medium"><UiText>Product sticker</UiText></span> fields; empty, the product name is used.</UiText>
                     </p>
                   )}
                 </div>

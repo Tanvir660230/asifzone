@@ -17,6 +17,7 @@ const TYPE_PERMISSIONS: ReadonlyArray<{ type?: string; prefix?: string; permissi
   { prefix: "order.", permission: "orders.read" },
   { prefix: "product.", permission: "inventory.read" },
   { prefix: "finance.", permission: "finance.read" },
+  { prefix: "report.", permission: "analytics.read" },
 ];
 
 export function notificationPermission(type: string): Permission | null {
@@ -35,7 +36,8 @@ export function notificationScope(identity: AdminIdentity): Prisma.NotificationW
     if (rule.prefix && can(identity, rule.permission)) allowed.push({ type: { startsWith: rule.prefix }, NOT: { type: { in: exact } } });
   }
   allowed.push({ AND: [...prefixes.map((p) => ({ NOT: { type: { startsWith: p } } })), { NOT: { type: { in: exact } } }] });
-  return { OR: allowed };
+  // A row written for one person (a report they asked for) is theirs only; the rest are for everyone allowed its type.
+  return { AND: [{ OR: allowed }, { OR: [{ adminId: null }, { adminId: identity.adminId }] }] };
 }
 
 /** One of the bell's two lists (shared/notification-kinds.ts): the routine activity stream, or everything else. */

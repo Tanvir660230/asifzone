@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import * as adminOrdersApi from "@/lib/api/admin-orders";
 import type { OrderDetailCommands } from "./use-order-detail-commands";
+import { UiText } from "@/components/ui/ui-text";
 
 const NOTE_MAX = 500;
 
@@ -24,7 +25,7 @@ export function CourierNotePanel({ order, detail, canEdit }: { order: Order; det
 
   const heading = (
     <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-fg-subtle">
-      <MessageSquareText size={13} aria-hidden="true" /> Note for the courier
+      <MessageSquareText size={13} aria-hidden="true" /> <UiText>Note for the courier</UiText>
     </p>
   );
 
@@ -43,7 +44,7 @@ export function CourierNotePanel({ order, detail, canEdit }: { order: Order; det
         <p className="text-sm text-danger-fg">
           Couldn&rsquo;t load the courier note.{" "}
           <button type="button" className="underline" onClick={() => refetch()}>
-            Try again
+            <UiText>Try again</UiText>
           </button>
         </p>
       </div>
@@ -103,7 +104,7 @@ export function CourierNotePanel({ order, detail, canEdit }: { order: Order; det
             <span>{customised ? "Written by staff for this order." : "Automatic, from the store's courier notes and the customer's note."}</span>
             {canEdit && (
               <button type="button" className="font-medium text-fg underline" onClick={() => setDraft(data.effective ?? "")}>
-                Edit
+                <UiText>Edit</UiText>
               </button>
             )}
             {canEdit && customised && (

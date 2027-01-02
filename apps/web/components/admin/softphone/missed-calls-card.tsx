@@ -9,6 +9,7 @@ import { getMissedCalls } from "@/lib/api/phone-calls";
 import { timeAgo } from "@/lib/format";
 import { CustomerHistoryButton } from "./customer-timeline";
 import { useCallEnded, useSoftphone } from "./softphone-provider";
+import { UiText } from "@/components/ui/ui-text";
 
 export const missedCallsKey = ["phone-calls-missed"] as const;
 const POLL_MS = 30_000;
@@ -61,7 +62,7 @@ export function MissedCallsCard() {
                 {m.customerName && (
                   <span className="tabular-nums">{m.phone}</span>
                 )}
-                <span>{timeAgo(m.lastRangAt)}</span>
+                <span><UiText>{timeAgo(m.lastRangAt)}</UiText></span>
                 {m.orderId && m.orderNumber && (
                   <Link
                     href={`/admin/orders/${m.orderId}`}

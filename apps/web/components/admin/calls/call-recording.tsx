@@ -5,6 +5,7 @@ import { Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api-client";
 import { publicApiUrl } from "@/lib/runtime-config";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * A call's recording from IP Call BD, played through the API (the signed link never reaches the browser). Nothing loads
@@ -28,7 +29,7 @@ export function CallRecording({ callId, className }: { callId: string; className
       <p className="text-xs text-fg-muted" role="status">
         Couldn&apos;t play the recording. IP Call BD keeps recordings for 90 days.{" "}
         <button type="button" className="font-medium text-fg underline-offset-2 hover:underline" onClick={() => { setAttempt((a) => a + 1); setState("open"); }}>
-          Try again
+          <UiText>Try again</UiText>
         </button>
       </p>
     );

@@ -1,15 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, ChevronRight, FileText } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SegmentedControl } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toast";
 import { ListPage } from "@/components/admin/patterns/list-page";
 import { PermissionState } from "@/components/admin/permission-state";
+import { OwedToYouView } from "@/components/admin/finance/owed-to-you";
 import { QuickAdd } from "@/components/admin/finance/quick-add";
 import { SupplierPaymentModal } from "@/components/admin/payables/payment-modal";
 import { useCapabilities } from "@/hooks/use-capability";
@@ -31,13 +34,38 @@ const shortDate = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00`).toLo
  * `late`, none otherwise. */
 type Bill = { key: string; title: string; detail: string; amount: number; late?: boolean; overdue?: number; pay?: () => void; href?: string; testId?: string };
 
+type View = "out" | "in";
+
+/** Both directions of the same question: what you owe, and (`?view=in`) what is owed to you. */
+export default function BillsPage() {
+  const view: View = useSearchParams().get("view") === "in" ? "in" : "out";
+  const router = useRouter();
+  const { can, ready } = useCapabilities();
+  const sides = (
+    <SegmentedControl<View>
+      aria-label="Which way the money goes"
+      size="md"
+      value={view}
+      onChange={(v) => router.replace(v === "in" ? "/admin/finance/bills?view=in" : "/admin/finance/bills", { scroll: false })}
+      options={[{ value: "out", label: "You owe" }, { value: "in", label: "Owed to you" }]}
+    />
+  );
+  if (ready && !can("finance.view")) return <PermissionState icon={FileText} page="Bills to pay" />;
+  if (view === "out") return <YouOwe sides={sides} />;
+  return (
+    <ListPage title="Owed to you" description="Who still has to pay you, and for how long." descriptionOnPhone filters={sides} className="space-y-7">
+      <OwedToYouView enabled={ready} />
+    </ListPage>
+  );
+}
+
 /**
  * Bills to pay (docs/FINANCE_SIMPLE.md): everything the business owes, on one page, the way an owner thinks of it —
  * suppliers, staff, loans, renewals and partners — each with the date it is due and one tap to pay. Every figure comes
  * from the page that owns it (supplier dues, payroll, loans, prepaid renewals, partner shares); paying a supplier or a
  * partner opens the same form those pages use, so the approval rules and the books are exactly the same.
  */
-export default function BillsToPayPage() {
+function YouOwe({ sides }: { sides: ReactNode }) {
   const { can, ready } = useCapabilities();
   const qc = useQueryClient();
   const books = can("finance.view");
@@ -65,8 +93,6 @@ export default function BillsToPayPage() {
       setOpening(null);
     }
   }
-
-  if (ready && !books) return <PermissionState icon={FileText} page="Bills to pay" />;
 
   const supplierBills: Bill[] = (ageing.data?.suppliers ?? [])
     .filter((s) => s.balance >= 1)
@@ -134,7 +160,7 @@ export default function BillsToPayPage() {
   const nothing = !loading && all.length === 0 && sections.every((s) => !s.q.isError);
 
   return (
-    <ListPage title="Bills to pay" description="Everything you owe and when, with one tap to pay." descriptionOnPhone className="space-y-7">
+    <ListPage title="Bills to pay" description="Everything you owe and when, with one tap to pay." descriptionOnPhone filters={sides} className="space-y-7">
       {loading ? (
         <BillsSkeleton />
       ) : (
@@ -158,7 +184,7 @@ export default function BillsToPayPage() {
 
           {sections.map((s) =>
             s.q.isError ? (
-              <Alert key={s.id} variant="danger" title={`Couldn't load ${s.title.toLowerCase()}`} action={<Button size="sm" variant="outline" onClick={() => s.q.refetch()}>Retry</Button>}>
+              <Alert key={s.id} variant="danger" loadFailed title={`Couldn't load ${s.title.toLowerCase()}`} action={<Button size="sm" variant="outline" onClick={() => s.q.refetch()}>Retry</Button>}>
                 {getErrorMessage(s.q.error, "Try again in a moment.")}
               </Alert>
             ) : s.bills.length > 0 ? (

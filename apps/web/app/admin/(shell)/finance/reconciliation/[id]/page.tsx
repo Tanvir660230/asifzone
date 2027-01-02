@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
-import { EmptyState } from "@/components/admin/empty-state";
+import { RecordNotShown } from "@/components/admin/record-not-shown";
 import { PageHeader } from "@/components/admin/page-header";
 import { MatchDialog } from "@/components/admin/finance/match-dialog";
 import { useCapabilities } from "@/hooks/use-capability";
@@ -38,7 +38,7 @@ export default function ReconciliationRunPage() {
   const complete = useMutation({ mutationFn: () => financeApi.completeReconciliation(id, notes), onSuccess: () => { refresh(); toast.success("Reconciliation completed"); }, onError: (err) => toast.error(getErrorMessage(err, "Can't complete yet")) });
   const abandon = useMutation({ mutationFn: () => financeApi.abandonReconciliation(id, notes.trim() || "Abandoned from the reconciliation screen"), onSuccess: () => { refresh(); toast.success("Abandoned — kept in the history"); }, onError: (err) => toast.error(getErrorMessage(err, "Couldn't abandon")) });
 
-  if (detail.isError) return <EmptyState icon={Scale} title="Reconciliation not found" />;
+  if (detail.isError && !detail.data) return <RecordNotShown error={detail.error} onRetry={() => void detail.refetch()} icon={Scale} goneTitle="This reconciliation isn't here" failedTitle="The reconciliation couldn't load" backHref="/admin/finance/reconciliation" backLabel="All reconciliations" />;
   const d = detail.data;
   if (!d) return null;
   const r = d.reconciliation;

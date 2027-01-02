@@ -2,6 +2,7 @@ import { Clock, CheckCircle2, Package, Truck, Home, XCircle, RotateCcw, Undo2, C
 import type { OrderStatusCount } from "@/lib/api/admin-analytics";
 import { orderStatusLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 // Covers every OrderStatus enum value (see schema.prisma) so a status never silently falls back to
 // the neutral/unstyled treatment — colors follow the same tone convention as orderStatusBadgeClass
@@ -32,7 +33,7 @@ export function OrderStatusBreakdown({ counts }: { counts: OrderStatusCount[] })
     return (
       <div className="flex flex-col items-center gap-2 py-10 text-center">
         <ClipboardList size={22} className="text-line-strong" />
-        <p className="text-sm text-fg-muted">No orders yet.</p>
+        <p className="text-sm text-fg-muted"><UiText>No orders yet.</UiText></p>
       </div>
     );
   }
@@ -69,7 +70,7 @@ export function OrderStatusBreakdown({ counts }: { counts: OrderStatusCount[] })
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-2xl font-semibold tabular-nums tracking-tight text-fg">{total}</span>
-          <span className="text-xs text-fg-subtle">orders</span>
+          <span className="text-xs text-fg-subtle"><UiText>orders</UiText></span>
         </div>
       </div>
 
@@ -85,7 +86,7 @@ export function OrderStatusBreakdown({ counts }: { counts: OrderStatusCount[] })
                 <Icon size={14} className={meta.text} />
               </div>
               <span className="w-28 shrink-0 truncate text-sm text-fg" title={label}>
-                {label}
+                <UiText>{label}</UiText>
               </span>
               <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-hover">
                 <div className={cn("h-full rounded-full transition-all duration-500 ease-smooth", meta.bar)} style={{ width: `${pct}%` }} />

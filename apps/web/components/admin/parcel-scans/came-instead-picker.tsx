@@ -11,6 +11,7 @@ import * as scansApi from "@/lib/api/parcel-scans";
 import { getErrorMessage } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { CameraScanner, type CameraFeedback } from "./camera-scanner";
+import { UiText } from "@/components/ui/ui-text";
 
 /** One of our items that came back in place of an ordered unit — sent with the receipt as `cameInstead`. */
 export interface CameInstead {
@@ -61,7 +62,7 @@ export function CameInsteadPicker({ wrong, value, onChange, itemName }: { wrong:
   return (
     <div className="mt-2 space-y-2 rounded-xl bg-warning-soft/60 p-3" data-testid="came-instead">
       <p className="text-xs font-medium text-fg">
-        What came back instead of {itemName}? <span className="font-normal text-fg-muted">The ordered piece stays with the customer until it comes back.</span>
+        What came back instead of {itemName}? <span className="font-normal text-fg-muted"><UiText>The ordered piece stays with the customer until it comes back.</UiText></span>
       </p>
 
       {value.length > 0 && (
@@ -112,9 +113,9 @@ export function CameInsteadPicker({ wrong, value, onChange, itemName }: { wrong:
           </div>
           {q.length >= 2 && (
             <ul role="listbox" aria-label="Items" className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-xl border border-line bg-surface py-1 shadow-float">
-              {results.isLoading && <li className="px-3 py-2 text-sm text-fg-muted">Searching…</li>}
-              {results.isError && <li className="px-3 py-2 text-sm text-danger-fg">Search failed — try again</li>}
-              {results.data?.variants.length === 0 && <li className="px-3 py-2 text-sm text-fg-muted">No item matches — if it isn&apos;t ours, describe it below</li>}
+              {results.isLoading && <li className="px-3 py-2 text-sm text-fg-muted"><UiText>Searching…</UiText></li>}
+              {results.isError && <li className="px-3 py-2 text-sm text-danger-fg"><UiText>Search failed — try again</UiText></li>}
+              {results.data?.variants.length === 0 && <li className="px-3 py-2 text-sm text-fg-muted"><UiText>No item matches — if it isn&apos;t ours, describe it below</UiText></li>}
               {results.data?.variants.map((v) => (
                 <li key={v.variantId} role="option" aria-selected={false}>
                   <button type="button" onClick={() => add(v)} className="w-full px-3 py-2 text-left text-sm hover:bg-accent/[0.04] focus-visible:bg-accent/[0.06] focus-visible:outline-none" data-testid="came-instead-option">
@@ -127,7 +128,7 @@ export function CameInsteadPicker({ wrong, value, onChange, itemName }: { wrong:
           )}
         </div>
       ) : (
-        <p className="text-xs text-fg-muted">Every wrong piece is named.</p>
+        <p className="text-xs text-fg-muted"><UiText>Every wrong piece is named.</UiText></p>
       )}
 
       {scanning && <CameraScanner title="Scan the item's sticker" feedback={feedback} onCode={(c) => void onScan(c)} onClose={() => setScanning(false)} />}

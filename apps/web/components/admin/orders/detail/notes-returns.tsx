@@ -12,6 +12,7 @@ import { approvalStatusBadgeVariant, formatPrice, formatStoreDate, orderStatusLa
 import type { OrderAttentionItem, OrderPermissions } from "../order-domain";
 import { DetailSection } from "./detail-section";
 import type { OrderDetailCommands } from "./use-order-detail-commands";
+import { UiText } from "@/components/ui/ui-text";
 
 /** 8 — internal notes (never shown to the customer). */
 export function NotesSection({ order, detail, perms }: { order: Order; detail: OrderDetailCommands; perms: OrderPermissions }) {
@@ -45,7 +46,7 @@ export function NotesSection({ order, detail, perms }: { order: Order; detail: O
           </div>
         </div>
       ) : (
-        <p className="whitespace-pre-line text-sm text-fg">{order.adminNotes || <span className="text-fg-subtle">No internal notes.</span>}</p>
+        <p className="whitespace-pre-line text-sm text-fg">{order.adminNotes || <span className="text-fg-subtle"><UiText>No internal notes.</UiText></span>}</p>
       )}
     </DetailSection>
   );
@@ -64,7 +65,7 @@ export function ReturnsSection({ order, perms }: { order: Order; perms: OrderPer
       actions={
         perms.returns && requests.some((r) => r.status === "PENDING") ? (
           <Link href="/admin/return-requests?status=PENDING" className="inline-flex items-center gap-1 text-sm font-medium text-info-fg hover:underline">
-            Review <ArrowRight size={13} aria-hidden="true" />
+            <UiText>Review</UiText> <ArrowRight size={13} aria-hidden="true" />
           </Link>
         ) : undefined
       }
@@ -73,7 +74,7 @@ export function ReturnsSection({ order, perms }: { order: Order; perms: OrderPer
         {requests.map((r) => (
           <li key={r.id} className="ui-inset p-3 text-sm">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium text-fg">{r.type === "EXCHANGE" ? "Exchange" : "Return"}</span>
+              <span className="font-medium text-fg"><UiText>{r.type === "EXCHANGE" ? "Exchange" : "Return"}</UiText></span>
               <Badge variant={approvalStatusBadgeVariant(r.status)} dot>
                 {r.status.charAt(0) + r.status.slice(1).toLowerCase()}
               </Badge>

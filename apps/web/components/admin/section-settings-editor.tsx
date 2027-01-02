@@ -13,6 +13,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { JumpChips } from "@/components/admin/jump-chips";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 export type SectionLevel = "store" | "template" | "product";
 
@@ -44,6 +45,7 @@ const CONTENT_HELP = {
 /** Turn sections on or off, reorder them, retitle them and (for text sections) write their words — at one level of the
  * store → template → product cascade. Anything left blank inherits from the level below and says so. */
 export function SectionSettingsEditor({ level, base, value, onChange, jumpChips }: SectionSettingsEditorProps) {
+  const t = useUiWords();
   const layerKey = LEVEL_KEY[level];
   // What the page would do without this level's choices (to label "inherited from …"), and with them (the display order).
   const inherited = new Map(resolveSections(base).map((s) => [s.key, s]));
@@ -75,7 +77,7 @@ export function SectionSettingsEditor({ level, base, value, onChange, jumpChips 
       {jumpChips && <JumpChips aria-label="Sections" sections={effective.map((s) => ({ id: `page-section-${s.key}`, label: s.label }))} />}
       {hasOrder && (
         <button type="button" className="text-xs text-fg-muted underline hover:text-fg" onClick={() => onChange(value.map((r) => ({ ...r, sortOrder: null })).filter((r) => !isEmptyOverride(r)))}>
-          Reset the order to {level === "store" ? "the default" : "what it inherits"}
+          <UiText>{level === "store" ? "Reset the order to the default" : "Reset the order to what it inherits"}</UiText>
         </button>
       )}
       <ol className="space-y-2">
@@ -97,11 +99,11 @@ export function SectionSettingsEditor({ level, base, value, onChange, jumpChips 
                     </button>
                   </div>
                   <div>
-                    <p className={cn("text-sm font-medium", s.enabled ? "text-fg" : "text-fg-muted")}>{s.label}</p>
+                    <p className={cn("text-sm font-medium", s.enabled ? "text-fg" : "text-fg-muted")}><UiText>{s.label}</UiText></p>
                     <p className="text-xs text-fg-subtle">
-                      {AREA_LABEL[s.area]}
+                      <UiText>{AREA_LABEL[s.area]}
                       {setHere ? " · set here" : ""}
-                      {!setHere && level !== "store" && base.source.enabled !== "default" ? ` · from ${SOURCE_LABEL[base.source.enabled]}` : ""}
+                      {!setHere && level !== "store" && base.source.enabled !== "default" ? ` · from ${SOURCE_LABEL[base.source.enabled]}` : ""}</UiText>
                     </p>
                   </div>
                 </div>
@@ -111,9 +113,9 @@ export function SectionSettingsEditor({ level, base, value, onChange, jumpChips 
                   className="h-8 w-44 text-xs"
                   aria-label={`${s.label} visibility`}
                 >
-                  <option value="">{level === "store" ? `Default (${base.enabled ? "shown" : "hidden"})` : `Inherit (${base.enabled ? "shown" : "hidden"})`}</option>
-                  <option value="true">Show</option>
-                  <option value="false">Hide</option>
+                  <option value=""><UiText>{level === "store" ? (base.enabled ? "Default (shown)" : "Default (hidden)") : base.enabled ? "Inherit (shown)" : "Inherit (hidden)"}</UiText></option>
+                  <option value="true"><UiText>Show</UiText></option>
+                  <option value="false"><UiText>Hide</UiText></option>
                 </Select>
               </div>
 
@@ -121,7 +123,7 @@ export function SectionSettingsEditor({ level, base, value, onChange, jumpChips 
                 <Input
                   value={row?.title ?? ""}
                   onChange={(e) => patch(s.key, { title: e.target.value })}
-                  placeholder={`Title — ${base.title}`}
+                  placeholder={`${t("Title")} — ${base.title}`}
                   className="h-8 text-xs"
                   aria-label={`${s.label} title`}
                   maxLength={80}
@@ -142,7 +144,7 @@ export function SectionSettingsEditor({ level, base, value, onChange, jumpChips 
                       aria-label={`${s.label} text`}
                     />
                   )}
-                  <p className="mt-0.5 text-xs text-fg-subtle">{CONTENT_HELP[s.contentType]}</p>
+                  <p className="mt-0.5 text-xs text-fg-subtle"><UiText>{CONTENT_HELP[s.contentType]}</UiText></p>
                 </div>
               )}
             </li>

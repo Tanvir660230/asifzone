@@ -16,6 +16,7 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import * as inventoryApi from "@/lib/api/inventory";
 import * as purchasingApi from "@/lib/api/purchasing";
 import { formatCount, formatPrice, formatPriceWhole } from "@/lib/format";
+import { FilterChip } from "@/components/admin/filters";
 import { cn } from "@/lib/utils";
 import type { AdjustStockPrefill } from "@/components/admin/adjust-stock-modal";
 import { Thumbnail } from "@/components/admin/thumbnail";
@@ -37,7 +38,6 @@ const STATE_BADGE: Record<State, { label: string; variant: "danger" | "warning" 
   UNLIMITED: { label: "Not tracked", variant: "neutral" },
 };
 
-const TAB_BASE = "flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors duration-fast ease-smooth";
 
 /**
  * Inventory › Stock levels (Blueprint V2 §O): one row per variant with what can still be sold (Available), what unshipped
@@ -89,19 +89,17 @@ export function StockLevels({ onAdjust, canAdjust }: { onAdjust: (prefill: Adjus
           {STATE_TABS.map((t) => {
             const on = state === t.id;
             return (
-              <button
+              <FilterChip
                 key={t.label}
-                type="button"
-                aria-pressed={on}
+                on={on}
+                count={data && formatCount(data.counts[t.countKey])}
                 onClick={() => {
                   setState(t.id);
                   setPage(1);
                 }}
-                className={cn(TAB_BASE, on ? "bg-accent/[0.08] text-fg" : "text-fg-muted hover:bg-accent/[0.04] hover:text-fg")}
               >
                 {t.label}
-                {data && <span className="tabular-nums text-fg-subtle">{formatCount(data.counts[t.countKey])}</span>}
-              </button>
+              </FilterChip>
             );
           })}
         </div>

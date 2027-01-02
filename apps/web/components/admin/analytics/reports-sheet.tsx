@@ -6,6 +6,7 @@ import { Boxes, Download, FileSpreadsheet, TrendingUp, Users } from "lucide-reac
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import * as analyticsApi from "@/lib/api/admin-analytics";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 const REPORTS = [
   {
@@ -32,6 +33,7 @@ const REPORTS = [
 ];
 
 function ReportsSheetInner() {
+  const t = useUiWords();
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -51,17 +53,17 @@ function ReportsSheetInner() {
       </Button>
       <Drawer open={open} onClose={() => setOpen(false)} title="Reports" widthClassName="max-w-lg">
         <div className="space-y-4 px-6 py-5 max-sm:px-4">
-          <p className="text-sm text-fg-muted">The data behind Analytics as CSV. Orders and Products have their own filtered exports on their lists.</p>
+          <p className="text-sm text-fg-muted"><UiText>The data behind Analytics as CSV. Orders and Products have their own filtered exports on their lists.</UiText></p>
           <ul className="ui-inset divide-y divide-line-subtle">
             {REPORTS.map((r) => (
               <li key={r.id} className="flex items-start gap-3 p-4">
                 <r.icon size={18} className="mt-0.5 shrink-0 text-fg-muted" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-fg">{r.title}</p>
-                  <p className="mt-0.5 text-sm text-fg-muted">{r.description}</p>
+                  <p className="text-sm font-medium text-fg"><UiText>{r.title}</UiText></p>
+                  <p className="mt-0.5 text-sm text-fg-muted"><UiText>{r.description}</UiText></p>
                 </div>
-                <a href={r.href} className={buttonVariants({ variant: "outline", size: "sm" })} aria-label={`Download ${r.title} as CSV`}>
-                  <Download size={14} aria-hidden="true" /> CSV
+                <a href={r.href} className={buttonVariants({ variant: "outline", size: "sm" })} aria-label={t("Download {report} as CSV").replace("{report}", t(r.title))}>
+                  <Download size={14} aria-hidden="true" /> <UiText>CSV</UiText>
                 </a>
               </li>
             ))}

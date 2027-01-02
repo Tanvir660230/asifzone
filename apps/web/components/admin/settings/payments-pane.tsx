@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { IntegrationsHint } from "@/components/admin/settings/settings-helpers";
 import type { SettingsPaneContext } from "@/components/admin/settings/settings-context";
+import { UiText } from "@/components/ui/ui-text";
 
 /** Settings › Payments — sections of the page's one form; each section saves on its own (the page's sectionFooter). */
 export function PaymentsPane({ ctx }: { ctx: SettingsPaneContext }) {
@@ -16,9 +17,9 @@ export function PaymentsPane({ ctx }: { ctx: SettingsPaneContext }) {
       <section id="settings-section-payments" className="ui-settings-card">
         <div className="ui-settings-card-head">
           <div>
-            <h2 className="ui-settings-card-title">Payment methods at checkout</h2>
+            <h2 className="ui-settings-card-title"><UiText>Payment methods at checkout</UiText></h2>
             <p className="ui-settings-card-desc">
-              Toggle Cash on Delivery or online payment anytime — at least one method must remain active.
+              <UiText>Toggle Cash on Delivery or online payment anytime — at least one method must remain active.</UiText>
             </p>
           </div>
         </div>
@@ -28,10 +29,10 @@ export function PaymentsPane({ ctx }: { ctx: SettingsPaneContext }) {
             <div className="ui-setting-row-head">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm font-semibold text-fg">Cash on Delivery</p>
-                  <Badge variant={codEnabled ? "success" : "neutral"}>{codEnabled ? "Active" : "Off"}</Badge>
+                  <p className="text-sm font-semibold text-fg"><UiText>Cash on Delivery</UiText></p>
+                  <Badge variant={codEnabled ? "success" : "neutral"}><UiText>{codEnabled ? "Active" : "Off"}</UiText></Badge>
                 </div>
-                <p className="ui-field-hint">Customers pay in cash when the parcel arrives.</p>
+                <p className="ui-field-hint"><UiText>Customers pay in cash when the parcel arrives.</UiText></p>
               </div>
               <Controller
                 control={control}
@@ -53,12 +54,12 @@ export function PaymentsPane({ ctx }: { ctx: SettingsPaneContext }) {
             <div className="ui-setting-row-head">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm font-semibold text-fg">Online Payment (SSLCommerz)</p>
+                  <p className="text-sm font-semibold text-fg"><UiText>Online Payment (SSLCommerz)</UiText></p>
                   <Badge variant={onlinePaymentEnabled ? "success" : gateways.loaded && !gateways.payments.SSLCOMMERZ ? "warning" : "neutral"}>
-                    {onlinePaymentEnabled ? "Active" : gateways.loaded && !gateways.payments.SSLCOMMERZ ? "Not connected" : "Off"}
+                    <UiText>{onlinePaymentEnabled ? "Active" : gateways.loaded && !gateways.payments.SSLCOMMERZ ? "Not connected" : "Off"}</UiText>
                   </Badge>
                 </div>
-                <p className="ui-field-hint">bKash, Nagad &amp; Card via SSLCommerz.</p>
+                <p className="ui-field-hint"><UiText>bKash, Nagad &amp; Card via SSLCommerz.</UiText></p>
                 {gateways.loaded && !gateways.payments.SSLCOMMERZ && <IntegrationsHint />}
               </div>
               <Controller
@@ -81,12 +82,12 @@ export function PaymentsPane({ ctx }: { ctx: SettingsPaneContext }) {
             <div className="ui-setting-row-head">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm font-semibold text-fg">Online Payment (EPS-PG)</p>
+                  <p className="text-sm font-semibold text-fg"><UiText>Online Payment (EPS-PG)</UiText></p>
                   <Badge variant={epsPaymentEnabled ? "success" : gateways.loaded && !gateways.payments.EPS_PG ? "warning" : "neutral"}>
-                    {epsPaymentEnabled ? "Active" : gateways.loaded && !gateways.payments.EPS_PG ? "Not connected" : "Off"}
+                    <UiText>{epsPaymentEnabled ? "Active" : gateways.loaded && !gateways.payments.EPS_PG ? "Not connected" : "Off"}</UiText>
                   </Badge>
                 </div>
-                <p className="ui-field-hint">bKash, Nagad &amp; Card via EPS.</p>
+                <p className="ui-field-hint"><UiText>bKash, Nagad &amp; Card via EPS.</UiText></p>
                 {gateways.loaded && !gateways.payments.EPS_PG && <IntegrationsHint />}
               </div>
               <Controller
@@ -106,7 +107,7 @@ export function PaymentsPane({ ctx }: { ctx: SettingsPaneContext }) {
           </div>
 
           {!codEnabled && !onlinePaymentEnabled && !epsPaymentEnabled && (
-            <p className="ui-field-error">At least one payment method must stay enabled.</p>
+            <p className="ui-field-error"><UiText>At least one payment method must stay enabled.</UiText></p>
           )}
         </div>
         {sectionFooter("payments")}
@@ -115,8 +116,8 @@ export function PaymentsPane({ ctx }: { ctx: SettingsPaneContext }) {
       <section id="settings-section-tax" className="ui-settings-card">
         <div className="ui-settings-card-head">
           <div>
-            <h2 className="ui-settings-card-title">Tax &amp; VAT</h2>
-            <p className="ui-settings-card-desc">Applied live at checkout by the central tax engine.</p>
+            <h2 className="ui-settings-card-title"><UiText>Tax &amp; VAT</UiText></h2>
+            <p className="ui-settings-card-desc"><UiText>Applied live at checkout by the central tax engine.</UiText></p>
           </div>
         </div>
 
@@ -124,8 +125,8 @@ export function PaymentsPane({ ctx }: { ctx: SettingsPaneContext }) {
           <div className="ui-setting-row" data-enabled={taxEnabled ? "true" : undefined}>
             <div className="ui-setting-row-head">
               <div>
-                <p className="text-sm font-semibold text-fg">Enable tax on new products by default</p>
-                <p className="ui-field-hint">Applies the default VAT rate below unless a product overrides it.</p>
+                <p className="text-sm font-semibold text-fg"><UiText>Enable tax on new products by default</UiText></p>
+                <p className="ui-field-hint"><UiText>Applies the default VAT rate below unless a product overrides it.</UiText></p>
               </div>
               <Controller
                 control={control}
@@ -156,7 +157,7 @@ export function PaymentsPane({ ctx }: { ctx: SettingsPaneContext }) {
 
               {/* D10: stored on the central tax config (TaxSetting), applied by the tax engine — shipping is VAT-inclusive. */}
               <div className="ui-card flex items-center justify-between gap-3 px-3.5 py-2.5">
-                <span className="text-sm text-fg">Shipping fee includes VAT</span>
+                <span className="text-sm text-fg"><UiText>Shipping fee includes VAT</UiText></span>
                 <Controller
                   control={control}
                   name="shippingTaxable"
@@ -180,8 +181,8 @@ export function PaymentsPane({ ctx }: { ctx: SettingsPaneContext }) {
       <section id="settings-section-rewards" className="ui-settings-card">
         <div className="ui-settings-card-head">
           <div>
-            <h2 className="ui-settings-card-title">Customer rewards</h2>
-            <p className="ui-settings-card-desc">Loyalty points earned automatically on completed orders.</p>
+            <h2 className="ui-settings-card-title"><UiText>Customer rewards</UiText></h2>
+            <p className="ui-settings-card-desc"><UiText>Loyalty points earned automatically on completed orders.</UiText></p>
           </div>
         </div>
 
@@ -194,7 +195,7 @@ export function PaymentsPane({ ctx }: { ctx: SettingsPaneContext }) {
             placeholder="0 disables rewards"
             {...register("rewardPointsPerCurrency", { valueAsNumber: true })}
           />
-          <p className="ui-field-hint">Set to 0 to turn off customer reward points.</p>
+          <p className="ui-field-hint"><UiText>Set to 0 to turn off customer reward points.</UiText></p>
           {errors.rewardPointsPerCurrency && <p className="ui-field-error">{errors.rewardPointsPerCurrency.message}</p>}
         </div>
         {sectionFooter("rewards")}

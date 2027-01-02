@@ -146,7 +146,7 @@ export default function SizeGuidesPage() {
       </p>
 
       {isLoading && <p className="text-fg-subtle">Loading…</p>}
-      {!isLoading && guides.length === 0 && <EmptyState icon={Ruler} title="No size guides yet" description="Create one, then attach it to a template." />}
+      {data && guides.length === 0 && <EmptyState icon={Ruler} title="No size guides yet" description="Create one, then attach it to a template." />}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {guides.map((g) => (

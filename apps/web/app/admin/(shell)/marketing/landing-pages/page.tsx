@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Copy, ExternalLink, Megaphone, Plus } from "lucide-react";
 import type { LandingPageSummary, Product, ProductListExtras } from "@clothing-brand/shared";
+import { ErrorPanelMark } from "@/components/ui/error-panel-mark";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
@@ -25,6 +26,7 @@ import * as landingApi from "@/lib/api/admin-landing-pages";
 import { listProducts } from "@/lib/api/products";
 import { formatPrice, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 type Row = Product & ProductListExtras;
 const PAGE_SIZE = 25;
@@ -166,7 +168,7 @@ function CampaignPages({ byPath, onNew }: { byPath: Map<string, string[]>; onNew
         ),
     },
     { id: "campaigns", header: "Ads sending people here", label: "Ads", card: "hidden", cell: (p) => <AdsCell names={byPath.get(lpPath(p.slug)) ?? []} /> },
-    { id: "updated", header: "Edited", card: "hidden", cell: (p) => <span className="text-sm text-fg-muted">{timeAgo(p.updatedAt)}</span> },
+    { id: "updated", header: "Edited", card: "hidden", cell: (p) => <span className="text-sm text-fg-muted"><UiText>{timeAgo(p.updatedAt)}</UiText></span> },
     {
       id: "actions",
       header: <span className="sr-only">Actions</span>,
@@ -194,7 +196,7 @@ function CampaignPages({ byPath, onNew }: { byPath: Map<string, string[]>; onNew
           <option value="30">Last 30 days</option>
           <option value="90">Last 90 days</option>
         </Select>
-        {stats.isError && <span className="text-sm text-fg-muted">Couldn&apos;t load the results. <button type="button" className="text-accent underline" onClick={() => void stats.refetch()}>Retry</button></span>}
+        {stats.isError && <span className="text-sm text-fg-muted"><ErrorPanelMark />Couldn&apos;t load the results. <button type="button" className="text-accent underline" onClick={() => void stats.refetch()}>Retry</button></span>}
       </div>
       <SummaryStrip
         loading={stats.isLoading}

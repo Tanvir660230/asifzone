@@ -161,7 +161,7 @@ test("settlements: a COD payout with the statement's fee — idempotent save, po
   expect(await open()).toBe(0);
   const bankAfter = (await api(owner, "GET", `/financial-accounts/${bank.id}`)).body.currentBalance as number;
   expect(Math.round((bankAfter - bank.currentBalance) * 100) / 100).toBe(fx.cod.total - 60);
-  await owner.getByLabel("Clearing account").selectOption(codClearing);
+  await owner.getByLabel("Courier or gateway", { exact: true }).selectOption(codClearing);
   await expect(owner.getByTestId("clearing-balance")).toBeVisible();
   await shot(owner, "p3-settlements-posted");
 

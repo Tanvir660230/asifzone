@@ -1,56 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import type { AdminRoleName } from "@clothing-brand/shared";
+import { Select } from "@/components/ui/select";
+import { permissionWords } from "@/lib/admin/permission-words";
 import { listAdmins } from "@/lib/auth";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
-/** Permissions in plain words. The role map itself comes from the API (GET /api/auth/admins → roles), so this can't drift
- * from what the API enforces; a permission without a label is shown by its name rather than hidden. */
-const LABEL: Record<string, string> = {
-  "users.manage": "Invite admins and change their roles",
-  "audit.read": "Read the audit log",
-  "settings.manage": "Change store settings and branding",
-  "storefront.configure": "Edit redirects and social links",
-  "catalog.configure": "Set up product types, templates and guides",
-  "products.import": "Import products from a file",
-  "catalog.purge": "Permanently delete products and categories",
-  "promotions.purge": "Permanently delete coupons",
-  "orders.delete": "Trash, restore and permanently delete orders",
-  "orders.escalations": "Decide on escalated confirmation calls (one more try, phone fixed)",
-  "parcels.scan": "Scan parcels out to the courier and back in",
-  "ai.use": "Use the AI assistant",
-  "ai.execute": "Confirm changes the assistant proposes",
-  "ops.repair": "Run repairs in System health",
-  "inventory.approve": "Approve stock count losses over the limit",
-  // the books (docs/FINANCE_PHASE_1.md §7)
-  "finance.read": "See the books, statements and finance reports",
-  "finance.transact": "Record money movements, expenses and draft journals",
-  "finance.post": "Post journals and approve money movements",
-  "finance.reverse": "Reverse posted journals and pay runs",
-  "finance.configure": "Set up accounts, money accounts and partners",
-  "finance.period_close": "Close and reopen accounting months",
-  "finance.reconcile": "Run finance checks and reconcile bank statements",
-  "finance.approve_high_value": "Approve large payments",
-  "finance.sensitive": "See salaries, payroll and partners' balances",
-  "suppliers.read": "See suppliers",
-  "suppliers.manage": "Add and edit suppliers",
-  "purchasing.read": "See purchase orders and goods receipts",
-  "purchasing.manage": "Draft purchase orders and supplier returns",
-  "purchasing.approve": "Approve purchase orders and supplier returns",
-  "ap.read": "See supplier bills and what is owed",
-  "ap.manage": "Enter supplier bills and pay suppliers",
-  "costing.read": "See stock values and product costs",
-  "costing.adjust": "Revalue stock and run the valuation cutover",
-  "manufacturing.read": "See production",
-  "manufacturing.manage": "Plan production and record its costs",
-  "manufacturing.approve": "Approve and close production orders",
-};
-const FINANCE_INTRO: Record<string, string> = {
-  FINANCE_ADMIN: "runs the books, purchasing and production — nothing else in the Store Console. Can:",
-  ACCOUNTANT: "keeps the books day to day — nothing else in the Store Console. Can:",
-  FINANCE_VIEWER: "reads the books and reports, and changes nothing. Can:",
-};
-/** Display names of the roles — the one list the account menu, the Team page and the forms use (naming only; what a role
- * may do comes from the API's role map). */
+/** The built-in roles: naming only. What a role may do comes from the API's role map (GET /api/auth/admins → roles). */
 export const ROLE_NAMES: Record<string, string> = {
   OWNER: "Owner",
   STAFF: "Staff",
@@ -59,35 +16,81 @@ export const ROLE_NAMES: Record<string, string> = {
   ACCOUNTANT: "Accountant",
   FINANCE_VIEWER: "Finance viewer",
 };
-/** A store role that also keeps the books (MANAGER) says so; plain STAFF doesn't touch them. */
-const STORE_INTRO: Record<string, string> = {
+export const ROLE_HINTS: Record<string, string> = {
+  STAFF: "Runs the store, no books",
+  MANAGER: "Store and books, not staff or settings",
+  OWNER: "Everything",
+  FINANCE_ADMIN: "Books only",
+  ACCOUNTANT: "Books only. Records, can't post",
+  FINANCE_VIEWER: "Books only. Looks, changes nothing",
+};
+const ROLE_ORDER: AdminRoleName[] = ["STAFF", "MANAGER", "OWNER", "FINANCE_ADMIN", "ACCOUNTANT", "FINANCE_VIEWER"];
+
+/** What a person's role is called: the store's own role when they have one, else the built-in one. */
+export const roleName = (who: { role: string; ownRole?: { name: string } | null }, t: (phrase: string) => string = (phrase) => phrase) =>
+  who.ownRole?.name ?? t(ROLE_NAMES[who.role] ?? who.role);
+
+const INTRO: Record<string, string> = {
+  STAFF: "runs the store day to day — orders, products, stock, customers, marketing and payments — but can’t:",
   MANAGER: "runs the store and the books day to day — orders, products, stock, customers, marketing, payments and finance entries — but can’t:",
+  FINANCE_ADMIN: "runs the books, purchasing and production — nothing else in the Store Console. Can:",
+  ACCOUNTANT: "keeps the books day to day — nothing else in the Store Console. Can:",
+  FINANCE_VIEWER: "reads the books and reports, and changes nothing. Can:",
 };
 
-/** Blueprint V2 security: the invite and edit forms show what the chosen role can do. Reads the role catalog from the same
- * query the Team page already made (no second request). */
-export function RoleSummary({ role }: { role: string }) {
-  const catalog = useQuery({ queryKey: ["admin-team"], queryFn: listAdmins });
-  const roles = catalog.data?.roles ?? [];
-  const entry = new Map(roles.map((r) => [r.role, r])).get(role); // the catalog entry of the role being chosen
-  if (!entry) return null;
-  const store = roles.find((r) => r.kind === "STORE");
-  const keys = entry.kind === "ALL" ? store?.lacks ?? [] : entry.kind === "STORE" ? entry.lacks : entry.permissions.filter((p) => p in LABEL);
-  const items = [...new Set(keys.map((p) => LABEL[p] ?? p))];
+interface RoleChoice {
+  role: AdminRoleName;
+  ownRoleId: string | null;
+}
+
+/** The role picker of the invite and edit forms: the store's own roles first, then the built-in ones, with what the
+ * picked one may do. Reads the Team page's own query (no second request). */
+export function RoleField({ id, value, onChange }: { id: string; value: RoleChoice; onChange: (value: RoleChoice) => void }) {
+  const { data } = useQuery({ queryKey: ["admin-team"], queryFn: listAdmins });
+  const t = useUiWords();
+  const own = data?.ownRoles ?? [];
+  const builtIn = ROLE_ORDER.map((r) => <option key={r} value={r}>{t(ROLE_NAMES[r] ?? r)} — {t(ROLE_HINTS[r] ?? "")}</option>);
   return (
-    <div className="rounded-xl bg-surface-muted px-3.5 py-3 text-sm text-fg-muted" aria-live="polite">
-      <p>
-        <span className="font-medium text-fg">{ROLE_NAMES[entry.role] ?? entry.role}:</span>{" "}
-        {entry.kind === "ALL"
-          ? <>everything in the Store Console, including what Staff can&rsquo;t do:</>
-          : entry.kind === "STORE"
-            ? STORE_INTRO[entry.role] ?? <>runs the store day to day — orders, products, stock, customers, marketing and payments — but can&rsquo;t:</>
-            : FINANCE_INTRO[entry.role] ?? "Can:"}
-      </p>
+    <>
+      <Select
+        id={id}
+        value={value.ownRoleId ?? value.role}
+        onChange={(e) => {
+          const picked = own.find((r) => r.id === e.target.value);
+          onChange(picked ? { role: picked.basedOn, ownRoleId: picked.id } : { role: e.target.value as AdminRoleName, ownRoleId: null });
+        }}
+      >
+        {own.length === 0 ? builtIn : (
+          <>
+            <optgroup label={t("Your roles")}>{own.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</optgroup>
+            <optgroup label={t("Built-in roles")}>{builtIn}</optgroup>
+          </>
+        )}
+      </Select>
+      <div className="mt-2"><RoleSummary {...value} /></div>
+    </>
+  );
+}
+
+function RoleSummary({ role, ownRoleId }: RoleChoice) {
+  const t = useUiWords();
+  const { data } = useQuery({ queryKey: ["admin-team"], queryFn: listAdmins });
+  const own = data?.ownRoles.find((r) => r.id === ownRoleId);
+  const entry = new Map(data?.roles.map((r) => [r.role, r])).get(role); // the catalog entry of the role being picked
+  if (!own && !entry) return null;
+  const store = data?.roles.find((r) => r.kind === "STORE");
+  const said = own
+    ? { name: own.name, intro: "can only do this:", powers: own.permissions as string[] }
+    : {
+        name: t(ROLE_NAMES[role] ?? role),
+        intro: entry!.kind === "ALL" ? "everything in the Store Console, including what Staff can’t do:" : INTRO[role] ?? "Can:",
+        powers: entry!.kind === "ALL" ? store?.lacks ?? [] : entry!.kind === "STORE" ? entry!.lacks : entry!.permissions,
+      };
+  return (
+    <div className="rounded-xl bg-surface-muted px-3.5 py-3 text-sm text-fg-muted" aria-live="polite" data-testid="role-summary">
+      <p><span className="font-medium text-fg">{said.name}:</span> <UiText>{said.intro}</UiText></p>
       <ul className="mt-1.5 grid list-disc gap-x-6 gap-y-0.5 pl-5 sm:grid-cols-2">
-        {items.map((label) => (
-          <li key={label}>{label}</li>
-        ))}
+        {[...new Set(said.powers.map(permissionWords))].map((words) => <li key={words}><UiText>{words}</UiText></li>)}
       </ul>
     </div>
   );

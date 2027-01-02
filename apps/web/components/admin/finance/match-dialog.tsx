@@ -16,6 +16,7 @@ import * as financeApi from "@/lib/api/finance";
 import type { BankTransaction, FinancialAccount } from "@/lib/api/finance";
 import { formatPrice } from "@/lib/format";
 import { counterAccountsFor } from "./money-movement-dialog";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * Matching one statement line (docs/FINANCE_PHASE_2.md §4): pair it with ledger lines of the same account (partially if
@@ -84,13 +85,13 @@ export function MatchDialog({ line: given, accounts, reconciliationId, onClose }
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <span className={moneyIn ? "font-semibold tabular-nums text-success-fg" : "font-semibold tabular-nums text-fg"}>{moneyIn ? "+" : "−"}{formatPrice(Math.abs(line.amount))}</span>
           <Badge variant={line.status === "MATCHED" || line.status === "RECONCILED" ? "success" : line.status === "ADJUSTMENT_REQUIRED" ? "danger" : "warning"}>{line.status.replace("_", " ").toLowerCase()}</Badge>
-          {line.unmatchedAmount > 0 && <span className="text-fg-muted">Unmatched {formatPrice(line.unmatchedAmount)}</span>}
-          {line.reference && <span className="text-fg-muted">Ref {line.reference}</span>}
+          {line.unmatchedAmount > 0 && <span className="text-fg-muted"><UiText>Unmatched {formatPrice(line.unmatchedAmount)}</UiText></span>}
+          {line.reference && <span className="text-fg-muted"><UiText>Ref {line.reference}</UiText></span>}
         </div>
 
         {line.matches.length > 0 && (
           <section>
-            <h3 className="ui-group-label mb-2">Matches</h3>
+            <h3 className="ui-group-label mb-2"><UiText>Matches</UiText></h3>
             <ul className="ui-inset divide-y divide-line-subtle text-sm">
               {line.matches.map((m) => (
                 <li key={m.id} className="flex items-center justify-between gap-3 px-3 py-2">
@@ -109,21 +110,21 @@ export function MatchDialog({ line: given, accounts, reconciliationId, onClose }
           </section>
         )}
 
-        {final && <Alert variant="success" title="Reconciled">This line was covered by a completed reconciliation; its matches are final.</Alert>}
+        {final && <Alert variant="success" title="Reconciled"><UiText>This line was covered by a completed reconciliation; its matches are final.</UiText></Alert>}
 
         {!final && line.unmatchedAmount > 0 && (
           <section>
-            <h3 className="ui-group-label mb-2">In the books ({moneyIn ? "money in" : "money out"}, not yet matched)</h3>
-            {candidates.isLoading && <p className="text-sm text-fg-muted">Looking…</p>}
-            {candidates.data?.candidates.length === 0 && <p className="text-sm text-fg-muted">Nothing in the books matches. If the bank is right, resolve it with an adjustment below.</p>}
+            <h3 className="ui-group-label mb-2"><UiText>In the books ({moneyIn ? "money in" : "money out"}, not yet matched)</UiText></h3>
+            {candidates.isLoading && <p className="text-sm text-fg-muted"><UiText>Looking…</UiText></p>}
+            {candidates.data?.candidates.length === 0 && <p className="text-sm text-fg-muted"><UiText>Nothing in the books matches. If the bank is right, resolve it with an adjustment below.</UiText></p>}
             <ul className="ui-inset divide-y divide-line-subtle text-sm" data-testid="match-candidates">
               {candidates.data?.candidates.map((c) => (
                 <li key={c.journalLineId} className="flex flex-wrap items-center gap-3 px-3 py-2">
                   <span className="flex-1 text-fg">
                     #{c.number} {c.entryDate} · {c.description}
-                    {c.exactAmount && <Badge variant="success" className="ml-2">same amount</Badge>}
+                    {c.exactAmount && <Badge variant="success" className="ml-2"><UiText>same amount</UiText></Badge>}
                   </span>
-                  <span className="tabular-nums text-fg">{formatPrice(Math.abs(c.remaining))} open</span>
+                  <span className="tabular-nums text-fg"><UiText>{formatPrice(Math.abs(c.remaining))} open</UiText></span>
                   <Input
                     aria-label="Amount to match"
                     className="h-8 w-28"
@@ -144,16 +145,16 @@ export function MatchDialog({ line: given, accounts, reconciliationId, onClose }
         {!final && line.unmatchedAmount > 0 && (
           <section className="ui-inset space-y-3 p-4">
             <div className="flex items-center justify-between gap-3">
-              <h3 className="ui-group-label">Resolve with an adjustment</h3>
+              <h3 className="ui-group-label"><UiText>Resolve with an adjustment</UiText></h3>
               <Button size="sm" variant="ghost" loading={flag.isPending} onClick={() => flag.mutate(!line.adjustmentRequired)}>
                 {line.adjustmentRequired ? "Clear the flag" : "Flag: adjustment required"}
               </Button>
             </div>
-            <p className="text-xs text-fg-muted">Posts a journal of {formatPrice(line.unmatchedAmount)} {moneyIn ? "into" : "out of"} this account against the account you choose, and matches it to this line. The original line stays as it is.</p>
+            <p className="text-xs text-fg-muted"><UiText>Posts a journal of {formatPrice(line.unmatchedAmount)} {moneyIn ? "into" : "out of"} this account against the account you choose, and matches it to this line. The original line stays as it is.</UiText></p>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field htmlFor="adj-counter" label="Against" required>
                 <Select id="adj-counter" value={counter} onChange={(e) => setCounter(e.target.value)}>
-                  <option value="">Choose… (bank charges, interest income…)</option>
+                  <option value=""><UiText>Choose… (bank charges, interest income…)</UiText></option>
                   {counters.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.code} {a.name}

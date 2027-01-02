@@ -18,6 +18,7 @@ import type { OpsCountKey, OpsCounts, OpsDailyRow, OpsPulse } from "@/lib/api/ad
 import type { OrderOpsEvent } from "@/lib/api/admin-orders";
 import { formatBusinessDate, formatCount, formatPrice, formatStoreTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 /** The orders list filtered to the orders that reached `event` on `date` — exactly the set a pulse number counted. */
 function opsHref(event: OrderOpsEvent, date: string) {
@@ -44,24 +45,25 @@ const pct = (r: number | null) => (r === null ? "—" : `${Math.round(r * 100)}%
 
 /** The eighth tile: delivery success, compared in percentage points (a rate's % change would read oddly). */
 function DeliveryRateTile({ pulse }: { pulse: OpsPulse }) {
+  const t = useUiWords();
+  const day = t(weekdayShort(pulse.date));
   const rate = deliveryRate(pulse.day);
   const usual = deliveryRate(pulse.typical);
   const diff = rate !== null && usual !== null ? Math.round((rate - usual) * 100) : null;
   return (
     <Card className="flex h-full flex-col gap-1.5 p-3.5 sm:p-4">
-      <p className="text-sm font-medium text-fg-muted" title="Delivered in full ÷ parcels delivered, part delivered or refused that day">
-        Delivery success
+      <p className="text-sm font-medium text-fg-muted" title={t("Delivered in full ÷ parcels delivered, part delivered or refused that day")}>
+        <UiText>Delivery success</UiText>
       </p>
       <p className="text-2xl font-semibold leading-tight tracking-tight tabular-nums text-fg sm:text-2xl">{pct(rate)}</p>
       <p className="text-xs">
         {diff === null ? (
-          <span className="text-fg-muted">{rate === null ? "no parcels finished" : "no usual to compare"}</span>
+          <span className="text-fg-muted"><UiText>{rate === null ? "no parcels finished" : "no usual to compare"}</UiText></span>
         ) : Math.abs(diff) < 3 ? (
-          <span className="text-fg-muted">about a usual {weekdayShort(pulse.date)}</span>
+          <span className="text-fg-muted">{t("about a usual {day}").replace("{day}", day)}</span>
         ) : (
           <span className={cn("font-semibold", diff > 0 ? "text-success-fg" : "text-danger-fg")}>
-            {diff > 0 ? "+" : "−"}
-            {Math.abs(diff)} pts <span className="font-normal text-fg-muted">vs a usual {weekdayShort(pulse.date)}</span>
+            <UiText>{diff > 0 ? "+" : "−"}{Math.abs(diff)} pts</UiText> <span className="font-normal text-fg-muted">{t("vs a usual {day}").replace("{day}", day)}</span>
           </span>
         )}
       </p>
@@ -80,16 +82,19 @@ function changePct(value: number, base: number): number | null {
   return ((value - base) / base) * 100;
 }
 
-function ChangeNote({ value, base, lowerIsBetter, against }: { value: number; base: number; lowerIsBetter?: boolean; against: string }) {
+/** `day`: the weekday the usual is for. */
+function ChangeNote({ value, base, lowerIsBetter, day }: { value: number; base: number; lowerIsBetter?: boolean; day: string }) {
+  const t = useUiWords();
+  const say = (phrase: string) => t(phrase).replace("{day}", t(day));
   const pct = changePct(value, base);
-  if (pct === null) return <span className="text-fg-muted">{value > 0 ? `none ${against}` : `same as ${against}`}</span>;
+  if (pct === null) return <span className="text-fg-muted">{value > 0 ? say("none a usual {day}") : say("same as a usual {day}")}</span>;
   // Under one order apart (0 vs a usual 0.3) or within 10% isn't a change worth colouring.
-  if (Math.abs(pct) < 10 || Math.abs(value - base) < 1) return <span className="text-fg-muted">about {against}</span>;
+  if (Math.abs(pct) < 10 || Math.abs(value - base) < 1) return <span className="text-fg-muted">{say("about a usual {day}")}</span>;
   const good = lowerIsBetter ? pct < 0 : pct > 0;
   return (
     <span className={cn("font-semibold", good ? "text-success-fg" : "text-danger-fg")}>
       {pct > 0 ? "+" : "−"}
-      {Math.abs(pct).toFixed(0)}% <span className="font-normal text-fg-muted">vs {against}</span>
+      {Math.abs(pct).toFixed(0)}% <span className="font-normal text-fg-muted">{say("vs a usual {day}")}</span>
     </span>
   );
 }
@@ -97,10 +102,11 @@ function ChangeNote({ value, base, lowerIsBetter, against }: { value: number; ba
 /** Yesterday / same weekday last week / usual — three columns, or three label-value rows on a phone where three
  * labels side by side would run into each other. */
 function Comparisons({ date, yesterday, lastWeek, usual }: { date: string; yesterday: string; lastWeek: string; usual: string }) {
+  const t = useUiWords();
   const items: Array<[string, string]> = [
-    ["Yesterday", yesterday],
-    [`Last ${weekdayShort(date)}`, lastWeek],
-    ["Usual", usual],
+    [t("Yesterday"), yesterday],
+    [t("Last {day}").replace("{day}", t(weekdayShort(date))), lastWeek],
+    [t("Usual"), usual],
   ];
   return (
     <dl className="mt-auto grid grid-cols-1 gap-0.5 border-t border-line pt-2 text-xs tabular-nums sm:grid-cols-[auto_auto_auto] sm:justify-between sm:gap-1">
@@ -115,29 +121,30 @@ function Comparisons({ date, yesterday, lastWeek, usual }: { date: string; yeste
 }
 
 function PulseTile({ pulse, tile }: { pulse: OpsPulse; tile: (typeof TILES)[number] }) {
+  const t = useUiWords();
   const { key, label, hint, lowerIsBetter, ordersHref } = tile;
   const value = pulse.day[key];
   const body = (
     <Card className={cn("flex h-full flex-col gap-1.5 p-3.5 sm:p-4", ordersHref && "transition-colors duration-fast hover:border-line-strong")}>
       <div className="flex items-start justify-between gap-2">
-        <p className="text-sm font-medium text-fg-muted" title={hint}>
-          {label}
+        <p className="text-sm font-medium text-fg-muted" title={t(hint)}>
+          <UiText>{label}</UiText>
         </p>
         {ordersHref && <ArrowUpRight size={14} className="shrink-0 text-fg-subtle" aria-hidden />}
       </div>
       <p className="text-2xl font-semibold leading-tight tracking-tight tabular-nums text-fg sm:text-2xl">{formatCount(value)}</p>
       {key === "booked" && pulse.day.booked_cod_value > 0 && (
-        <p className="text-xs tabular-nums text-fg-muted">{formatPrice(pulse.day.booked_cod_value)} to collect</p>
+        <p className="text-xs tabular-nums text-fg-muted"><UiText>{formatPrice(pulse.day.booked_cod_value)} to collect</UiText></p>
       )}
       <p className="text-xs">
-        <ChangeNote value={value} base={pulse.typical[key]} lowerIsBetter={lowerIsBetter} against={`a usual ${weekdayShort(pulse.date)}`} />
+        <ChangeNote value={value} base={pulse.typical[key]} lowerIsBetter={lowerIsBetter} day={weekdayShort(pulse.date)} />
       </p>
       <Comparisons date={pulse.date} yesterday={formatCount(pulse.yesterday[key])} lastWeek={formatCount(pulse.lastWeek[key])} usual={fmtAvg(pulse.typical[key])} />
     </Card>
   );
   if (!ordersHref) return body;
   return (
-    <Link href={ordersHref(pulse.date)} aria-label={`${label}: ${value} — open these orders`} className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40">
+    <Link href={ordersHref(pulse.date)} aria-label={t("{label}: {n} — open these orders").replace("{label}", t(label)).replace("{n}", formatCount(value))} className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40">
       {body}
     </Link>
   );
@@ -151,40 +158,42 @@ function hourLabel(h: number): string {
 
 /** Orders per hour: the day as bars, the usual for that weekday as a tick on each bar. */
 function HourlyChart({ pulse }: { pulse: OpsPulse }) {
+  const t = useUiWords();
+  const usualDay = (day: string) => t("Usual {day}").replace("{day}", t(day));
   const max = Math.max(1, ...pulse.hourly.map((h) => Math.max(h.day, h.typical)));
   const busiest = pulse.hourly.reduce((top, h) => (h.day > top.day ? h : top), pulse.hourly[0]!);
   const summary =
     busiest.day > 0
-      ? `Busiest hour ${hourLabel(busiest.hour)} with ${busiest.day} orders. The usual ${weekday(pulse.date)} peaks at ${hourLabel(pulse.hourly.reduce((t, h) => (h.typical > t.typical ? h : t), pulse.hourly[0]!).hour)}.`
+      ? `Busiest hour ${hourLabel(busiest.hour)} with ${busiest.day} orders. The usual ${weekday(pulse.date)} peaks at ${hourLabel(pulse.hourly.reduce((top, h) => (h.typical > top.typical ? h : top), pulse.hourly[0]!).hour)}.`
       : "No orders yet on this day.";
   const table = {
     caption: "Orders per hour",
-    columns: [{ label: "Hour" }, { label: "Orders", align: "right" as const }, { label: `Usual ${weekdayShort(pulse.date)}`, align: "right" as const }],
+    columns: [{ label: "Hour" }, { label: "Orders", align: "right" as const }, { label: usualDay(weekdayShort(pulse.date)), align: "right" as const }],
     rows: pulse.hourly.map((h) => ({ key: String(h.hour), cells: [hourLabel(h.hour), formatCount(h.day), fmtAvg(h.typical)] })),
   };
   return (
     <ChartFrame summary={summary} table={table}>
       <div aria-hidden className="flex h-40 items-end gap-[3px]">
         {pulse.hourly.map((h) => (
-          <div key={h.hour} className="group relative flex h-full flex-1 flex-col justify-end" title={`${hourLabel(h.hour)}: ${h.day} orders · usual ${fmtAvg(h.typical)}`}>
+          <div key={h.hour} className="group relative flex h-full flex-1 flex-col justify-end" title={`${hourLabel(h.hour)}: ${t(`${h.day} orders · usual ${fmtAvg(h.typical)}`)}`}>
             <div className="w-full rounded-t-[3px] bg-accent/80 transition-colors duration-fast group-hover:bg-accent" style={{ height: `${(h.day / max) * 100}%` }} />
             {h.typical > 0 && <div className="absolute inset-x-0 h-[2px] rounded-full bg-accent/45" style={{ bottom: `${(h.typical / max) * 100}%` }} />}
           </div>
         ))}
       </div>
       <div aria-hidden className="mt-1.5 flex justify-between text-xs tabular-nums text-fg-muted">
-        <span>12am</span>
-        <span>6am</span>
-        <span>12pm</span>
-        <span>6pm</span>
-        <span>11pm</span>
+        <span><UiText>12am</UiText></span>
+        <span><UiText>6am</UiText></span>
+        <span><UiText>12pm</UiText></span>
+        <span><UiText>6pm</UiText></span>
+        <span><UiText>11pm</UiText></span>
       </div>
       <p className="mt-2 flex items-center gap-4 text-xs text-fg-muted">
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-accent/80" aria-hidden /> This day
+          <span className="h-2.5 w-2.5 rounded-sm bg-accent/80" aria-hidden /> <UiText>This day</UiText>
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-[2px] w-3 rounded-full bg-accent/45" aria-hidden /> Usual {weekday(pulse.date)}
+          <span className="h-[2px] w-3 rounded-full bg-accent/45" aria-hidden /> {usualDay(weekday(pulse.date))}
         </span>
       </p>
     </ChartFrame>
@@ -193,14 +202,14 @@ function HourlyChart({ pulse }: { pulse: OpsPulse }) {
 
 /** A labelled share bar: one row per part of a whole. */
 function ShareRows({ rows, total, emptyLabel }: { rows: Array<{ key: string; label: string; value: number; tone: string; href?: string }>; total: number; emptyLabel: string }) {
-  if (total === 0) return <p className="py-6 text-center text-sm text-fg-muted max-sm:py-5">{emptyLabel}</p>;
+  if (total === 0) return <p className="py-6 text-center text-sm text-fg-muted max-sm:py-5"><UiText>{emptyLabel}</UiText></p>;
   return (
     <ul className="space-y-3">
       {rows.map((r) => {
         const pct = (r.value / total) * 100;
         const label = (
           <span className="flex items-baseline justify-between gap-3 text-sm">
-            <span className="text-fg">{r.label}</span>
+            <span className="text-fg"><UiText>{r.label}</UiText></span>
             <span className="tabular-nums text-fg-muted">
               <span className="font-semibold text-fg">{formatCount(r.value)}</span> · {pct.toFixed(0)}%
             </span>
@@ -251,8 +260,8 @@ function QueueList({ queues }: { queues: OpsPulse["queues"] }) {
             <span className="flex min-w-0 items-center gap-2">
               {r.urgent && r.value > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-warning-solid" aria-hidden />}
               <span>
-                {r.label}
-                {r.note && <span className="block text-xs text-fg-muted">{r.note}</span>}
+                <UiText>{r.label}</UiText>
+                {r.note && <span className="block text-xs text-fg-muted"><UiText>{r.note}</UiText></span>}
               </span>
             </span>
             <span className={cn("tabular-nums font-semibold", r.value === 0 ? "text-fg-muted" : "text-fg")}>{formatCount(r.value)}</span>
@@ -265,7 +274,7 @@ function QueueList({ queues }: { queues: OpsPulse["queues"] }) {
 
 /** Order status changes each staff member made that day — the work done, busiest first. */
 function StaffList({ pulse }: { pulse: OpsPulse }) {
-  if (pulse.staff.length === 0) return <p className="py-6 text-center text-sm text-fg-muted max-sm:py-5">No one changed an order on this day.</p>;
+  if (pulse.staff.length === 0) return <p className="py-6 text-center text-sm text-fg-muted max-sm:py-5"><UiText>No one changed an order on this day.</UiText></p>;
   const top = pulse.staff[0]!.total;
   return (
     <ul className="space-y-3">
@@ -285,7 +294,7 @@ function StaffList({ pulse }: { pulse: OpsPulse }) {
             <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-accent/[0.06]">
               <div className="h-full rounded-full bg-ink-500" style={{ width: `${(s.total / top) * 100}%` }} />
             </div>
-            <p className="mt-1 text-xs text-fg-muted">{parts.join(" · ")}</p>
+            <p className="mt-1 text-xs text-fg-muted"><UiText>{parts.join(" · ")}</UiText></p>
           </li>
         );
       })}
@@ -322,6 +331,7 @@ function downloadCsv(rows: OpsDailyRow[], from: string, to: string) {
 
 /** Every day in the span ending on `to`, newest first — the whole operation at a glance, with totals. */
 function DailyTable({ to }: { to: string }) {
+  const t = useUiWords();
   const [span, setSpan] = useState<DailySpan>(14);
   const from = addDays(to, -(span - 1));
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["ops-daily", from, to], queryFn: () => analyticsApi.getOpsDaily(from, to) });
@@ -331,17 +341,17 @@ function DailyTable({ to }: { to: string }) {
   return (
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
-        <CardTitle>Day by day</CardTitle>
+        <CardTitle><UiText>Day by day</UiText></CardTitle>
         <div className="flex items-center gap-2">
           <SegmentedControl<DailySpan>
-            aria-label="Days to show"
+            aria-label={t("Days to show")}
             value={span}
             onChange={setSpan}
             options={[7, 14, 30, 90].map((n) => ({ value: n as DailySpan, label: `${n}D` }))}
           />
-          <Button variant="outline" size="sm" disabled={!data} onClick={() => data && downloadCsv(data.days, from, to)} aria-label="Download as CSV">
+          <Button variant="outline" size="sm" disabled={!data} onClick={() => data && downloadCsv(data.days, from, to)} aria-label={t("Download as CSV")}>
             <Download size={14} aria-hidden />
-            <span className="max-sm:hidden">CSV</span>
+            <span className="max-sm:hidden"><UiText>CSV</UiText></span>
           </Button>
         </div>
       </CardHeader>
@@ -352,7 +362,7 @@ function DailyTable({ to }: { to: string }) {
           <TableContainer className="max-h-[32rem] overflow-auto">
             <Table>
               <caption className="sr-only">
-                Operations per day, {formatBusinessDate(from)} to {formatBusinessDate(to)}
+                <UiText>Operations per day, {formatBusinessDate(from)} to {formatBusinessDate(to)}</UiText>
               </caption>
               <TableHead className="sticky top-0 z-[1] bg-surface">
                 <tr>
@@ -383,7 +393,7 @@ function DailyTable({ to }: { to: string }) {
                             className={cn("whitespace-nowrap", r[c.key] === 0 && "text-fg-muted", c.key === "placed" && r.placed === best && best > 0 && "font-semibold text-success-fg")}
                           >
                             {c.event && (r[c.key] as number) > 0 ? (
-                              <Link href={opsHref(c.event, r.date)} className="hover:underline" aria-label={`${c.label} on ${r.date}: ${r[c.key]} — open these orders`}>
+                              <Link href={opsHref(c.event, r.date)} className="hover:underline" aria-label={t("{label} on {day}: {count} — open these orders").replace("{label}", t(c.label)).replace("{day}", r.date).replace("{count}", String(r[c.key]))}>
                                 {formatCount(r[c.key] as number)}
                               </Link>
                             ) : c.money ? (
@@ -396,7 +406,7 @@ function DailyTable({ to }: { to: string }) {
                       </TableRow>
                     ))}
                     <TableRow className="border-t-2 border-line-strong">
-                      <TableCell className="sticky left-0 bg-surface font-semibold text-fg">Total</TableCell>
+                      <TableCell className="sticky left-0 bg-surface font-semibold text-fg"><UiText>Total</UiText></TableCell>
                       {DAILY_COLUMNS.map((c) => (
                         <TableCell key={c.key} align="right" className="whitespace-nowrap font-semibold text-fg">
                           {c.money ? formatPrice(data.totals[c.key] as number) : formatCount(data.totals[c.key] as number)}
@@ -410,8 +420,8 @@ function DailyTable({ to }: { to: string }) {
           </TableContainer>
         )}
         <p className="mt-3 text-xs text-fg-muted">
-          Each order counts once per step, on the day it first got there. Net sales and cash in come from the sales figures (delivered COD
-          and paid online orders, less refunds).
+          <UiText>Each order counts once per step, on the day it first got there. Net sales and cash in come from the sales figures (delivered COD
+          and paid online orders, less refunds).</UiText>
         </p>
       </CardContent>
     </Card>
@@ -422,7 +432,7 @@ function Section({ title, children, className }: { title: string; children: Reac
   return (
     <Card className={className}>
       <CardHeader>
-        <CardTitle>{title}</CardTitle>
+        <CardTitle><UiText>{title}</UiText></CardTitle>
       </CardHeader>
       <CardContent>{children}</CardContent>
     </Card>
@@ -446,6 +456,7 @@ function PulseSkeleton() {
 /** Daily pulse: one business day's operations — orders in, confirmed, sent to courier, delivered, returned — against
  * yesterday, the same weekday last week and the usual for that weekday; the work waiting now; and a day-by-day table. */
 export default function PulseView() {
+  const t = useUiWords();
   // null = today (the server decides what "today" is, in the store's timezone).
   const [date, setDate] = useState<string | null>(null);
   const { data: pulse, isLoading, isError, isPlaceholderData, refetch } = useQuery({
@@ -487,28 +498,28 @@ export default function PulseView() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h2 className="ui-heading">
-            {isToday ? "Today" : formatBusinessDate(pulse.date, { weekday: "long" })}
+            <UiText>{isToday ? "Today" : formatBusinessDate(pulse.date, { weekday: "long" })}</UiText>
             <span className="font-normal text-fg-muted"> · {formatBusinessDate(pulse.date, { weekday: isToday ? "long" : undefined, month: "long", day: "numeric", year: "numeric" })}</span>
           </h2>
           <p className="mt-1 text-sm text-fg-muted">
             {pulse.partialDay && pulse.asOf
-              ? `So far, as of ${formatStoreTime(pulse.asOf)}. Other days are counted up to the same time, so the comparison is fair.`
-              : `Compared with the day before, last ${weekday(pulse.date)} and a usual ${weekday(pulse.date)} (average of the last 4).`}
+              ? t("So far, as of {time}. Other days are counted up to the same time, so the comparison is fair.").replace("{time}", formatStoreTime(pulse.asOf))
+              : t("Compared with the day before, last {day} and a usual {day} (average of the last 4).").replaceAll("{day}", t(weekday(pulse.date)))}
           </p>
         </div>
         <div className="flex items-center gap-1.5">
-          <Button variant="outline" size="sm" onClick={() => go(addDays(pulse.date, -1))} aria-label="Previous day">
+          <Button variant="outline" size="sm" onClick={() => go(addDays(pulse.date, -1))} aria-label={t("Previous day")}>
             <ChevronLeft size={16} aria-hidden />
           </Button>
           <Input
             type="date"
-            aria-label="Pick a day"
+            aria-label={t("Pick a day")}
             className="h-8 w-[9.5rem] text-sm"
             value={pulse.date}
             max={today ?? undefined}
             onChange={(e) => e.target.value && go(e.target.value)}
           />
-          <Button variant="outline" size="sm" onClick={() => go(addDays(pulse.date, 1))} disabled={isToday} aria-label="Next day">
+          <Button variant="outline" size="sm" onClick={() => go(addDays(pulse.date, 1))} disabled={isToday} aria-label={t("Next day")}>
             <ChevronRight size={16} aria-hidden />
           </Button>
           {!isToday && (
@@ -523,8 +534,8 @@ export default function PulseView() {
       <BriefCard date={pulse.date} isToday={isToday} />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {TILES.map((t) => (
-          <PulseTile key={t.key} pulse={pulse} tile={t} />
+        {TILES.map((tile) => (
+          <PulseTile key={tile.key} pulse={pulse} tile={tile} />
         ))}
         <DeliveryRateTile pulse={pulse} />
       </div>

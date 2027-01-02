@@ -7,12 +7,13 @@ import type { NavAccess, NavBadgeSource, StoreCapability } from "@/lib/admin/nav
 import { isFeatureEnabled, type FeatureFlag } from "@/lib/admin/features";
 import { useCapabilities } from "@/hooks/use-capability";
 import { useAttentionCounts } from "@/hooks/use-attention-counts";
+import { FRAME_QUERY } from "@/lib/admin/load-failures";
 
 /** What the navigation manifest needs to know about this admin and installation — capabilities, feature flags and what
  * the store's own data says it does (Q-G). */
 export function useNavAccess(): NavAccess & { ready: boolean } {
   const { can, ready } = useCapabilities();
-  const store = useQuery({ queryKey: ["admin", "store-capabilities"], queryFn: getStoreCapabilities, enabled: ready, staleTime: 10 * 60_000 });
+  const store = useQuery({ queryKey: ["admin", "store-capabilities"], queryFn: getStoreCapabilities, enabled: ready, staleTime: 10 * 60_000, meta: FRAME_QUERY });
   const production = store.data?.production;
   const features = store.data?.features;
   return useMemo(
