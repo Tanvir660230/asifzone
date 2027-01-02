@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { X } from "lucide-react";
-import { isAvailable, maxSellableQuantity, type Product, type ProductVariant, type SizeGuideData, type VariantDimension } from "@clothing-brand/shared";
+import { isAvailable, maxSellableQuantity, type ProductVariant, type SizeGuideData, type VariantDimension } from "@clothing-brand/shared";
 import { Button } from "@/components/ui/button";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { useSheetDrag } from "@/hooks/use-sheet-drag";
@@ -12,6 +12,7 @@ import { Money } from "@/components/ui/money";
 import { resolveImageUrl } from "@/lib/image-url";
 import { variantDisplayPrice } from "@/lib/pricing-display";
 import { BUY } from "@/lib/buy-copy";
+import { variantImageUrl, type BuyableProduct } from "@/lib/variant-image";
 import { SizeFinder } from "./size-finder";
 import { SizeGuideModal } from "./size-guide-modal";
 import { StockBadge, VariantOptionPickers, missingSelectionText, stockLine, useVariantOptions } from "./variant-option-pickers";
@@ -26,7 +27,7 @@ interface VariantPickerDialogProps {
   /** Called with the chosen, buyable variant and quantity; the caller performs the action. */
   onConfirm: (variant: ProductVariant, quantity: number) => void;
   variants: ProductVariant[];
-  product: Pick<Product, "pricing" | "basePrice" | "compareAtPrice" | "trackInventory">;
+  product: BuyableProduct;
   lowStockThreshold: number;
   productName: string;
   imageUrl: string | null;
@@ -112,6 +113,7 @@ export function VariantPickerDialog({
   const maxQty = variant ? maxSellableQuantity(product.trackInventory, variant.stock) : 0;
   const canConfirm = Boolean(variant) && maxQty > 0;
   const price = variantDisplayPrice(product, variant?.id);
+  const photo = variantImageUrl(product, variant, imageUrl);
   const stock = variant ? stockLine(product.trackInventory, variant.stock, lowStockThreshold) : null;
   const fit = sizeGuide?.fit?.enabled ? sizeGuide.fit : null;
   const sizeSellable = (s: string) => variants.some((v) => v.size === s && isAvailable(product.trackInventory, v.stock));
@@ -153,9 +155,9 @@ export function VariantPickerDialog({
       >
         <span className="ui-sheet-grabber" aria-hidden />
         <div data-sheet-handle className="flex items-start gap-3 border-b border-ink-100 px-5 py-4">
-          {imageUrl && (
+          {photo && (
             <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-lg bg-ink-100">
-              <Image src={resolveImageUrl(imageUrl)} alt="" fill sizes="56px" className="object-cover" />
+              <Image src={resolveImageUrl(photo)} alt="" fill sizes="56px" className="object-cover" />
             </div>
           )}
           <div className="min-w-0 flex-1">

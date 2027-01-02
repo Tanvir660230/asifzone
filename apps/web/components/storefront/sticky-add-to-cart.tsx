@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
-import { maxSellableQuantity, type Product, type ProductVariant } from "@clothing-brand/shared";
+import { maxSellableQuantity, type ProductVariant } from "@clothing-brand/shared";
 import { Button } from "@/components/ui/button";
 import { Money } from "@/components/ui/money";
 import { useAddToCart } from "@/hooks/use-add-to-cart";
 import { variantDisplayPrice } from "@/lib/pricing-display";
 import { storeLayout } from "@/lib/theme-layout";
 import { BUY } from "@/lib/buy-copy";
+import type { BuyableProduct } from "@/lib/variant-image";
 import type { PickerIntent } from "./variant-picker-dialog";
 
 interface StickyAddToCartProps {
@@ -17,7 +18,7 @@ interface StickyAddToCartProps {
   productSlug: string;
   productName: string;
   imageUrl: string | null;
-  product: Pick<Product, "pricing" | "basePrice" | "compareAtPrice" | "trackInventory">;
+  product: BuyableProduct;
   /** Called when tapped with no variant selected yet — the page opens the "choose your options" popup for that
    * action instead of the button doing nothing. */
   onRequireSelection?: (intent: PickerIntent) => void;

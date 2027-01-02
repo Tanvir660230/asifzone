@@ -140,6 +140,42 @@ test("Buy Now with nothing chosen opens the popup, then the quick order sheet wi
   await expect(page.getByText(name).first()).toBeAttached();
 });
 
+test("the order sheet shows the chosen size's own photo, not the cover", async ({ page }, testInfo) => {
+  const headers = { "X-CSRF-Token": csrf };
+  const categoryId = (await (await api.get(`/api/products/${productId}`)).json()).product.categoryId;
+  const created = await api.post("/api/products", {
+    headers,
+    data: {
+      name: `Picker Oil ${testInfo.project.name} ${RUN}`, categoryId, basePrice: 330,
+      variants: ["1 litre", "5 litre"].map((size, i) => ({ sku: `OIL-${RUN}-${testInfo.project.name}-${i}`, size, stock: 9 })),
+    },
+  });
+  expect(created.status(), await created.text()).toBe(201);
+  const oil = (await created.json()).product;
+  try {
+    for (const file of ["cover.png", "five.png"]) {
+      const up = await api.post(`/api/products/${oil.id}/images`, { headers, multipart: { images: { name: file, mimeType: "image/png", buffer: PNG } } });
+      expect(up.ok(), await up.text()).toBeTruthy();
+    }
+    const { images, variants } = (await (await api.get(`/api/products/${oil.id}`)).json()).product as { images: Array<{ id: string; url: string }>; variants: Array<{ id: string; sku: string; size: string; stock: number }> };
+    const five = images[1]!;
+    const saved = await api.patch(`/api/products/${oil.id}`, {
+      headers,
+      data: { status: "PUBLISHED", variants: variants.map((v) => ({ id: v.id, sku: v.sku, size: v.size, stock: v.stock, imageIds: v.size === "5 litre" ? [five.id] : [] })) },
+    });
+    expect(saved.ok(), await saved.text()).toBeTruthy();
+
+    await page.goto(`/product/${oil.slug}`);
+    await page.locator("main").getByRole("button", { name: "Buy Now", exact: true }).first().click();
+    await picker(page).getByRole("button", { name: "5 litre", exact: true }).click();
+    await picker(page).getByRole("button", { name: "Buy Now", exact: true }).click();
+    const file = five.url.split("/").pop()!;
+    await expect.poll(async () => decodeURIComponent((await quickOrder(page).locator("img").first().getAttribute("src")) ?? "")).toContain(file);
+  } finally {
+    await api.delete(`/api/products/${oil.id}`, { headers });
+  }
+});
+
 test("a colour without a colour code is a named pill; one with a code is a swatch", async ({ page }) => {
   await openPdp(page);
   const colors = page.locator("main").getByRole("group", { name: "Color" }).first();

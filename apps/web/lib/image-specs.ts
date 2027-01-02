@@ -21,6 +21,8 @@ export interface ImageSpec {
   usedIn: string;
   /** The storefront component that draws the frame. */
   frame: string;
+  /** How a photo of another shape sits in the frame: cut to fill it (the default), or whole with empty strips beside it. */
+  fit?: "cover" | "contain";
 }
 
 const SPECS = {
@@ -47,15 +49,24 @@ const SPECS = {
 
 export type ImageSpecKey = keyof typeof SPECS | "productPhoto";
 
-/** Product photos take the product card / gallery frame of the installed theme: square in classic, 5:6 in honey. */
-function productPhotoSpec(): ImageSpec {
-  return storeLayout() === "honey"
-    ? { ratio: [5, 6], width: 1600, height: 1920, minWidth: 1000, usedIn: "product cards and the product page", frame: "honey/product-card" }
-    : { ratio: [1, 1], width: 1600, height: 1600, minWidth: 1000, usedIn: "product cards and the product page", frame: "product-card" };
+/** Product photos take the product page's own frame, read from the theme's tokens (`--product-photo-aspect` / `-fit`), so the
+ * admin never asks for a shape the page doesn't draw. Product cards show the middle of the same photo. */
+export function productPhotoSpecFor(themeId: string): ImageSpec {
+  const css = { ...tokens.cssVariables, ...tokens.themes[themeId]?.cssVariables };
+  const [w = 1, h = 1] = (css["--product-photo-aspect"] ?? "1 / 1").split("/").map(Number);
+  return {
+    ratio: [w, h],
+    width: 1600,
+    height: Math.round((1600 * h) / w),
+    minWidth: 1000,
+    usedIn: "the product page",
+    frame: "product-gallery",
+    fit: css["--product-photo-fit"] === "contain" ? "contain" : "cover",
+  };
 }
 
 export function imageSpec(key: ImageSpecKey): ImageSpec {
-  return key === "productPhoto" ? productPhotoSpec() : SPECS[key];
+  return key === "productPhoto" ? productPhotoSpecFor(resolveThemeId(publicRuntimeConfig().theme)) : SPECS[key];
 }
 
 /** The hero section's photograph frame: beside the copy (4:5) when the section or the theme composes it that way — and
@@ -110,6 +121,14 @@ export function checkFit(spec: ImageSpec, width: number, height: number): FitVer
   const target = spec.ratio[0] / spec.ratio[1];
   const actual = width / height;
   if (Math.abs(actual - target) / target <= 0.04) return { kind: "ok" };
+  if (spec.fit === "contain") {
+    const strips = actual > target ? "above and below" : "on both sides";
+    return {
+      kind: "shape",
+      message: `${width} × ${height} px is ${ratioLabel(simplify(width, height))}, but this frame is ${ratioLabel(spec.ratio)}: the whole photo shows, with empty strips ${strips}. Export it at ${spec.width} × ${spec.height} px to fill the frame.`,
+      short: `${width} × ${height} px — not ${ratioLabel(spec.ratio)} ${shapeName(spec.ratio)}, empty strips ${strips}`,
+    };
+  }
   const cut = actual > target ? "the left and right sides" : "the top and bottom";
   const lost = Math.round((1 - Math.min(actual, target) / Math.max(actual, target)) * 100);
   return {
@@ -117,6 +136,22 @@ export function checkFit(spec: ImageSpec, width: number, height: number): FitVer
     message: `${width} × ${height} px is ${ratioLabel(simplify(width, height))}, but this frame is ${ratioLabel(spec.ratio)} — about ${lost}% of the picture (${cut}) will be cut off. Export it at ${spec.width} × ${spec.height} px.`,
     short: `${width} × ${height} px — not ${ratioLabel(spec.ratio)} ${shapeName(spec.ratio)}, ${actual > target ? "sides" : "top and bottom"} cut off`,
   };
+}
+
+/** The most of a photo that may be cut without asking. A phone's 3:4 into 5:6 loses 10%; a square photo would lose 17% of its
+ * width, where a product can reach the edge, so that one is left whole. */
+const MAX_CUT = 0.12;
+
+/** The centred part of a `width` × `height` photo that has the frame's shape, or null when it already fits (to the pixel) or
+ * is too different to cut safely. */
+export function cropToFit([rw, rh]: readonly [number, number], width: number, height: number): { x: number; y: number; width: number; height: number } | null {
+  if (!(width > 0 && height > 0)) return null;
+  const target = rw / rh;
+  const w = Math.min(width, Math.round(height * target));
+  const h = Math.min(height, Math.round(width / target));
+  if (width - w <= 1 && height - h <= 1) return null;
+  if (1 - (w * h) / (width * height) > MAX_CUT) return null;
+  return { x: Math.floor((width - w) / 2), y: Math.floor((height - h) / 2), width: w, height: h };
 }
 
 function simplify(w: number, h: number): readonly [number, number] {
