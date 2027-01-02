@@ -44,12 +44,33 @@ export async function cacheSet(key: string, value: unknown, ttlSeconds = 300): P
   }
 }
 
+/** Clears asked for while Redis couldn't be reached (the first cache call of a process, or a Redis restart). They are sent
+ * as soon as it is ready, before any read: otherwise a saved setting keeps its old value until the cached copy runs out. */
+const missedClears = new Set<string>();
+/** The same for clears by prefix; the callers' prefixes are a short fixed list. */
+const missedPrefixes = new Set<string>();
+const MISSED_CLEARS_MAX = 1000;
+function rememberClears(names: string[]) {
+  for (const name of names) if (missedClears.size < MISSED_CLEARS_MAX) missedClears.add(name);
+}
+redis.on("ready", () => {
+  if (missedClears.size) {
+    const names = [...missedClears];
+    missedClears.clear();
+    redis.del(...names).catch(() => rememberClears(names));
+  }
+  const prefixes = [...missedPrefixes];
+  missedPrefixes.clear();
+  for (const prefix of prefixes) void cacheDelByPrefix(prefix);
+});
+
 export async function cacheDel(...keys: string[]): Promise<void> {
   if (!keys.length) return;
+  const names = keys.map(namespace.cache);
   try {
-    await redis.del(...keys.map(namespace.cache));
+    await redis.del(...names);
   } catch {
-    // best-effort
+    rememberClears(names);
   }
 }
 
@@ -66,7 +87,7 @@ export async function cacheDelByPrefix(prefix: string): Promise<void> {
       if (keys.length) await redis.del(...keys);
     } while (cursor !== "0");
   } catch {
-    // best-effort
+    if (missedPrefixes.size < MISSED_CLEARS_MAX) missedPrefixes.add(prefix);
   }
 }
 
