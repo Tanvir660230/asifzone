@@ -33,7 +33,7 @@ export const ORDER_QUEUE_LABELS: Record<OrderQueueId, string> = {
   returnOverdue: "Return overdue",
   deliveredUnpaid: "Delivered, COD 0",
   followUpDue: "Follow-up due",
-  codPendingStale: "Pending COD > 48 h",
+  codPendingStale: "COD not confirmed in time",
   readyToBook: "Ready to book",
   toPack: "To pack",
   unpaid: "Unpaid",
@@ -92,6 +92,8 @@ export const ORDER_FILTERS: readonly FilterDefinition[] = [
       return list.map((d) => ({ value: d, label: d }));
     },
   },
+  // One of the store's own tags, by id; the list state words the chip with the tag's name.
+  { key: "f.tag", label: "Tag", kind: "text" },
   { key: "from", label: "Placed from", kind: "date", chip: (label) => `From ${label}` },
   { key: "to", label: "Placed to", kind: "date", chip: (label) => `To ${label}` },
   {

@@ -6,6 +6,7 @@ export interface AdminCustomerListParams {
   pageSize?: number;
   search?: string;
   tag?: CustomerTag;
+  ownTag?: string;
   district?: string;
   noOrders?: "true" | "false";
   lastOrderDays?: number;
@@ -21,6 +22,7 @@ function buildCustomerListQuery(params: AdminCustomerListParams) {
   if (params.pageSize) query.set("pageSize", String(params.pageSize));
   if (params.search) query.set("search", params.search);
   if (params.tag) query.set("tag", params.tag);
+  if (params.ownTag) query.set("ownTag", params.ownTag);
   if (params.district) query.set("district", params.district);
   if (params.noOrders) query.set("noOrders", params.noOrders);
   if (params.lastOrderDays) query.set("lastOrderDays", String(params.lastOrderDays));

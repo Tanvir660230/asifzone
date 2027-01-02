@@ -112,6 +112,8 @@ export const customerListQuerySchema = paginationQuerySchema.extend({
   // an order ID from a support chat should land on the customer, not have to go via the Orders page.
   search: z.string().min(1).max(200).optional(),
   tag: customerTagEnum.optional(),
+  // One of the store's own tags (docs/OWN_TAGS.md), by id — `tag` above is a computed one.
+  ownTag: z.string().min(1).max(40).optional(),
   district: z.string().min(1).max(120).optional(),
   noOrders: z.enum(["true", "false"]).optional(),
   // "Last order within N days" — powers the Last 30/90 Days smart filters.

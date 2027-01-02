@@ -339,7 +339,7 @@ export const NAV_NODES: readonly NavNode[] = [
   { id: "inventory.count-session", label: "Count", kind: "detail", parent: "inventory", domain: "stock", route: "/admin/stock/count/[id]", capability: "inventory.adjust", order: 2, visibility: "hidden" },
   // docs/MATERIALS_PURCHASING.md §6: where each material went in a month
   // stock UI redesign: the purchase form as a page (one item or a whole bill)
-  { id: "inventory.purchase-new", label: "New purchase", kind: "detail", parent: "inventory", domain: "stock", route: "/admin/stock/purchases/new", capability: "purchasing.receive", order: 1, visibility: "hidden" },
+  { id: "inventory.purchase-new", label: "Record purchase", kind: "detail", parent: "inventory", domain: "stock", route: "/admin/stock/purchases/new", capability: "purchasing.receive", order: 1, visibility: "hidden" },
   // human-use track step 1: one purchase — what came, what is paid, what is still owed — where a new purchase lands
   { id: "inventory.purchase", label: "Purchase", kind: "detail", parent: "inventory", domain: "stock", route: "/admin/stock/purchases/[id]", capability: "purchasing.view", order: 2, visibility: "hidden" },
   { id: "inventory.usage", label: "Material usage", kind: "page", parent: "inventory.records", domain: "stock", route: "/admin/stock/usage", capability: "inventory.view", order: 1, description: "Each material month by month: bought, used, packed, wasted, counted — and what to look into.", keywords: ["usage", "materials", "reconciliation", "wastage", "consumption"] },

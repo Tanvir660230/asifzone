@@ -42,7 +42,7 @@ export default function ProductionHomePage() {
   const fills = Boolean(q.data && (q.data.fillsToOrder || q.data.recentFills.length));
   const actions = [
     { href: "/admin/manufacturing/production-orders?new=1", label: "New production run", detail: "Pieces to make by size and colour, who makes them and at what rate", icon: Plus, tint: "bg-info-100 text-info-fg", show: can("manufacturing.manage") },
-    { href: "/admin/stock/purchases/new", label: "New purchase", detail: "Fabric, trims, oil, bottles — in metres, dozens or pieces", icon: PackagePlus, tint: "bg-info-100 text-info-fg", show: can("purchasing.receive") },
+    { href: "/admin/stock/purchases/new", label: "Record purchase", detail: "Fabric, trims, oil, bottles — in metres, dozens or pieces", icon: PackagePlus, tint: "bg-info-100 text-info-fg", show: can("purchasing.receive") },
     { href: "/admin/stock?fill=1", label: "Filled", detail: "Bottles filled — oil and bottles leave stock at cost", icon: Droplets, tint: "bg-success-100 text-success-fg", show: can("manufacturing.view") && fills },
     { href: "/admin/manufacturing/boms", label: "Recipes", detail: "What goes into one bottle or piece", icon: ListTree, tint: "bg-warning-100 text-warning-fg", show: true },
     { href: "/admin/finance/product-costs", label: "Price & profit", detail: "What each sale costs and earns", icon: ChartNoAxesCombined, tint: "bg-surface-hover text-fg", show: can("costing.view") },
