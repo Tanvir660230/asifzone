@@ -23,7 +23,7 @@ export function DetailSection({
   const headingId = useId();
   const hasBody = Children.toArray(children).length > 0;
   return (
-    <section aria-labelledby={headingId} data-testid={testId} data-card="default" className={cn("ui-card", className)}>
+    <section aria-labelledby={headingId} data-testid={testId} data-card="default" className={cn("ui-card scroll-mt-20 md:scroll-mt-32", className)}>
       <div className={cn("flex min-h-[52px] flex-wrap items-center gap-2 px-4 py-2.5 sm:px-5", hasBody && "border-b border-line-subtle")}>
         <Icon size={15} className="shrink-0 text-fg-subtle" aria-hidden="true" />
         <h3 id={headingId} data-card-title="" className="ui-subheading flex-1">

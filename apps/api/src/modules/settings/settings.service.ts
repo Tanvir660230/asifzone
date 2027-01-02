@@ -129,8 +129,12 @@ export async function updateSettings(input: UpdateSettingsInput, actor: Settings
   // Tax and shipping fields also land in their authoritative tables (TaxSetting, ShippingRate) in the same
   // transaction — the StoreSetting columns are legacy mirrors (docs/SSOT_REGISTRY.md). shippingTaxable has no mirror.
   // A JSON column is cleared with DbNull, not null.
-  const { shippingTaxable, labelWording, ...plainFields } = input;
-  const storeFields = { ...plainFields, ...(labelWording === undefined ? {} : { labelWording: labelWording ?? Prisma.DbNull }) };
+  const { shippingTaxable, labelWording, paperDesign, ...plainFields } = input;
+  const storeFields = {
+    ...plainFields,
+    ...(labelWording === undefined ? {} : { labelWording: labelWording ?? Prisma.DbNull }),
+    ...(paperDesign === undefined ? {} : { paperDesign: paperDesign ?? Prisma.DbNull }),
+  };
   const settings = await prisma.$transaction(async (tx) => {
     // P6-4: orders record no currency — every money snapshot means "the store currency". Once any order exists,
     // changing it would silently reinterpret all history, so it is locked (docs/history/PHASE_6_AUDIT.md G5).

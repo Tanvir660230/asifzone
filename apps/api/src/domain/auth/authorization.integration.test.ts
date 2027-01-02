@@ -164,6 +164,18 @@ const OWNER_ONLY_ROUTES = [
   "POST /api/sms-settings/history/:id/restore",
   "GET /api/automation/rules/history",
   "POST /api/automation/rules/history/:id/restore",
+  // Settings › Reasons: staff read the lists (orders.read); changing them is a store setting.
+  "PUT /api/reason-lists/:list",
+  "GET /api/reason-lists/history",
+  "POST /api/reason-lists/history/:id/restore",
+  // Settings › Tags: staff read and set tags; changing the list is a store setting.
+  "PUT /api/own-tags/",
+  "GET /api/own-tags/history",
+  "POST /api/own-tags/history/:id/restore",
+  // Settings › Your fields: staff read and fill them in; changing the list is a store setting.
+  "PUT /api/own-fields/",
+  "GET /api/own-fields/history",
+  "POST /api/own-fields/history/:id/restore",
   "POST /api/settings/integrations/webpush/generate-keys",
   "POST /api/settings/integrations/whatsapp/connect",
   "POST /api/settings/integrations/meta/import-history",

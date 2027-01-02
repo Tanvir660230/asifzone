@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { SavedViews } from "@/components/admin/filters";
 import { writeStockQuery } from "@/components/admin/stock/stock-url";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { ArrowUpDown, PauseCircle } from "lucide-react";
@@ -229,6 +230,10 @@ export function StockList({
             </Select>
           </div>
         </div>
+      </div>
+
+      <div className="flex items-center gap-1.5 overflow-x-auto py-0.5 empty:hidden [scrollbar-width:none]">
+        <SavedViews listKey="stock" />
       </div>
 
       <div className="overflow-hidden rounded-2xl bg-surface shadow">

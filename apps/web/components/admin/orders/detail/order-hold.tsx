@@ -55,7 +55,7 @@ export function OrderHoldBanner({ order, perms }: { order: Order; perms: OrderPe
   const { timezone } = getStoreConfig();
   const sendDay = businessDate(new Date(order.holdUntil!), timezone);
   const deliverOn = order.holdDeliverOn ? order.holdDeliverOn.slice(0, 10) : null;
-  const reason = order.holdReason ? (ORDER_HOLD_REASON_LABELS[order.holdReason as OrderHoldReason] ?? order.holdReason) : null;
+  const reason = order.holdReason ? (order.holdReasonLabel ?? ORDER_HOLD_REASON_LABELS[order.holdReason as OrderHoldReason] ?? order.holdReason) : null;
   const due = state === "due";
   const title = deliverOn
     ? due
