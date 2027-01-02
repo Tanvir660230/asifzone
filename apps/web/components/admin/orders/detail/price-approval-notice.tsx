@@ -38,7 +38,7 @@ export function PriceApprovalNotice({ orderId }: { orderId: string }) {
       <span data-testid="price-approval-notice">
         <UiText>{`Total ${formatPrice(a.totalBefore)} → ${formatPrice(a.totalAfter)}`}</UiText>
         {a.cutPercent !== null && ` · ${say(`${a.cutPercent}% of the items`)}`}
-        {a.requestedBy && ` · ${fill(say("Asked by {name}"), { name: a.requestedBy })}`}
+        {a.requestedBy && ` · ${fill(say("asked by {name}"), { name: a.requestedBy })}`}
         {a.note && ` — ${a.note}`}. <UiText>The order keeps its price until approved.</UiText>
       </span>
       {canDecide && (

@@ -10364,4 +10364,5 @@ export const BN: Readonly<Record<string, string>> = {
   "Steadfast has the return request (#{request}). A rider brings it back.": "Steadfast ফেরত আনার অনুরোধ পেয়েছে (#{request})। রাইডার নিয়ে আসবেন।",
   "Scheduled — send today, arrives {arrives}": "দিন ঠিক করা আছে: আজই পাঠাবেন, পৌঁছাবে {arrives}",
   "Last {n} days: called back in {a} typically, {n2}% within {n3} min.": "গত {n} দিনে: সাধারণত {a} পরে ফিরতি কল, {n3} মিনিটের মধ্যে {n2}%।",
+  "asked by {name}": "চেয়েছেন {name}",
 };
