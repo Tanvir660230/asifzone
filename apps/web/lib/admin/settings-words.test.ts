@@ -24,7 +24,7 @@ describe("settings in the reader's language", () => {
     expect(formatRuleValue("actions", [{ type: "task", title: "Call" }, { type: "hold", hours: 2 }], tags, t)).toBe("কাজ: Call · আটকে রাখা: 2 ঘণ্টা");
   });
   it("finds a setting by its Bangla name, and still by its English one", () => {
-    const found = (q: string) => filterSettings(SETTINGS_GROUPS, q, t).flatMap((g) => g.items.map((i) => i.id));
+    const found = (q: string) => filterSettings([...SETTINGS_GROUPS], q, t).flatMap((g) => g.items.map((i) => i.id));
     expect(found("ডেলিভারি এলাকা")).toContain("zones");
     expect(found("delivery zones")).toContain("zones");
   });
