@@ -1,6 +1,7 @@
 DELETE /api/attributes/:id → catalog.manage
 DELETE /api/auth/admin-invites/:id → users.manage
 DELETE /api/auth/admins/:id/2fa → users.manage
+DELETE /api/auth/own-roles/:id → users.manage
 DELETE /api/auth/sessions/:id → (self)
 DELETE /api/automation/rules/:id → settings.manage
 DELETE /api/banners/:id → content.manage
@@ -240,9 +241,9 @@ GET /api/orders/export/csv → orders.export
 GET /api/orders/price-approvals → orders.approve_price_cut
 GET /api/orders/scheduled → orders.read
 GET /api/orders/stats → orders.read
-GET /api/own-fields/ → orders.read
+GET /api/own-fields/ → (self)
 GET /api/own-fields/history → settings.manage
-GET /api/own-tags/ → orders.read
+GET /api/own-tags/ → (self)
 GET /api/own-tags/history → settings.manage
 GET /api/parcel-scans/automation → parcels.scan
 GET /api/parcel-scans/batches/:id → parcels.scan
@@ -511,6 +512,7 @@ PATCH /api/auth/admins/:id → users.manage
 PATCH /api/auth/admins/:id/active → users.manage
 PATCH /api/auth/admins/:id/password → users.manage
 PATCH /api/auth/admins/:id/phone-line → users.manage
+PATCH /api/auth/own-roles/:id → users.manage
 PATCH /api/automation/rules/:id → settings.manage
 PATCH /api/banners/:id → content.manage
 PATCH /api/banners/reorder → content.manage
@@ -599,6 +601,7 @@ POST /api/auth/2fa/setup → (self)
 POST /api/auth/admin-invites → users.manage
 POST /api/auth/admins/:id/sessions/revoke → users.manage
 POST /api/auth/logout-all → (self)
+POST /api/auth/own-roles → users.manage
 POST /api/auth/sessions/revoke-others → (self)
 POST /api/automation/rules → settings.manage
 POST /api/automation/rules/history/:id/restore → settings.manage

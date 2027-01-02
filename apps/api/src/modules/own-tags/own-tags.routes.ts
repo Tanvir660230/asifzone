@@ -4,7 +4,7 @@ import { applyOwnTagsSchema, updateOwnTagsSchema, type TaggedKind } from "@cloth
 import { listConfigRevisions } from "../../domain/config/config-revisions";
 import { asyncHandler } from "../../lib/async-handler";
 import { recordAudit } from "../../lib/audit";
-import { requireAdmin, requirePermission } from "../../middlewares/require-admin";
+import { requireAdmin, requirePermission, requireSelf } from "../../middlewares/require-admin";
 import { validate } from "../../middlewares/validate";
 import { applyOwnTags, getOwnTags, restoreOwnTagsRevision, updateOwnTags } from "./own-tags.service";
 
@@ -15,7 +15,7 @@ ownTagsRouter.use(requireAdmin);
 const idParams = z.object({ id: z.string().min(1).max(64) });
 
 ownTagsRouter.get(
-  "/", requirePermission("orders.read"),
+  "/", requireSelf,
   asyncHandler(async (_req, res) => {
     res.set("Cache-Control", "no-store");
     res.json(await getOwnTags());

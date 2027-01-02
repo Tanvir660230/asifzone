@@ -356,6 +356,10 @@ model AdminUser {
   /// Least privilege by default (P0-02): an OWNER is only ever created by naming the role explicitly — the seed's first
   /// owner, an invite an OWNER issued with role OWNER, or an OWNER promoting someone.
   role                   AdminRole                  @default(STAFF)
+  /// A role the store made itself: its ticks decide what this admin may do and `role` is the one it was copied from.
+  /// Never set on an OWNER (database check).
+  ownRoleId              String?
+  ownRole                OwnRole?                   @relation(fields: [ownRoleId], references: [id], onDelete: Restrict)
   isActive               Boolean                    @default(true)
   /// 2-step sign-in (modules/auth/two-step.service.ts): the authenticator secret, sealed (lib/secret-box.ts) and bound to
   /// this admin. Set during setup; it only takes effect once `totpEnabledAt` is set by a confirmed code.
@@ -423,6 +427,8 @@ model AdminUser {
   assignedTasks          WorkTask[]                 @relation("WorkTaskAssignee")
   createdTasks           WorkTask[]                 @relation("WorkTaskCreatedBy")
   automationRules        AutomationRule[]           @relation("AutomationRuleCreatedBy")
+
+  @@index([ownRoleId])
 }
 
 /// A pending admin account — created by an OWNER via the in-panel "invite admin" flow instead of any
@@ -432,6 +438,8 @@ model AdminInvite {
   email       String
   name        String
   role        AdminRole
+  ownRoleId   String?
+  ownRole     OwnRole?  @relation(fields: [ownRoleId], references: [id], onDelete: Restrict)
   tokenHash   String    @unique
   invitedById String
   invitedBy   AdminUser @relation(fields: [invitedById], references: [id])
@@ -440,6 +448,23 @@ model AdminInvite {
   createdAt   DateTime  @default(now())
 
   @@index([email])
+  @@index([ownRoleId])
+}
+
+/// A role the store made itself (docs/OWN_ROLES.md): a built-in role copied, with its powers ticked. Read only through
+/// permissionsForAdmin (packages/shared own-roles.ts), which drops anything above a manager.
+model OwnRole {
+  id          String        @id @default(cuid())
+  name        String
+  /// The name in lower case: two roles can't differ by capitals alone.
+  nameKey     String        @unique
+  /// Never OWNER (database check).
+  basedOn     AdminRole
+  permissions String[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  admins      AdminUser[]
+  invites     AdminInvite[]
 }
 
 /// DB-tracked refresh tokens (rather than bare stateless JWTs) so a session can actually be revoked —

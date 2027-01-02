@@ -63,6 +63,10 @@ const OWNER_ONLY_ROUTES = [
   "PATCH /api/auth/admins/:id/active",
   "PATCH /api/auth/admins/:id",
   "PATCH /api/auth/admins/:id/phone-line",
+  // Roles the store makes itself: users.manage
+  "POST /api/auth/own-roles",
+  "PATCH /api/auth/own-roles/:id",
+  "DELETE /api/auth/own-roles/:id",
   // Count sessions: the owner or a manager makes a count final (or starts its correction).
   "POST /api/v1/finance/stock/count-sessions/:id/finalize",
   "POST /api/v1/finance/stock/count-sessions/:id/correct",

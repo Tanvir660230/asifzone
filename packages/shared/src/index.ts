@@ -1,4 +1,5 @@
 export * from "./schemas/common";
+export * from "./own-roles";
 export * from "./schemas/auth";
 export * from "./schemas/category";
 export * from "./schemas/attribute";

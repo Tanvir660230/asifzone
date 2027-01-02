@@ -1,12 +1,14 @@
 import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
 import { googleOAuthClient } from "../../lib/google-oauth";
-import { ADMIN_ROLES, permissionsForRole, type AdminLoginInput, type AdminRoleName, type AdminPhoneLineInput, type CreateAdminInviteInput, type UpdateAdminInput } from "@clothing-brand/shared";
+import { ADMIN_ROLES, permissionsForAdmin, permissionsForRole, type AdminLoginInput, type AdminRoleName, type AdminPhoneLineInput, type CreateAdminInviteInput, type UpdateAdminInput } from "@clothing-brand/shared";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../lib/app-error";
 import { signAccessToken, signTwoStepChallenge, verifyTwoStepChallenge } from "../../lib/jwt";
 import { checkCode } from "./two-step.service";
+import { PERMISSION_FIELDS } from "../../domain/auth/authorization";
+import { chosenRole } from "./own-roles.service";
 import { renderEmailLayout } from "../../lib/email-template";
 import { hashToken } from "../../lib/token-hash";
 import { env } from "../../config/env";
@@ -26,13 +28,19 @@ const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
  * wrong-password path, letting an attacker enumerate valid admin emails via response timing. */
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync("no-account-has-this-password", 10);
 
+/** An own role as the console shows it: its name, never its ticks (those are `permissions`). */
+const ownRoleName = (r: { id: string; name: string } | null) => (r ? { id: r.id, name: r.name } : null);
+
+/** Signing in reads the own role too, so the console is told the same powers the API enforces. */
+const withOwnRole = { ownRole: PERMISSION_FIELDS.ownRole } as const;
+
 /** What the admin console learns about the signed-in admin: its role and the permissions that role resolves to (Phase
  * 10) — the web decides visibility from `permissions`, never by comparing role strings. */
-function sessionAdmin(admin: { id: string; name: string; email: string; role: AdminRoleName; totpEnabledAt?: Date | null }) {
-  return { id: admin.id, name: admin.name, email: admin.email, role: admin.role, permissions: permissionsForRole(admin.role), twoStepEnabled: Boolean(admin.totpEnabledAt) };
+function sessionAdmin(admin: Omit<SignInAdmin, "totpEnabledAt"> & { totpEnabledAt?: Date | null }) {
+  return { id: admin.id, name: admin.name, email: admin.email, role: admin.role, ownRole: ownRoleName(admin.ownRole), permissions: permissionsForAdmin(admin), twoStepEnabled: Boolean(admin.totpEnabledAt) };
 }
 
-type SignInAdmin = { id: string; name: string; email: string; role: AdminRoleName; totpEnabledAt: Date | null };
+type SignInAdmin = { id: string; name: string; email: string; role: AdminRoleName; ownRole: { id: string; name: string; permissions: string[] } | null; totpEnabledAt: Date | null };
 
 /** The session for an admin who has passed every step. */
 async function issueSession(admin: SignInAdmin, userAgent?: string) {
@@ -50,7 +58,7 @@ async function afterFirstStep(admin: SignInAdmin, userAgent?: string) {
 export async function completeTwoStepSignIn(challenge: string, code: string, userAgent?: string) {
   const adminId = verifyTwoStepChallenge(challenge);
   if (!adminId) throw AppError.unauthorized("This sign-in has expired — enter your password again");
-  const admin = await prisma.adminUser.findUnique({ where: { id: adminId } });
+  const admin = await prisma.adminUser.findUnique({ where: { id: adminId }, include: withOwnRole });
   if (!admin || !admin.isActive) throw AppError.unauthorized("This sign-in has expired — enter your password again");
   if (!(await checkCode(admin.id, code))) throw AppError.unauthorized("That code didn't match — try the newest code in your app");
   return issueSession(admin, userAgent);
@@ -79,7 +87,7 @@ async function issueRefreshToken(adminId: string, userAgent?: string, replacesId
 }
 
 export async function loginAdmin(input: AdminLoginInput, userAgent?: string) {
-  const admin = await prisma.adminUser.findUnique({ where: { email: input.email } });
+  const admin = await prisma.adminUser.findUnique({ where: { email: input.email }, include: withOwnRole });
   const passwordMatches = await bcrypt.compare(input.password, admin?.passwordHash ?? DUMMY_PASSWORD_HASH);
   if (!admin || !admin.isActive || !passwordMatches) throw AppError.unauthorized("Invalid email or password");
   return afterFirstStep(admin, userAgent);
@@ -113,13 +121,13 @@ export async function signInAdminWithGoogleIdentity(identity: { sub: string; ema
   const googleId = identity.sub;
   const email = identity.email.trim().toLowerCase();
 
-  let admin = await prisma.adminUser.findUnique({ where: { googleId } });
+  let admin = await prisma.adminUser.findUnique({ where: { googleId }, include: withOwnRole });
   if (!admin) {
     const existingByEmail = await prisma.adminUser.findUnique({ where: { email } });
     if (!existingByEmail) {
       throw AppError.unauthorized("No admin account found for this Google email");
     }
-    admin = await prisma.adminUser.update({ where: { id: existingByEmail.id }, data: { googleId } });
+    admin = await prisma.adminUser.update({ where: { id: existingByEmail.id }, data: { googleId }, include: withOwnRole });
   }
   if (!admin.isActive) throw AppError.unauthorized("This admin account has been deactivated");
   return afterFirstStep(admin, userAgent);
@@ -193,7 +201,7 @@ export async function revokeOtherSessions(adminId: string, currentRefreshToken?:
 }
 
 export async function getAdminById(adminId: string) {
-  const admin = await prisma.adminUser.findUnique({ where: { id: adminId } });
+  const admin = await prisma.adminUser.findUnique({ where: { id: adminId }, include: withOwnRole });
   if (!admin) throw AppError.notFound("Admin not found");
   return sessionAdmin(admin);
 }
@@ -218,7 +226,7 @@ export function roleCatalog() {
 export async function listAdmins() {
   const now = new Date();
   const [admins, latest, live] = await Promise.all([
-    prisma.adminUser.findMany({ select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true, totpEnabledAt: true, sipExtension: true, sipPassword: true }, orderBy: { createdAt: "asc" } }),
+    prisma.adminUser.findMany({ select: { id: true, name: true, email: true, role: true, ownRole: { select: { id: true, name: true } }, isActive: true, createdAt: true, totpEnabledAt: true, sipExtension: true, sipPassword: true }, orderBy: { createdAt: "asc" } }),
     prisma.refreshToken.groupBy({ by: ["adminId"], _max: { createdAt: true } }),
     prisma.refreshToken.groupBy({ by: ["adminId"], where: { revokedAt: null, expiresAt: { gt: now } }, _count: { _all: true } }),
   ]);
@@ -234,7 +242,7 @@ export async function listAdmins() {
   }));
 }
 
-const adminListSelect = { id: true, name: true, email: true, role: true, isActive: true, createdAt: true } as const;
+const adminListSelect = { id: true, name: true, email: true, role: true, ownRole: { select: { id: true, name: true } }, isActive: true, createdAt: true } as const;
 
 /** Phase 10 (G-5): the store always keeps at least one active OWNER. Locks every active OWNER row first, so two owners
  * demoting / deactivating each other at the same moment can't both pass the check. */
@@ -263,11 +271,12 @@ export async function setAdminActive(adminId: string, requestingAdminId: string,
 }
 
 export async function updateAdmin(adminId: string, requestingAdminId: string, input: UpdateAdminInput) {
-  if (adminId === requestingAdminId && input.role && input.role !== "OWNER") {
+  if (adminId === requestingAdminId && (input.ownRoleId || (input.role && input.role !== "OWNER"))) {
     throw AppError.badRequest("You can't change your own role away from owner");
   }
 
-  const data: { name?: string; email?: string; role?: UpdateAdminInput["role"] } = { ...input };
+  const { role: _role, ownRoleId: _ownRoleId, ...rest } = input;
+  const data: { name?: string; email?: string; role?: AdminRoleName; ownRoleId?: string | null } = { ...rest, ...(await chosenRole(input)) };
   if (input.email) {
     const email = input.email.trim().toLowerCase();
     const existing = await prisma.adminUser.findUnique({ where: { email } });
@@ -298,7 +307,7 @@ export async function setAdminPassword(adminId: string, password: string) {
 export async function listAdminInvites() {
   return prisma.adminInvite.findMany({
     where: { acceptedAt: null },
-    select: { id: true, name: true, email: true, role: true, expiresAt: true, createdAt: true },
+    select: { id: true, name: true, email: true, role: true, ownRole: { select: { id: true, name: true } }, expiresAt: true, createdAt: true },
     orderBy: { createdAt: "desc" },
   });
 }
@@ -312,12 +321,14 @@ export async function createAdminInvite(input: CreateAdminInviteInput, invitedBy
     throw AppError.conflict("An admin account with this email already exists");
   }
 
+  const chosen = await chosenRole(input);
   const token = crypto.randomBytes(32).toString("hex");
   await prisma.adminInvite.create({
     data: {
       email,
       name: input.name,
-      role: input.role,
+      role: chosen.role ?? input.role,
+      ownRoleId: chosen.ownRoleId ?? null,
       tokenHash: hashToken(token),
       invitedById,
       expiresAt: new Date(Date.now() + INVITE_TTL_MS),
@@ -368,14 +379,14 @@ export async function acceptAdminInvite(token: string, password: string) {
   const passwordHash = await bcrypt.hash(password, 10);
   const [admin] = await prisma.$transaction([
     prisma.adminUser.create({
-      data: { name: invite.name, email: invite.email, passwordHash, role: invite.role },
-      select: { id: true, name: true, email: true, role: true },
+      data: { name: invite.name, email: invite.email, passwordHash, role: invite.role, ownRoleId: invite.ownRoleId },
+      select: { id: true, name: true, email: true, ...PERMISSION_FIELDS },
     }),
     prisma.adminInvite.update({ where: { id: invite.id }, data: { acceptedAt: new Date() } }),
   ]);
 
   const refreshToken = await issueRefreshToken(admin.id);
-  return { accessToken: signAccessToken({ adminId: admin.id, role: admin.role }), refreshToken, admin: { ...admin, permissions: permissionsForRole(admin.role) } };
+  return { accessToken: signAccessToken({ adminId: admin.id, role: admin.role }), refreshToken, admin: sessionAdmin(admin) };
 }
 
 /** Team › Phone line: an admin's own IP Call BD extension for the browser softphone (read by

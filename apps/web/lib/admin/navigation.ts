@@ -213,7 +213,7 @@ export const NAV_NODES: readonly NavNode[] = [
     parent: "orders.after",
     domain: "operate",
     route: "/admin/return-requests",
-    capability: "orders.view",
+    capability: "returns.manage",
     order: 1.62,
     keywords: ["exchange", "refund", "returns"],
   },
@@ -429,10 +429,10 @@ export const NAV_NODES: readonly NavNode[] = [
 
   // ERP v2: the website's own pages are one group of Marketing & store (URLs unchanged).
   { id: "storefront", label: "Online store", kind: "page", parent: "marketing", domain: "grow", index: "/admin/homepage", order: 4, innerList: true, description: "The website's homepage, banners, social links and redirects.", keywords: ["content", "homepage", "website", "storefront"] },
-  { id: "storefront.homepage", label: "Homepage", kind: "page", parent: "storefront", domain: "grow", route: "/admin/homepage", order: 0, keywords: ["sections", "content"] },
-  { id: "storefront.banners", featureFlag: "banners", label: term("banner"), kind: "page", parent: "storefront", domain: "grow", route: "/admin/banners", order: 1 },
-  { id: "storefront.social-links", label: "Social links", kind: "page", parent: "storefront", domain: "grow", route: "/admin/social-links", order: 2 },
-  { id: "storefront.redirects", label: "Redirects", kind: "page", parent: "storefront", domain: "grow", route: "/admin/redirects", order: 3, keywords: ["seo", "301"] },
+  { id: "storefront.homepage", label: "Homepage", kind: "page", parent: "storefront", domain: "grow", route: "/admin/homepage", capability: "content.manage", order: 0, keywords: ["sections", "content"] },
+  { id: "storefront.banners", featureFlag: "banners", label: term("banner"), kind: "page", parent: "storefront", domain: "grow", route: "/admin/banners", capability: "content.manage", order: 1 },
+  { id: "storefront.social-links", label: "Social links", kind: "page", parent: "storefront", domain: "grow", route: "/admin/social-links", capability: "content.manage", order: 2 },
+  { id: "storefront.redirects", label: "Redirects", kind: "page", parent: "storefront", domain: "grow", route: "/admin/redirects", capability: "content.manage", order: 3, keywords: ["seo", "301"] },
 
   // ── Manage ──────────────────────────────────────────────────────────────────────────────────────────────────────────
   {
@@ -1193,7 +1193,7 @@ export const NAV_NODES: readonly NavNode[] = [
     keywords: ["store", "branding"],
   },
   { id: "settings.store", label: "Store & branding", title: term("settings"), kind: "settings", parent: "settings", domain: "system", route: "/admin/settings", order: 0, keywords: ["logo", "store info"] },
-  { id: "settings.payment-methods", label: "Payment methods", kind: "settings", parent: "settings", domain: "system", route: "/admin/payment-methods", order: 1, keywords: ["checkout", "logos"] },
+  { id: "settings.payment-methods", label: "Payment methods", kind: "settings", parent: "settings", domain: "system", route: "/admin/payment-methods", capability: "content.manage", order: 1, keywords: ["checkout", "logos"] },
   {
     id: "settings.delivery-zones",
     label: "Delivery zones",

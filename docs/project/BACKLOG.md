@@ -44,7 +44,7 @@ Size: S is about one sitting, M a few, L should be split into several PRs.
 | A4 | **Alert numbers** | Days and limits that are fixed today (courier unpaid after 7 days, reorder within 3 days, sales window for buying) become settings | S | **In review** |
 | A5 | **Own fields** | Add a field to orders, customers, suppliers and employees: text, number, date, choice, yes/no. Show it on the form, in the list, in filters, in the export and, if wanted, on print | L | **In review** (orders, customers, New order, packing sheet). Left: suppliers, employees. Invoice print comes with A8 |
 | A6 | **My home and pinned pages** | Each person hides and orders the Home cards and pins the pages they use. Saved to their login, not the device. Managers set a starting layout per role | M | **Part 1 in review** (Home cards). Pinned pages need the owner's yes, as they change the menu |
-| A7 | **Own roles** | Copy a role, tick what it may do, in plain words grouped by job. Owner-only powers stay owner-only | L | |
+| A7 | **Own roles** | Copy a role, tick what it may do, in plain words grouped by job. Owner-only powers stay owner-only | L | **In review** |
 | A8 | **Document design** | One layout for invoice, voucher, payslip, receipt and statement: logo, footer note, which parts show, paper size, live preview. Switches, not code | L | **In review**. Left: own fields on the invoice, a payment receipt |
 | A9 | **Rules that do more** | New triggers (stock low, return asked, lead left, payment received), new actions (add a tag, send an SMS, move to a person), and ready-made rules to start from | L | After A2 |
 | A10 | **New order form, your way** | Hide, require or reorder the optional parts of New order, per store | M | After A5 |
@@ -193,6 +193,16 @@ Suggested order: A1, B1, A2, A3, B2, A4, A6, B4, A5, B3, A8, A7, A9, B5, A11, A1
   and a voucher or the last payslip was followed by a blank page.
 - Chosen: five switches or fewer for each paper, a note and a size, beside an example that follows each change.
 - Details: [PAPERS.md](../PAPERS.md).
+
+### A7 Own roles
+
+- Shopify lets a store [make roles and duplicate them](https://help.shopify.com/en/manual/your-account/users/roles/manage-roles); its own
+  built-in roles can't be edited. Zoho Books advises the same: [clone a role, then change it](https://www.zoho.com/books/kb/users-and-roles/create-custom-roles.html).
+- Found here: powers were already separate in the code, but only six fixed bundles could be given out. Some menu links showed for people
+  the API refused, and a few pages asked for figures the person could not see.
+- Chosen: copy, tick, give. Needed powers are ticked along, and nothing above a manager can be given.
+- Checked by making one role for each group of powers and opening that role's pages.
+- Details: [OWN_ROLES.md](../OWN_ROLES.md).
 
 ### B3 Inbox
 

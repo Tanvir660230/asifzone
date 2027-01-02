@@ -4,7 +4,7 @@ import { ownFieldValuesSchema, updateOwnFieldsSchema, type OwnFieldPlace } from 
 import { listConfigRevisions } from "../../domain/config/config-revisions";
 import { asyncHandler } from "../../lib/async-handler";
 import { recordAudit } from "../../lib/audit";
-import { requireAdmin, requirePermission } from "../../middlewares/require-admin";
+import { requireAdmin, requirePermission, requireSelf } from "../../middlewares/require-admin";
 import { validate } from "../../middlewares/validate";
 import { getOwnFields, restoreOwnFieldsRevision, saveOwnFieldValues, updateOwnFields } from "./own-fields.service";
 
@@ -15,7 +15,7 @@ ownFieldsRouter.use(requireAdmin);
 const idParams = z.object({ id: z.string().min(1).max(64) });
 
 ownFieldsRouter.get(
-  "/", requirePermission("orders.read"),
+  "/", requireSelf,
   asyncHandler(async (_req, res) => {
     res.set("Cache-Control", "no-store");
     res.json(await getOwnFields());

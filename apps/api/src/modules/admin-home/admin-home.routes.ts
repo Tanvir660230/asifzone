@@ -21,6 +21,7 @@ import { getHomeLayout, saveHomeLayout } from "./home-layout.service";
 import { getListPreferences, updateListPreferences } from "./list-preferences.service";
 import { getPrintPreferences, markPrintPreferencesUsed, savePrintPreferences, setStorePrintDefault } from "./print-preferences.service";
 import { storeCapabilities } from "./store-capabilities.service";
+import { capabilities } from "../../providers/registry";
 import { createSavedView, deleteSavedView, listSavedViews, updateSavedView } from "./saved-views.service";
 
 /** /api/v1/admin — composite reads for the Store Console shell (Blueprint V2 PERF-03). */
@@ -36,11 +37,13 @@ adminHomeRouter.get(
 );
 
 /** GET /api/v1/admin/store-capabilities — what this store's own data says it does (Q-G): the menu shows Production only
- * where the store has production. Any signed-in admin; it reveals no record, only whether such records exist. */
+ * where the store has production. `capabilities`: which SMS, courier and payment actions can work here, yes or no only, so
+ * a person who may send SMS but not see system health is still offered it. Any signed-in admin; it reveals no record,
+ * only whether such records exist. */
 adminHomeRouter.get(
   "/store-capabilities", requireSelf,
   asyncHandler(async (_req, res) => {
-    res.json(await storeCapabilities());
+    res.json({ ...(await storeCapabilities()), capabilities: capabilities() });
   }),
 );
 
