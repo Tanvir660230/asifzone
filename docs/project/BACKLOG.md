@@ -46,7 +46,7 @@ Size: S is about one sitting, M a few, L should be split into several PRs.
 | A6 | **My home and pinned pages** | Each person hides and orders the Home cards and pins the pages they use. Saved to their login, not the device. Managers set a starting layout per role | M | **Part 1 in review** (Home cards). Pinned pages need the owner's yes, as they change the menu |
 | A7 | **Own roles** | Copy a role, tick what it may do, in plain words grouped by job. Owner-only powers stay owner-only | L | **In review** |
 | A8 | **Document design** | One layout for invoice, voucher, payslip, receipt and statement: logo, footer note, which parts show, paper size, live preview. Switches, not code | L | **In review**, with own fields on the invoice and a payment receipt |
-| A9 | **Rules that do more** | New triggers (stock low, return asked, lead left, payment received), new actions (add a tag, send an SMS, move to a person), and ready-made rules to start from | L | **In review** (payment received, return asked, pieces, tags, SMS). Left: stock low, lead left |
+| A9 | **Rules that do more** | New triggers (stock low, return asked, lead left, payment received), new actions (add a tag, send an SMS, move to a person), and ready-made rules to start from | L | **In review** (payment received, return asked, pieces, tags, SMS, stock low, lead left) |
 | A10 | **New order form, your way** | Hide, require or reorder the optional parts of New order, per store | M | **In review** |
 | A11 | **Bangla admin** | A Bangla / English switch per person, starting with the pages staff use daily. Own words for a few terms, such as what each order status is called | L | **In review** (the switch, the menu, statuses, Home, Orders, one order, New order). Left: the other pages, own words for a status |
 | A12 | **Settings you can find** | One page listing every rule, its value now, what it was originally, who changed it, and "put it back" | M | **In review** |
@@ -219,7 +219,12 @@ Suggested order: A1, B1, A2, A3, B2, A4, A6, B4, A5, B3, A8, A7, A9, B5, A11, A1
   (pieces, a tag on the order), one step (put a tag on the order or the customer), three ready-made rules, history in plain words.
 - Chosen for part 2: an SMS to the customer. Klaviyo advises [quiet hours for order updates too](https://help.klaviyo.com/hc/en-us/articles/4408737146651-Guide-to-SMS-and-MMS-Quiet-Hours-in-Flows),
   so it goes out by day only, with a daily limit per phone, and shows its cost in SMS before saving.
-- Left for later: stock low and lead left. They are not about an order, so the log and the steps need another shape first.
+- Chosen for part 3: stock low and lead left. Shopify's stock trigger gives the
+  [earlier quantity](https://community.shopify.com/t/how-can-i-set-up-location-specific-low-stock-alerts-in-my-dual-warehouse-setup/152208) so a flow can tell "just
+  ran low" from "still low"; here that is read from the stock history. Zapier's ready-made flows for people who left
+  [start from a basket value and make a task](https://zapier.com/templates/details/create-follow-up-task-for-high-value-abandoned-checkouts-today-7afa4fcd510a).
+  One task per product, not per size: a bulk order can take eight sizes low at once.
+- Left out of part 3: an SMS to people who left (owner decision), and a draft purchase made by a rule.
 - Left out: calling other programs, and rules that change a status, a price or a courier booking.
 - Details: [RULES.md](../RULES.md).
 

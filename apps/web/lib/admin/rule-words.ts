@@ -1,7 +1,7 @@
 import { formatPrice } from "@/lib/format";
 
 /** A rule's saved fields in the words of the rule editor, for its change history (Settings › Rules). */
-const TRIGGERS: Record<string, string> = { PLACED: "A new order", WAITING: "An order waits too long", PAID: "A customer pays", RETURN_ASKED: "A customer asks for a return" };
+const TRIGGERS: Record<string, string> = { PLACED: "A new order", WAITING: "An order waits too long", PAID: "A customer pays", RETURN_ASKED: "A customer asks for a return", STOCK_LOW: "A product runs low", LEAD_LEFT: "Someone leaves without ordering" };
 export const RULE_FIELD_LABELS: Record<string, string> = { name: "Name", enabled: "On", trigger: "When", statusTo: "Status", afterHours: "Wait", conditions: "If", actions: "Then" };
 
 const ACTIONS: Record<string, string> = { task: "Task", assign_calls: "Who calls", hold: "Hold", note: "Note", tag: "Tag", sms: "SMS", alert: "Bell" };
@@ -31,6 +31,12 @@ function conditionText(key: string, value: unknown, tags: ReadonlyMap<string, st
       return `${words} pieces or more`;
     case "tagId":
       return `tagged ${tags.get(String(value)) ?? "(tag gone)"}`;
+    case "soldOut":
+      return "sold out";
+    case "categoryId":
+      return "one category";
+    case "minSold":
+      return `${words} or more sold in 30 days`;
     default:
       return `${key} ${words}`;
   }
@@ -46,7 +52,7 @@ export function formatRuleValue(field: string, value: unknown, tags: ReadonlyMap
   }
   if (field === "conditions" && typeof value === "object") {
     const parts = Object.entries(value as Record<string, unknown>).map(([k, v]) => conditionText(k, v, tags));
-    return parts.length ? parts.join(", ") : "Every order";
+    return parts.length ? parts.join(", ") : "No conditions";
   }
   return String(value);
 }

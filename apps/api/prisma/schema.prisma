@@ -8257,7 +8257,7 @@ model WorkTask {
   assigneeId   String?
   assignee     AdminUser? @relation("WorkTaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
   role         AdminRole?
-  /// What it is about: ORDER | CUSTOMER | SUPPLIER with that record's id and the label shown (order number, name).
+  /// What it is about: ORDER | CUSTOMER | SUPPLIER | PRODUCT | LEAD with that record's id and the label shown (order number, name).
   subjectType  String?
   subjectId    String?
   subjectLabel String?
@@ -8281,7 +8281,8 @@ model AutomationRule {
   name        String
   enabled     Boolean         @default(true)
   /// PLACED (a new order), STATUS (an order moved to `statusTo`) or WAITING (an order has stayed `statusTo` for
-  /// `afterHours`; jobs/automation-wait-cron.ts checks every 15 minutes — ERP OS W7).
+  /// `afterHours`; jobs/automation-wait-cron.ts checks every 15 minutes — ERP OS W7), PAID, RETURN_ASKED, and the two
+  /// that are not about an order: STOCK_LOW and LEAD_LEFT (docs/RULES.md).
   trigger     String
   statusTo    String?
   /// WAITING rules only: how long the order sits in `statusTo` before the rule acts.
@@ -8306,8 +8307,13 @@ model AutomationRun {
   id          String         @id @default(cuid())
   ruleId      String
   rule        AutomationRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
-  orderId     String
-  orderNumber String
+  /// The order the event was about; null for a product or an incomplete order (subjectType says which).
+  orderId     String?
+  orderNumber String?
+  /// ORDER | PRODUCT | LEAD. For the last two, subjectId and the label shown (never a person's name or phone).
+  subjectType  String        @default("ORDER")
+  subjectId    String?
+  subjectLabel String?
   eventKey    String
   /// DONE | PARTLY (some actions could not run, e.g. the order was no longer pending) | FAILED
   outcome     String
@@ -8318,6 +8324,7 @@ model AutomationRun {
   @@unique([ruleId, eventKey])
   @@index([createdAt])
   @@index([orderId])
+  @@index([ruleId, subjectId, createdAt])
 }
 
 /// ERP OS W4 — approval policies as configuration (owner only; kept off the public StoreSetting row). Every field null =

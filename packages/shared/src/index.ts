@@ -92,6 +92,7 @@ export * from "./home-layout";
 export * from "./admin-language";
 export * from "./bill-check";
 export * from "./own-fields";
+export * from "./rule-kinds";
 export * from "./parcel-lifecycle";
 export * from "./order-exceptions";
 export * from "./warehouse";

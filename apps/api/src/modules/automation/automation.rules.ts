@@ -7,12 +7,14 @@
  * courier, never changes a price and never cancels (owner rules) — there is simply no such action to choose.
  */
 import { z } from "zod";
-import { formatMoney } from "@clothing-brand/shared";
+import { formatMoney, RULE_TRIGGERS, ruleSubject, type RuleTriggerName } from "@clothing-brand/shared";
 
-/** PAID: money the customer paid the store, online or taken by staff (never the courier's cash, a return charge or store
+/** What each start is about, and which conditions and steps fit it: packages/shared/src/rule-kinds.ts.
+ * STOCK_LOW: a product's size went to its low point. LEAD_LEFT: somebody left without ordering (automation-sweeps.service.ts).
+ * PAID: money the customer paid the store, online or taken by staff (never the courier's cash, a return charge or store
  * balance). RETURN_ASKED: the customer asked for a return or an exchange. */
-export const TRIGGERS = ["PLACED", "STATUS", "WAITING", "PAID", "RETURN_ASKED"] as const;
-export type RuleTrigger = (typeof TRIGGERS)[number];
+export const TRIGGERS = RULE_TRIGGERS;
+export type RuleTrigger = RuleTriggerName;
 /** Only these name a status. */
 export const triggerNamesStatus = (t: RuleTrigger) => t === "STATUS" || t === "WAITING";
 
@@ -83,6 +85,12 @@ export const conditionsSchema = z
     minPieces: z.number().int().min(2).max(10_000).optional(),
     /** The order carries this tag of the store's own (docs/OWN_TAGS.md). */
     tagId: z.string().min(1).max(40).optional(),
+    /** Stock rules: none left, instead of at the product's low point. */
+    soldOut: z.literal(true).optional(),
+    /** Stock rules: products in this category or one under it. */
+    categoryId: z.string().min(1).max(64).optional(),
+    /** Stock rules: the product sold at least this many in the last 30 days. */
+    minSold: z.number().int().min(1).max(100_000).optional(),
   })
   .strict()
   .refine((c) => c.minTotal === undefined || c.maxTotal === undefined || c.minTotal <= c.maxTotal, { message: "The lowest total is above the highest" });
@@ -145,7 +153,7 @@ export function ruleMatches(c: RuleConditions, f: OrderFacts): boolean {
   if (c.payment && !c.payment.includes(f.paymentMethod === "COD" ? "COD" : "PREPAID")) return false;
   if (c.via && (!f.via || !c.via.includes(f.via))) return false;
   if (c.fromAd && !f.fromAd) return false;
-  if (c.dhaka && (c.dhaka === "inside") !== insideDhaka(f.district)) return false;
+  if (c.dhaka && (!f.district.trim() || (c.dhaka === "inside") !== insideDhaka(f.district))) return false;
   if (c.customer && (c.customer === "new") !== (f.earlierOrders === 0)) return false;
   if (c.risk && (!f.risk || RISK_RANK[f.risk] < RISK_RANK[c.risk])) return false;
   if (c.minPieces !== undefined && f.pieces < c.minPieces) return false;
@@ -155,7 +163,7 @@ export function ruleMatches(c: RuleConditions, f: OrderFacts): boolean {
 
 
 /** The rule's "if" in words, for the list and the log: "COD, outside Dhaka, ৳3,000 or more" (BDT). */
-export function describeConditions(c: RuleConditions, currency: string, tagNames?: ReadonlyMap<string, string>): string {
+export function describeConditions(c: RuleConditions, currency: string, tagNames?: ReadonlyMap<string, string>, categoryNames?: ReadonlyMap<string, string>, trigger: RuleTrigger = "PLACED"): string {
   const money = (n: number) => formatMoney(n, currency);
   const parts: string[] = [];
   if (c.minTotal !== undefined && c.maxTotal !== undefined) parts.push(`${money(c.minTotal)}–${money(c.maxTotal)}`);
@@ -169,5 +177,8 @@ export function describeConditions(c: RuleConditions, currency: string, tagNames
   if (c.risk) parts.push(c.risk === "high" ? "high risk" : "medium or high risk");
   if (c.minPieces !== undefined) parts.push(`${c.minPieces} pieces or more`);
   if (c.tagId) parts.push(`tagged ${tagNames?.get(c.tagId) ?? "with one of your tags"}`);
-  return parts.length ? parts.join(", ") : "every order";
+  if (c.soldOut) parts.push("sold out");
+  if (c.categoryId) parts.push(`in ${categoryNames?.get(c.categoryId) ?? "a category that is gone"}`);
+  if (c.minSold !== undefined) parts.push(`${c.minSold} or more sold in 30 days`);
+  return parts.length ? parts.join(", ") : { ORDER: "every order", PRODUCT: "every product", LEAD: "everyone" }[ruleSubject(trigger)];
 }

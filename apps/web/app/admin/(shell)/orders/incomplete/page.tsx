@@ -50,7 +50,7 @@ import { LeadDeliveryCheck, LeadOrderHistory, callLaterPicks, leadKeys, useLeadA
  */
 export default function IncompleteOrdersPage() {
   const [url, setUrl] = useUrlState(LEADS_URL);
-  const { view, "f.show": show } = url;
+  const { view, "f.show": show, open: only } = url;
   const [search, setSearch] = useSearchInUrl(url.q, (q) => setUrl({ q }));
   const perms = useOrderPermissions();
   const list = useQuery({ queryKey: leadKeys.list(view), queryFn: () => leadsApi.listCheckoutLeads(view), refetchInterval: 60_000 });
@@ -60,7 +60,8 @@ export default function IncompleteOrdersPage() {
   const all = list.data?.leads ?? [];
   const now = Date.now();
   const due = all.filter((l) => new Date(l.nextCallAt).getTime() <= now);
-  const leads = all.filter((l) => matchesFilter(l, show, now) && matchesSearch(l, search));
+  // A task or a bell from a rule names one of them (docs/RULES.md).
+  const leads = only ? all.filter((l) => l.id === only) : all.filter((l) => matchesFilter(l, show, now) && matchesSearch(l, search));
   const counts = Object.fromEntries(LEAD_FILTERS.map((f) => [f.id, all.filter((l) => matchesFilter(l, f.id, now)).length])) as Record<LeadFilter, number>;
   // The server lists due leads best first, so the first due one on screen is who calling mode starts with.
   const nextUpId = view === "open" ? leads.find((l) => new Date(l.nextCallAt).getTime() <= now)?.id : undefined;
@@ -122,6 +123,15 @@ export default function IncompleteOrdersPage() {
         <SavedViews listKey="leads" keepView />
       </div>
 
+      {only && leads.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-fg-muted">The one from your task.</p>
+          <Button variant="outline" size="sm" onClick={() => setUrl({ open: "" })}>
+            Show everyone
+          </Button>
+        </div>
+      )}
+
       {list.isLoading ? (
         <div className="space-y-3">
           {Array.from({ length: 4 }).map((_, i) => (
@@ -130,6 +140,18 @@ export default function IncompleteOrdersPage() {
         </div>
       ) : list.error ? (
         <ErrorState onRetry={() => list.refetch()} />
+      ) : only && leads.length === 0 ? (
+        <EmptyState
+          icon={ShoppingBag}
+          variant="bordered"
+          title="No longer waiting for a call"
+          description="They ordered, or somebody closed it. Closed ones are kept for 30 days."
+          action={
+            <Button variant="outline" size="sm" onClick={() => setUrl({ open: "" })}>
+              Show everyone
+            </Button>
+          }
+        />
       ) : all.length > 0 && leads.length === 0 ? (
         <EmptyState
           icon={ShoppingBag}
@@ -354,6 +376,7 @@ type LeadFilter = "all" | "due" | "address" | "risky";
 /** What the page shows lives in the address, so it can be saved as a view (docs/SAVED_VIEWS.md). */
 const LEADS_URL = {
   q: urlParam.string(),
+  open: urlParam.string(),
   view: urlParam.enum(["open", "closed"], "open"),
   "f.show": urlParam.enum(["all", "due", "address", "risky"], "all"),
 };
