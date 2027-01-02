@@ -57,6 +57,10 @@ test("a person reads their own console in Bangla, and goes back to English", asy
     await page.goto("/admin/stock", NAV);
     await expect(page.getByTestId("stock-summary")).toHaveText(/শেষ গোনা \d|এখনও গোনা হয়নি/, NAV);
     await expect(page.getByTestId("stock-glance-pieces")).toContainText(/\dটা বিক্রি করা যাবে/, NAV);
+    // Adding a product: the steps and what each asks for.
+    await page.goto("/admin/products/new", NAV);
+    await expect(page.getByTestId("wizard-step-basics")).toContainText("মূল তথ্য", NAV);
+    await expect(page.getByLabel("পণ্যের নাম").first()).toBeVisible(NAV);
     await page.goto("/admin/orders/new", NAV);
 
     await expect(async () => {

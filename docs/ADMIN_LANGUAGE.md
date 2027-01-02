@@ -6,7 +6,7 @@ It follows them to every device. Nobody else's console changes, and neither do t
 In Bangla now: the menu and tabs, search, order, payment and courier statuses, what an order needs (its warning tag), the buttons, labels and column names most pages share, Home,
 the Orders list, one order and New order; Calls and calling mode, Incomplete orders, Today, Packing, Courier, Dispatch scan, Returns in, Returns history,
 Return requests, Exchanges, Part deliveries, Collected less, Order history, the Customers list and My work; the Inbox, Saved answers, Stock, counting, goods in, purchases, what orders used and
-the Products list; Money: its home, profit, expenses, spending, accounts, My cash, bills, Steadfast, payouts, payroll, attendance and ads. Everything else stays in English until its words are added, and so do sentences with a name in them. Numbers, money, dates and names
+the Products list, one product, product families, grouping colours, product and parcel label printing (the screens, never what is printed on a label or what the customer preview shows); Money: its home, profit, expenses, spending, accounts, My cash, bills, Steadfast, payouts, payroll, attendance and ads. Everything else stays in English until its words are added, and so do sentences with a name in them. Numbers, money, dates and names
 (Steadfast, SKU, COD) stay as they are.
 
 ## How it works
@@ -29,7 +29,9 @@ the Products list; Money: its home, profit, expenses, spending, accounts, My cas
 4. Facts joined with " · " or " › " are looked up one by one, so each needs its own entry, not the whole line.
 5. A bold figure or a link inside a sentence is `{a}`, the next `{b}`: `<UiText>from <b>৳500</b> in sales</UiText>` is `"from {a} in sales"`.
    Wrap the whole sentence, not its pieces.
-6. A sentence with a name in it isn't translated in pieces. Use a pattern: `t("All of {page}").replace("{page}", …)`.
+6. One English word can mean two things: "Duplicate" on a menu is "make a copy", on an order it is "maybe twice". The list has one entry for both, so give
+   one of them its own words in the code (the order tag says "Duplicate?"), and look where a short word is already used before adding it.
+7. A sentence with a name in it isn't translated in pieces. Use a pattern: `t("All of {page}").replace("{page}", …)`.
 
 Write the way the shop talks: অর্ডার, কুরিয়ার, স্টক; আপনি, not তুমি. `bn.test.ts` fails when a menu entry or a status has no Bangla, and when the
 list has a phrase the code no longer says.

@@ -379,7 +379,7 @@ export function VariantEditor({
                     <span className="min-w-0 truncate text-sm font-medium text-fg"><UiText>{title}</UiText></span>
                     {index === 0 ? (
                       <Badge variant="accent" className="gap-1 px-2 py-0 text-xs">
-                        <Star size={10} className="fill-current" aria-hidden="true" /> <UiText>Default</UiText>
+                        <Star size={10} className="fill-current" aria-hidden="true" /> <UiText>Shown first</UiText>
                       </Badge>
                     ) : (
                       <button type="button" onClick={() => move(index, 0)} className="rounded-full px-2 py-0.5 text-xs text-fg-muted hover:bg-accent/[0.05] hover:text-fg">
