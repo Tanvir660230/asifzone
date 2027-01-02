@@ -13,6 +13,7 @@ import { formatCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { callingModeHref } from "@/components/admin/calling/calling-href";
 import { orderKeys } from "../order-domain";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * After a pending order is dealt with on its page — a call written down, or confirmed / cancelled through Change status
@@ -65,7 +66,7 @@ export function NextCallBar({ done, onOpenOrder, onDismiss, variant }: { done: s
           {waiting !== 0 && (
             <>
               <Link href={callingModeHref("orders")} className={cn(buttonVariants({ variant: "outline" }), "min-h-[44px] flex-1 sm:flex-none")}>
-                <Headset size={15} aria-hidden="true" /> Calling mode
+                <Headset size={15} aria-hidden="true" /> <UiText>Calling mode</UiText>
               </Link>
               <Button className="min-h-[44px] flex-1 sm:flex-none" loading={taking} onClick={next} data-testid="call-next-customer">
                 Next customer <ArrowRight size={15} aria-hidden="true" />

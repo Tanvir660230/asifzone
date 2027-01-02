@@ -17,6 +17,7 @@ import { describeApiError } from "@/lib/api-client";
 import * as answersApi from "@/lib/api/saved-answers";
 import { formatCount, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 const KEY = ["saved-answers"];
 
@@ -24,7 +25,7 @@ const KEY = ["saved-answers"];
 function PlaceholderChips({ onInsert }: { onInsert: (token: string) => void }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className="text-xs text-fg-subtle">Insert live value:</span>
+      <span className="text-xs text-fg-subtle"><UiText>Insert live value:</UiText></span>
       {SAVED_ANSWER_PLACEHOLDERS.map((p) => (
         <button
           key={p.key}
@@ -97,13 +98,13 @@ function AnswerCard({ item, canEdit }: { item: SavedAnswerView; canEdit: boolean
       {item.autoPausedAt && (
         <p className="flex items-start gap-1.5 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning-fg">
           <Pause size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-          Auto-send paused by itself — staff kept rewriting this answer. Check the wording, then turn it back on.
+          <UiText>Auto-send paused by itself — staff kept rewriting this answer. Check the wording, then turn it back on.</UiText>
         </p>
       )}
 
       <div className="space-y-1.5">
         <label htmlFor={`answer-${item.id}`} className="text-xs font-medium text-fg-muted">
-          Answer
+          <UiText>Answer</UiText>
         </label>
         <Textarea id={`answer-${item.id}`} rows={3} value={answer} disabled={!canEdit} onChange={(e) => setAnswer(e.target.value)} />
         {canEdit && <PlaceholderChips onInsert={(t) => setAnswer((a) => `${a.trimEnd()} ${t}`.trim())} />}
@@ -122,8 +123,8 @@ function AnswerCard({ item, canEdit }: { item: SavedAnswerView; canEdit: boolean
             }}
           />
           <span>
-            Send automatically
-            <span className="block text-xs text-fg-subtle">Off: it waits as a draft for staff.</span>
+            <UiText>Send automatically</UiText>
+            <span className="block text-xs text-fg-subtle"><UiText>Off: it waits as a draft for staff.</UiText></span>
           </span>
         </label>
         {canEdit && (
@@ -192,22 +193,22 @@ function NewAnswer({ onClose }: { onClose: () => void }) {
         if (title.trim() && answer.trim()) create.mutate();
       }}
     >
-      <p id="new-answer-heading" className="text-base font-semibold text-fg">New answer</p>
+      <p id="new-answer-heading" className="text-base font-semibold text-fg"><UiText>New answer</UiText></p>
       <div className="space-y-1.5">
         <label htmlFor="new-title" className="text-xs font-medium text-fg-muted">
-          The question
+          <UiText>The question</UiText>
         </label>
         <Input id="new-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Apnader shop kothay?" />
       </div>
       <div className="space-y-1.5">
         <label htmlFor="new-examples" className="text-xs font-medium text-fg-muted">
-          Other ways customers ask it <span className="font-normal text-fg-subtle">(one per line, optional)</span>
+          <UiText>Other ways customers ask it</UiText> <span className="font-normal text-fg-subtle"><UiText>(one per line, optional)</UiText></span>
         </label>
         <Textarea id="new-examples" rows={2} value={examples} onChange={(e) => setExamples(e.target.value)} placeholder={"dokan kothay\nshowroom ache?"} />
       </div>
       <div className="space-y-1.5">
         <label htmlFor="new-answer" className="text-xs font-medium text-fg-muted">
-          Answer
+          <UiText>Answer</UiText>
         </label>
         <Textarea id="new-answer" rows={3} value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="e.g. Amader online shop: {website}" />
         <PlaceholderChips onInsert={(t) => setAnswer((a) => `${a.trimEnd()} ${t}`.trim())} />
@@ -216,7 +217,7 @@ function NewAnswer({ onClose }: { onClose: () => void }) {
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-subtle pt-3">
         <label className="flex items-center gap-2 text-sm text-fg">
           <Switch checked={autoSend} onChange={setAutoSend} aria-label="Send automatically" />
-          Send automatically
+          <UiText>Send automatically</UiText>
         </label>
         <div className="flex items-center gap-2">
           <Button type="button" size="sm" variant="ghost" onClick={onClose}>
@@ -256,7 +257,7 @@ export default function SavedAnswersPage() {
           <p className="flex items-center gap-2 text-sm text-fg-muted">
             <BookOpenCheck size={15} className="text-accent" aria-hidden="true" />
             <span>
-              <span className="font-semibold tabular-nums text-fg">{formatCount(data.answeredWithoutAi)}</span> questions answered without the AI in the last 30 days
+              <span className="font-semibold tabular-nums text-fg">{formatCount(data.answeredWithoutAi)}</span> <UiText>questions answered without the AI in the last 30 days</UiText>
             </span>
           </p>
         )}
@@ -281,9 +282,9 @@ export default function SavedAnswersPage() {
           <section aria-labelledby="suggested-heading" className="space-y-3">
             <div>
               <h2 id="suggested-heading" className="ui-subheading flex items-center gap-1.5">
-                <Sparkles size={15} className="text-accent" aria-hidden="true" /> Learned — waiting for you
+                <Sparkles size={15} className="text-accent" aria-hidden="true" /> <UiText>Learned — waiting for you</UiText>
               </h2>
-              <p className="text-sm text-fg-muted">Your team gave these answers again and again. Check the wording, then approve.</p>
+              <p className="text-sm text-fg-muted"><UiText>Your team gave these answers again and again. Check the wording, then approve.</UiText></p>
             </div>
             <ul className="space-y-3">
               {data.suggested.map((item) => (

@@ -22,6 +22,7 @@ import { formatCount, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { DetailSection } from "./detail/detail-section";
 import { AdvanceAsk } from "./detail/store-history";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * The courier record of a phone (2026-12-08): Steadfast's cross-shop parcels, this store's own history with the number,
@@ -68,7 +69,7 @@ export function CourierTrustBadge({
   checking?: boolean;
 }) {
   if (!score) {
-    if (!onCheck) return <span className="whitespace-nowrap text-xs text-fg-subtle">No score yet</span>;
+    if (!onCheck) return <span className="whitespace-nowrap text-xs text-fg-subtle"><UiText>No score yet</UiText></span>;
     return (
       <button
         type="button"
@@ -78,7 +79,7 @@ export function CourierTrustBadge({
         className="inline-flex min-h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-xs font-medium text-fg-muted ring-1 ring-inset ring-line transition-colors duration-fast ease-smooth hover:text-fg hover:ring-line-strong disabled:opacity-50"
       >
         <ShieldCheck size={12} aria-hidden="true" />
-        {checking ? "Checking…" : "Check score"}
+        <UiText>{checking ? "Checking…" : "Check score"}</UiText>
       </button>
     );
   }
@@ -237,10 +238,10 @@ export function CourierBreakdown({ t, className, compact = false }: { t: Courier
       {/* One grid for every row, so the columns line up (the same build as the check history below). */}
       <ul className={cn("grid items-baseline text-xs tabular-nums", compact ? "grid-cols-[minmax(4rem,1fr)_auto_auto_auto]" : "grid-cols-[minmax(4rem,1fr)_auto_auto_auto_auto]")}>
         <li className="contents" aria-hidden="true">
-          <span className="py-1.5 text-caption font-medium text-fg-muted">Courier</span>
-          {!compact && <span className={head}>Total</span>}
-          <span className={head}>Delivered</span>
-          <span className={head}>Returned</span>
+          <span className="py-1.5 text-caption font-medium text-fg-muted"><UiText>Courier</UiText></span>
+          {!compact && <span className={head}><UiText>Total</UiText></span>}
+          <span className={head}><UiText>Delivered</UiText></span>
+          <span className={head}><UiText>Returned</UiText></span>
           <span className={head}>Rate</span>
         </li>
         {rows.map((r) => (
@@ -411,7 +412,7 @@ export function CourierRecord({
       actions={
         score ? (
           <>
-            <span className="text-xs text-fg-subtle">{timeAgo(score.checkedAt)}</span>
+            <span className="text-xs text-fg-subtle"><UiText>{timeAgo(score.checkedAt)}</UiText></span>
             {recheck}
           </>
         ) : canCheck && t.level !== "UNCHECKED" ? (

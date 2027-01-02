@@ -11,7 +11,7 @@ import {
   Undo2,
   type LucideIcon,
 } from "lucide-react";
-import type { OrderStatus, PaymentStatus, ProductStatus } from "@clothing-brand/shared";
+import type { OrderStatus, PaymentStatus, ProductStatus, StatusWords } from "@clothing-brand/shared";
 
 /**
  * The status presentation registry (P1.4) — for every status the UI shows, ONE entry: its words, its tone (meaning, not
@@ -89,6 +89,15 @@ const APPROVAL: Record<"PENDING" | "APPROVED" | "REJECTED", StatusEntry> = {
 
 export const STATUS_REGISTRY = { order: ORDER, payment: PAYMENT, courier: COURIER, product: PRODUCT, approval: APPROVAL } as const;
 export type StatusDomain = keyof typeof STATUS_REGISTRY;
+
+let ownNames: StatusWords = {};
+/** The store's own names for the order statuses (docs/STATUS_NAMES.md). Called by the console while it draws, before any
+ * page inside it; the same value for everybody in the store. */
+export function setOwnStatusNames(names: StatusWords): void {
+  ownNames = names;
+}
+/** What this store calls an order status, when it renamed it. For the console only: customers read the built-in words. */
+export const ownStatusName = (status: string): string | undefined => (Object.hasOwn(ownNames, status) ? ownNames[status as OrderStatus] : undefined);
 
 /** The entry for a status value — an unknown value (a newer backend, a stale cache) reads as itself, neutrally. */
 export function statusOf(domain: StatusDomain, value: string): StatusEntry {

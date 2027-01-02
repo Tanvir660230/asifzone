@@ -12,6 +12,7 @@ import { NumberPad } from "./number-pad";
 import type { CountField } from "./use-count-ops";
 import { useHoldRepeat } from "./use-hold-repeat";
 import { ModeToggle } from "./count-product-focus";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * Count one by one: a whole screen for one item — its photo, the size in large type, one huge figure, big − / +, +5 / +10,
@@ -124,7 +125,7 @@ export function CountFocus({
         <h2 className="mt-4 line-clamp-2 text-balance text-xl font-semibold leading-snug tracking-tight text-fg">{line.productName}</h2>
         <p className="mt-1 text-base font-medium text-fg">{variantWords(line)}</p>
         <p className="text-xs text-fg-muted">{line.sku}{line.categoryName ? ` · ${line.categoryName}` : ""}</p>
-        {line.repeatShort && <p className="mt-2 rounded-full bg-warning-soft px-3 py-1 text-xs font-medium text-warning-fg">Often short — count carefully</p>}
+        {line.repeatShort && <p className="mt-2 rounded-full bg-warning-soft px-3 py-1 text-xs font-medium text-warning-fg"><UiText>Often short — count carefully</UiText></p>}
 
         {pad ? (
           <div className="mt-5 w-full max-w-xs">
@@ -153,7 +154,7 @@ export function CountFocus({
                 </span>
               )}
             </p>
-            {recount && <p className="text-xs text-warning-fg">Far from the books — count it once more.</p>}
+            {recount && <p className="text-xs text-warning-fg"><UiText>Far from the books — count it once more.</UiText></p>}
           </>
         )}
       </main>
@@ -192,7 +193,7 @@ export function CountFocus({
               }}
               className="h-11 rounded-full bg-accent/[0.05] text-sm font-medium text-fg active:scale-95"
             >
-              None here
+              <UiText>None here</UiText>
             </button>
           </div>
           <div className="flex items-center gap-2">

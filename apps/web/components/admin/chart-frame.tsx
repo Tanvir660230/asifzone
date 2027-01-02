@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { Table, TableCell, TableContainer, TableHead, TableHeaderCell, TableRow } from "@/components/ui/table";
+import { UiText } from "@/components/ui/ui-text";
 
 export interface ChartTableData {
   caption: string;
@@ -26,18 +27,18 @@ export function ChartFrame({ summary, table, children }: { summary: string; tabl
           onClick={() => setAsTable((v) => !v)}
           className="rounded-md px-1.5 py-1 text-sm font-medium text-accent transition-colors duration-fast hover:bg-accent/[0.06] hover:text-accent-hover"
         >
-          {asTable ? "View as chart" : "View as table"}
+          <UiText>{asTable ? "View as chart" : "View as table"}</UiText>
         </button>
       </div>
       {asTable ? (
         <TableContainer className="max-h-[17.5rem] overflow-y-auto">
           <Table>
-            <caption className="sr-only">{table.caption}</caption>
+            <caption className="sr-only"><UiText>{table.caption}</UiText></caption>
             <TableHead>
               <tr>
                 {table.columns.map((c) => (
                   <TableHeaderCell key={c.label} scope="col" align={c.align}>
-                    {c.label}
+                    <UiText>{c.label}</UiText>
                   </TableHeaderCell>
                 ))}
               </tr>

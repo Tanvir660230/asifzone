@@ -45,13 +45,20 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 
 import {
+  ClipboardPen,
+  SlidersHorizontal,
+  FileText,
   Check,
   CreditCard,
   Headphones,
   History,
+  ListChecks,
+  Milestone,
+  ListPlus,
   Lock,
   Megaphone,
   Tag,
+  Tags,
   Palette,
   Plug,
   RotateCcw,
@@ -66,7 +73,7 @@ import {
 
 
 
-import { updateSettingsSchema, type UpdateSettingsInput } from "@clothing-brand/shared";
+import { readAlertNumbers, readBillUnitsCheck, updateSettingsSchema, type UpdateSettingsInput } from "@clothing-brand/shared";
 
 
 
@@ -139,6 +146,13 @@ import { toast } from "@/components/ui/toast";
 import { IntegrationsPane } from "@/components/admin/integrations-pane";
 import { AdSignalsPane } from "@/components/admin/settings/ad-signals-pane";
 import { LabelNamesPane } from "@/components/admin/settings/label-names-pane";
+import { ReasonsPane } from "@/components/admin/settings/reasons-pane";
+import { FieldsPane } from "@/components/admin/settings/fields-pane";
+import { AllRulesPane } from "@/components/admin/settings/all-rules-pane";
+import { StatusNamesPane } from "@/components/admin/settings/status-names-pane";
+import { NewOrderPane } from "@/components/admin/settings/new-order-pane";
+import { PapersPane } from "@/components/admin/settings/papers-pane";
+import { TagsPane } from "@/components/admin/settings/tags-pane";
 
 
 
@@ -241,6 +255,7 @@ import { SETTINGS_HISTORY_KEY, SettingsHistoryPane } from "@/components/admin/se
 
 import { SECTIONS, type SettingsPaneContext, type SettingsSection } from "@/components/admin/settings/settings-context";
 import { SectionJump } from "@/components/admin/settings/section-jump";
+import { UiText } from "@/components/ui/ui-text";
 
 
 
@@ -261,7 +276,7 @@ interface SettingsTabDef {
 }
 
 
-type SettingsTab = "branding" | "contact" | "operations" | "shipping" | "integrations" | "ads" | "labels" | "history";
+type SettingsTab = "branding" | "contact" | "operations" | "shipping" | "integrations" | "ads" | "labels" | "neworder" | "papers" | "reasons" | "statuses" | "tags" | "fields" | "allrules" | "history";
 
 const TABS: readonly SettingsTabDef[] = [
   {
@@ -286,7 +301,7 @@ const TABS: readonly SettingsTabDef[] = [
     shortLabel: "Orders",
     description: "Return policy, product order, calls, courier & production",
     icon: Truck,
-    sections: ["policy", "productOrder", "confirmation", "dispatch", "courierFees", "production", "features"],
+    sections: ["policy", "exchanges", "productOrder", "confirmation", "dispatch", "alerts", "buying", "courierFees", "production", "features"],
   },
   {
     value: "shipping",
@@ -313,11 +328,67 @@ const TABS: readonly SettingsTabDef[] = [
     sections: [],
   },
   {
+    value: "reasons",
+    label: "Reasons",
+    shortLabel: "Reasons",
+    description: "What staff pick when they cancel, schedule or change a price",
+    icon: ListChecks,
+    sections: [],
+  },
+  {
+    value: "statuses",
+    label: "Status names",
+    shortLabel: "Statuses",
+    description: "What your team calls each order status",
+    icon: Milestone,
+    sections: [],
+  },
+  {
+    value: "neworder",
+    label: "New order form",
+    shortLabel: "New order",
+    description: "What staff fill in on New order, and in which order",
+    icon: ClipboardPen,
+    sections: [],
+  },
+  {
+    value: "papers",
+    label: "Papers",
+    shortLabel: "Papers",
+    description: "How invoices, receipts, vouchers, statements and payslips print",
+    icon: FileText,
+    sections: [],
+  },
+  {
+    value: "tags",
+    label: "Tags",
+    shortLabel: "Tags",
+    description: "Your own tags for orders and customers",
+    icon: Tags,
+    sections: [],
+  },
+  {
+    value: "fields",
+    label: "Your fields",
+    shortLabel: "Fields",
+    description: "Your own things to note on orders, customers, suppliers and staff",
+    icon: ListPlus,
+    sections: [],
+  },
+  {
     value: "ads",
     label: "Ads & tracking",
     shortLabel: "Ads",
     description: "What Meta and TikTok are told about your orders",
     icon: Megaphone,
+    sections: [],
+  },
+  {
+    value: "allrules",
+    label: "All rules",
+    shortLabel: "All rules",
+    description: "Every rule, what it was at first, and who changed it",
+    icon: SlidersHorizontal,
     sections: [],
   },
   {
@@ -450,6 +521,8 @@ export default function SettingsPage() {
       supportHours: s.supportHours,
       returnWindowDays: s.returnWindowDays,
       defaultProductSort: s.defaultProductSort ?? "newest",
+      exchangeDaysCustomer: s.exchangeDaysCustomer ?? 3,
+      exchangeDaysOurs: s.exchangeDaysOurs ?? 7,
       returnPolicyKind: s.returnPolicyKind ?? "RETURN",
       returnConditions: s.returnConditions,
       handlingDaysMin: s.handlingDaysMin,
@@ -465,6 +538,8 @@ export default function SettingsPage() {
       parcelCheckDays: s.parcelCheckDays ?? 3,
       stuckInTransitDays: s.stuckInTransitDays ?? 6,
       returnNotBackDays: s.returnNotBackDays ?? 14,
+      ...readAlertNumbers(s),
+      billUnitsCheck: readBillUnitsCheck(s.billUnitsCheck),
     });
   }, [data, reset]);
 
@@ -510,12 +585,12 @@ export default function SettingsPage() {
           {dirty ? (
             <>
               <span className="ui-settings-dirty-dot" aria-hidden="true" />
-              <span className="font-medium text-warning-fg">Unsaved changes</span>
+              <span className="font-medium text-warning-fg"><UiText>Unsaved changes</UiText></span>
             </>
           ) : (
             <>
               <Check className="h-3.5 w-3.5 text-fg-subtle" aria-hidden="true" />
-              <span className="text-fg-subtle">Up to date</span>
+              <span className="text-fg-subtle"><UiText>Up to date</UiText></span>
             </>
           )}
         </div>
@@ -611,10 +686,29 @@ export default function SettingsPage() {
             queryClient.setQueryData(["settings"], { settings });
           }}
         />
+      ) : tab === "allrules" ? (
+        <AllRulesPane
+          onSaved={(settings) => {
+            loaded.current = false;
+            queryClient.setQueryData(["settings"], { settings });
+          }}
+        />
       ) : tab === "ads" ? (
         <AdSignalsPane />
       ) : tab === "labels" ? (
         <LabelNamesPane />
+      ) : tab === "reasons" ? (
+        <ReasonsPane />
+      ) : tab === "tags" ? (
+        <TagsPane />
+      ) : tab === "fields" ? (
+        <FieldsPane />
+      ) : tab === "statuses" ? (
+        <StatusNamesPane />
+      ) : tab === "neworder" ? (
+        <NewOrderPane />
+      ) : tab === "papers" ? (
+        <PapersPane />
       ) : tab !== "integrations" ? (
         <form onSubmit={(e) => e.preventDefault()} className="space-y-5">
           <SectionJump key={tab} sections={activeTabMeta.sections} />

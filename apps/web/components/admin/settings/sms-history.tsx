@@ -24,9 +24,9 @@ const LABELS: Record<string, string> = {
   customerOrderCancelledTemplate: "Order cancelled text",
 };
 
-function formatSmsValue(field: string, value: unknown): string {
-  if (typeof value === "boolean") return value ? "On" : "Off";
-  if (value === null || value === undefined || value === "") return field.endsWith("Template") ? "Built-in text" : "—";
+function formatSmsValue(field: string, value: unknown, t: (phrase: string) => string): string {
+  if (typeof value === "boolean") return t(value ? "On" : "Off");
+  if (value === null || value === undefined || value === "") return field.endsWith("Template") ? t("Built-in text") : "—";
   return String(value);
 }
 

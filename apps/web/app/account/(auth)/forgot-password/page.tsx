@@ -10,8 +10,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { requestPasswordReset } from "@/lib/customer-auth";
 import { ApiError } from "@/lib/api-client";
+import { useHydrated } from "@/hooks/use-hydrated";
 
 export default function ForgotPasswordPage() {
+  const hydrated = useHydrated();
   const [serverError, setServerError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
 
@@ -72,7 +74,7 @@ export default function ForgotPasswordPage() {
           </p>
         )}
 
-        <Button type="submit" variant="brass" className="w-full" disabled={isSubmitting}>
+        <Button type="submit" variant="brass" className="w-full" disabled={!hydrated || isSubmitting}>
           {isSubmitting ? "Sending…" : "Send reset link"}
         </Button>
       </form>

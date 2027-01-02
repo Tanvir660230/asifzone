@@ -194,8 +194,11 @@ globals.css, so a change to one reaches every page:
 The admin's reading sizes come from variables on `[data-surface="admin"]` (`--text-xs` 13 px, `--text-sm` 15 px, with
 their line heights); `text-xs` / `text-sm` read them, and tables reset them to Tailwind's own. Phone spacing is written
 on the element (`max-sm:space-y-4`, `max-sm:px-4`), never by a CSS rule that rewrites another class. Numbers and dates
-format with `DISPLAY_LOCALE` from `@clothing-brand/shared`. A page made of many separate figures shows
-`QueryErrorNotice` (or `ListPage loadErrors`) so a part that failed to load says so and can be retried.
+format with `DISPLAY_LOCALE` from `@clothing-brand/shared`. The admin frame shows
+`QueryErrorNotice` above every page, so a part that failed to load says so and can be retried; a page doesn't add its own. A
+request made by the frame itself (a menu badge) carries `meta: FRAME_QUERY` and is left out. Show "nothing here yet" only
+once the answer arrived (`data && items.length === 0`), never just `!isLoading`. A submit button that must work from the
+first second waits with `useHydrated()`.
 `tests/architecture/admin-style-drift.test.ts` keeps a baseline of the old forms (palette greys, status steps, hand-built
 cards, locale-less formatting); a count may only go down.
 
@@ -227,6 +230,10 @@ saved views, date range right) → body (table, record or form). Lists full widt
 | Status change | Only legal next states; reason inline when required; toast with Undo when reversible | shared state machine |
 | Queue item (Home) | Severity bar, title, one-line why, count or amount, next action link; it clears only when resolved | `QueueItem` (`components/admin/queue-item.tsx`, `data-testid="action-<key>"`) |
 | Money | `Money` / `CostAmount`; estimates carry the estimate token and label | `--data-estimate-*`, `--data-missing-*` |
+
+**Filters.** A button that narrows a list is `FilterChip` (`components/admin/filters`), with its count if it has one, in a named
+`role="group"`. Switching between two or three views in place is `SegmentedControl`; so is a two-way choice right under a row
+of section links, which a chip would be mistaken for. Dates and long lists are `Select`, `Input` or "More filters" (`FilterBar`). Guard: `tests/architecture/admin-filter-chip.test.ts`.
 
 **Words.** Sentence case; verbs on buttons ("Receive return", not "Submit"); the owner's nouns (bottles, parcel, bill,
 production run), not system words (GRN, BOM, settlement); one name per thing across menu, title, button and toast.

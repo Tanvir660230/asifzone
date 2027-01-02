@@ -32,6 +32,7 @@ import { formatCount, orderStatusShortLabel, paymentStatusLabel } from "@/lib/fo
 import { rememberOrdersListUrl } from "@/lib/admin/orders-return";
 import { cn } from "@/lib/utils";
 import { useStickyToolbarHeight } from "@/components/admin/orders/use-sticky-toolbar";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 /** The statuses a finished order can end in. */
 const FINISHED_STATUSES: OrderStatus[] = ["DELIVERED", "PARTIALLY_DELIVERED", "CANCELLED", "RETURNED", "REFUNDED"];
@@ -43,6 +44,7 @@ const FINISHED_STATUSES: OrderStatus[] = ["DELIVERED", "PARTIALLY_DELIVERED", "C
  * review). Read-only here; corrections happen on the order, through refunds, returns and payments.
  */
 export default function OrderHistoryPage() {
+  const words = useUiWords();
   const state = useOrdersListState({ mode: "history" });
   const barRef = useStickyToolbarHeight<HTMLDivElement>();
   const perms = useOrderPermissions();
@@ -112,7 +114,7 @@ export default function OrderHistoryPage() {
       action={
         perms.exportCsv ? (
           <Button variant="outline" loading={exporting} onClick={exportCsv} title="Export these finished orders as CSV" aria-label="Export CSV" className="max-sm:w-10 max-sm:px-0">
-            {!exporting && <Download size={16} />} <span className="max-sm:hidden">Export CSV</span>
+            {!exporting && <Download size={16} />} <span className="max-sm:hidden"><UiText>Export CSV</UiText></span>
           </Button>
         ) : undefined
       }
@@ -123,7 +125,7 @@ export default function OrderHistoryPage() {
           <SearchInput
             ref={searchRef}
             wrapperClassName="min-w-0 flex-1 sm:w-80 sm:flex-none"
-            placeholder="Order, phone or tracking"
+            placeholder={words("Order, phone or tracking")}
             aria-label="Search order history"
             value={state.search}
             onChange={state.setSearch}
@@ -146,7 +148,7 @@ export default function OrderHistoryPage() {
               </Field>
               <Field label="Payment method" htmlFor="h-payment-method">
                 <Select id="h-payment-method" value={more.paymentMethod} onChange={(e) => more.setPaymentMethod(e.target.value as PaymentMethod | "")}>
-                  <option value="">Any</option>
+                  <option value=""><UiText>Any</UiText></option>
                   {paymentMethodEnum.options.map((m) => (
                     <option key={m} value={m}>
                       {paymentMethodLabel(m)}
@@ -156,7 +158,7 @@ export default function OrderHistoryPage() {
               </Field>
               <Field label="Payment status" htmlFor="h-payment-status">
                 <Select id="h-payment-status" value={more.paymentStatus} onChange={(e) => more.setPaymentStatus(e.target.value as PaymentStatus | "")}>
-                  <option value="">Any</option>
+                  <option value=""><UiText>Any</UiText></option>
                   {paymentStatusEnum.options.map((s) => (
                     <option key={s} value={s}>
                       {paymentStatusLabel(s)}
@@ -181,13 +183,13 @@ export default function OrderHistoryPage() {
         <HScrollShadow className="overflow-x-auto">
           <div role="group" aria-label="Filter by status (select several)" className="flex flex-nowrap items-center gap-1.5 py-0.5">
             <button type="button" aria-pressed={state.statuses.length === 0} onClick={state.clearStatuses} className={cn(tabBase, state.statuses.length === 0 ? tabOn : tabOff)}>
-              All <CountBadge value={finishedTotal} />
+              <UiText>All</UiText> <CountBadge value={finishedTotal} />
             </button>
             {FINISHED_STATUSES.map((s) => {
               const on = state.statuses.includes(s);
               return (
                 <button key={s} type="button" aria-pressed={on} onClick={() => state.toggleStatus(s)} className={cn(tabBase, on ? tabOn : tabOff)}>
-                  {orderStatusShortLabel(s)}
+                  <UiText>{orderStatusShortLabel(s)}</UiText>
                   <CountBadge value={counts?.[s]} />
                 </button>
               );
@@ -210,7 +212,7 @@ export default function OrderHistoryPage() {
               </button>
             ))}
             <button type="button" onClick={state.clearAll} className="px-1 text-xs font-medium text-fg-muted underline-offset-2 hover:text-fg hover:underline">
-              Clear all
+              <UiText>Clear all</UiText>
             </button>
           </div>
         )}

@@ -1,6 +1,7 @@
 import { AlertTriangle } from "lucide-react";
 import { Table } from "@/components/ui/table";
 import type { DemandForecastVariant } from "@/lib/api/admin-analytics";
+import { UiText } from "@/components/ui/ui-text";
 
 export function DemandForecastTable({ variants }: { variants: DemandForecastVariant[] }) {
   if (variants.length === 0) {
@@ -12,10 +13,10 @@ export function DemandForecastTable({ variants }: { variants: DemandForecastVari
       <Table>
         <thead className="ui-card-table-head">
           <tr>
-            <th className="pb-2 pr-3">Product</th>
-            <th className="pb-2 pr-3 text-right">Stock</th>
-            <th className="pb-2 pr-3 text-right">Daily velocity</th>
-            <th className="pb-2 text-right">Stockout in</th>
+            <th className="pb-2 pr-3"><UiText>Product</UiText></th>
+            <th className="pb-2 pr-3 text-right"><UiText>Stock</UiText></th>
+            <th className="pb-2 pr-3 text-right"><UiText>Daily velocity</UiText></th>
+            <th className="pb-2 text-right"><UiText>Stockout in</UiText></th>
           </tr>
         </thead>
         <tbody>
@@ -26,11 +27,11 @@ export function DemandForecastTable({ variants }: { variants: DemandForecastVari
                 <p className="text-xs text-fg-subtle">{v.sku}</p>
               </td>
               <td className="py-2 pr-3 text-right text-fg-muted">{v.stock}</td>
-              <td className="py-2 pr-3 text-right text-fg-muted">{v.dailyVelocity.toFixed(1)}/day</td>
+              <td className="py-2 pr-3 text-right text-fg-muted"><UiText>{v.dailyVelocity.toFixed(1)}/day</UiText></td>
               <td className="py-2 text-right">
                 <span className={`inline-flex items-center gap-1 ${v.daysUntilStockout <= 7 ? "text-danger-fg" : "text-warning-fg"}`}>
                   {v.daysUntilStockout <= 7 && <AlertTriangle size={12} />}
-                  {Math.round(v.daysUntilStockout)}d
+                  <UiText>{Math.round(v.daysUntilStockout)}d</UiText>
                 </span>
               </td>
             </tr>

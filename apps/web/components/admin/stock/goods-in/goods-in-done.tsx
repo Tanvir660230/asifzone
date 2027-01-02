@@ -7,6 +7,7 @@ import type { GoodsInOutcome } from "@clothing-brand/shared";
 import { Button } from "@/components/ui/button";
 import { PRODUCT_LABEL_SELECTION_KEY } from "@/lib/api/warehouse";
 import { formatPriceWhole, formatStoreDateTime } from "@/lib/format";
+import { UiText } from "@/components/ui/ui-text";
 
 /** The good pieces of a finished goods in, one sticker each — for the product-labels page. */
 export function stickersOf(outcome: GoodsInOutcome) {
@@ -57,7 +58,7 @@ export function GoodsInDone({ outcome, reference }: { outcome: GoodsInOutcome; r
           </Line>
         )}
         {outcome.receiptNumber && <Line label="Receipt">{outcome.receiptNumber}</Line>}
-        {!outcome.invoiceNumber && <Line label="Bill">Not made — make it from Money › Bills when the memo comes.</Line>}
+        {!outcome.invoiceNumber && <Line label="Bill"><UiText>Not made — make it from Money › Bills when the memo comes.</UiText></Line>}
       </dl>
 
       {(short.length > 0 || extra.length > 0 || damaged.length > 0) && (
@@ -91,7 +92,7 @@ export function GoodsInDone({ outcome, reference }: { outcome: GoodsInOutcome; r
 function Line({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex gap-2">
-      <dt className="w-16 shrink-0 text-fg-muted">{label}</dt>
+      <dt className="w-16 shrink-0 text-fg-muted"><UiText>{label}</UiText></dt>
       <dd className="min-w-0 text-fg">{children}</dd>
     </div>
   );

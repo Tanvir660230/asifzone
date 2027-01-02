@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ClipboardList, Plus, Trash2 } from "lucide-react";
+import { ErrorPanelMark } from "@/components/ui/error-panel-mark";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -84,7 +85,7 @@ export default function PurchaseOrdersPage() {
             </TableHead>
             <tbody>
               {list.isLoading && <TableSkeleton rows={5} cols={7} />}
-              {list.isError && <TableMessageRow colSpan={7}>Orders couldn&apos;t be loaded. <Button size="sm" variant="ghost" onClick={() => list.refetch()}>Retry</Button></TableMessageRow>}
+              {list.isError && <TableMessageRow colSpan={7}><ErrorPanelMark />Orders couldn&apos;t be loaded. <Button size="sm" variant="ghost" onClick={() => list.refetch()}>Retry</Button></TableMessageRow>}
               {list.data?.purchaseOrders.map((po) => {
                 const stock = po.lines.filter((l) => l.lineType === "STOCK");
                 const ordered = stock.reduce((n, l) => n + l.qtyOrdered, 0);
