@@ -4,6 +4,9 @@ import type {
   AcceptAdminInviteInput,
   UpdateAdminInput,
   GoogleLoginInput,
+  CreateOwnRoleInput,
+  OwnRoleView,
+  UpdateOwnRoleInput,
   Permission,
   AdminRoleName,
 } from "@clothing-brand/shared";
@@ -16,6 +19,8 @@ export interface AdminUser {
   name: string;
   email: string;
   role: AdminRoleName;
+  /** The role the store made itself, when this admin has one; its name is what the console shows. */
+  ownRole?: { id: string; name: string } | null;
   /** Resolved by the API from the admin's current role (Phase 10). */
   permissions: Permission[];
   /** 2-step sign-in is on for this admin (admin audit phase 2). */
@@ -37,6 +42,7 @@ export interface AdminAccount {
   name: string;
   email: string;
   role: AdminRoleName;
+  ownRole: { id: string; name: string } | null;
   isActive: boolean;
   createdAt: string;
   twoStepEnabled?: boolean;
@@ -54,6 +60,7 @@ export interface AdminInvite {
   name: string;
   email: string;
   role: AdminRoleName;
+  ownRole: { id: string; name: string } | null;
   expiresAt: string;
   createdAt: string;
 }
@@ -131,8 +138,19 @@ export function getCurrentAdmin() {
 
 /** Each role and what it can do — from the API's role map (the web never re-derives it). */
 export interface RoleCatalogEntry { role: string; kind: "ALL" | "STORE" | "FINANCE"; permissions: string[]; lacks: string[] }
+/** What a role the store makes itself may be made of (docs/OWN_ROLES.md). */
+export interface OwnRoleChoices { permissions: Permission[]; needs: Partial<Record<Permission, Permission[]>>; never: Permission[] }
 export function listAdmins() {
-  return apiFetch<{ admins: AdminAccount[]; roles: RoleCatalogEntry[] }>("/api/auth/admins");
+  return apiFetch<{ admins: AdminAccount[]; roles: RoleCatalogEntry[]; ownRoles: OwnRoleView[]; ownRoleChoices: OwnRoleChoices }>("/api/auth/admins");
+}
+export function createOwnRole(input: CreateOwnRoleInput) {
+  return apiFetch<{ role: OwnRoleView }>("/api/auth/own-roles", { method: "POST", body: input });
+}
+export function updateOwnRole(id: string, input: UpdateOwnRoleInput) {
+  return apiFetch<{ role: OwnRoleView }>(`/api/auth/own-roles/${id}`, { method: "PATCH", body: input });
+}
+export function deleteOwnRole(id: string) {
+  return apiFetch<void>(`/api/auth/own-roles/${id}`, { method: "DELETE" });
 }
 
 export function setAdminActive(id: string, isActive: boolean) {

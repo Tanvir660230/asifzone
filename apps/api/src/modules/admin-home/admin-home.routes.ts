@@ -5,20 +5,24 @@ import {
   createSavedViewSchema,
   listPreferencesParamsSchema,
   listPreferencesSchema,
+  updateHomeLayoutSchema,
   printPrefsParamsSchema,
   printPrefsQuerySchema,
   savePrintPrefsSchema,
   savedViewListQuerySchema,
   storePrintDefaultSchema,
+  updateSavedViewSchema,
   usedPrintPrefsSchema,
   type PrintSurface,
 } from "@clothing-brand/shared";
 import { validate } from "../../middlewares/validate";
 import { adminAttention } from "./attention.service";
+import { getHomeLayout, saveHomeLayout } from "./home-layout.service";
 import { getListPreferences, updateListPreferences } from "./list-preferences.service";
 import { getPrintPreferences, markPrintPreferencesUsed, savePrintPreferences, setStorePrintDefault } from "./print-preferences.service";
 import { storeCapabilities } from "./store-capabilities.service";
-import { createSavedView, deleteSavedView, listSavedViews } from "./saved-views.service";
+import { capabilities } from "../../providers/registry";
+import { createSavedView, deleteSavedView, listSavedViews, updateSavedView } from "./saved-views.service";
 
 /** /api/v1/admin — composite reads for the Store Console shell (Blueprint V2 PERF-03). */
 export const adminHomeRouter = Router();
@@ -33,11 +37,13 @@ adminHomeRouter.get(
 );
 
 /** GET /api/v1/admin/store-capabilities — what this store's own data says it does (Q-G): the menu shows Production only
- * where the store has production. Any signed-in admin; it reveals no record, only whether such records exist. */
+ * where the store has production. `capabilities`: which SMS, courier and payment actions can work here, yes or no only, so
+ * a person who may send SMS but not see system health is still offered it. Any signed-in admin; it reveals no record,
+ * only whether such records exist. */
 adminHomeRouter.get(
   "/store-capabilities", requireSelf,
   asyncHandler(async (_req, res) => {
-    res.json(await storeCapabilities());
+    res.json({ ...(await storeCapabilities()), capabilities: capabilities() });
   }),
 );
 
@@ -52,6 +58,12 @@ adminHomeRouter.post(
   "/views", requireSelf, validate(createSavedViewSchema),
   asyncHandler(async (req, res) => {
     res.status(201).json(await createSavedView(req.admin!.adminId, req.body));
+  }),
+);
+adminHomeRouter.patch(
+  "/views/:id", requireSelf, validate(updateSavedViewSchema),
+  asyncHandler(async (req, res) => {
+    res.json(await updateSavedView(req.admin!.adminId, req.params.id!, req.body));
   }),
 );
 adminHomeRouter.delete(
@@ -73,6 +85,20 @@ adminHomeRouter.put(
   "/list-preferences/:list", requireSelf, validate(listPreferencesParamsSchema, "params"), validate(listPreferencesSchema),
   asyncHandler(async (req, res) => {
     res.json(await updateListPreferences(req.admin!.adminId, req.params.list!, req.body));
+  }),
+);
+
+/** Home as this person arranged it (docs/HOME_LAYOUT.md) — the caller's own. */
+adminHomeRouter.get(
+  "/home-layout", requireSelf,
+  asyncHandler(async (req, res) => {
+    res.json({ layout: await getHomeLayout(req.admin!.adminId) });
+  }),
+);
+adminHomeRouter.put(
+  "/home-layout", requireSelf, validate(updateHomeLayoutSchema),
+  asyncHandler(async (req, res) => {
+    res.json({ layout: await saveHomeLayout(req.admin!.adminId, req.body.layout) });
   }),
 );
 

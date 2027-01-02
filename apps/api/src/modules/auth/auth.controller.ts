@@ -1,15 +1,20 @@
 import crypto from "node:crypto";
 import type { Request, Response } from "express";
+import type { Prisma } from "@prisma/client";
 import { asyncHandler } from "../../lib/async-handler";
 import { AppError } from "../../lib/app-error";
 import { accessTokenCookieOptions, refreshTokenCookieOptions, csrfTokenCookieOptions } from "../../lib/cookies";
 import * as authService from "./auth.service";
 import * as twoStep from "./two-step.service";
+import * as ownRoles from "./own-roles.service";
 import { getSettings } from "../settings/settings.service";
 import { recordAudit } from "../../lib/audit";
 
+type AuditedAdmin = { role: string; ownRole: { id: string; name: string } | null; isActive: boolean };
+
 /** Phase 10 (G-7): admin-account changes are audited with the exact before/after, in place of the generic row. */
-function auditAdminChange(req: Request, res: Response, action: string, before: { role: string; isActive: boolean }, after: { role: string; isActive: boolean }) {
+function auditAdminChange(req: Request, res: Response, action: string, before: AuditedAdmin, after: AuditedAdmin) {
+  const said = (a: AuditedAdmin) => ({ role: a.role, ...(a.ownRole ? { ownRole: a.ownRole.name } : {}), isActive: a.isActive });
   res.locals.auditHandled = true;
   recordAudit({
     adminId: req.admin!.adminId,
@@ -17,7 +22,7 @@ function auditAdminChange(req: Request, res: Response, action: string, before: {
     entityType: "admins",
     entityId: req.params.id ?? null,
     ipAddress: req.ip ?? null,
-    metadata: { before: { role: before.role, isActive: before.isActive }, after: { role: after.role, isActive: after.isActive } },
+    metadata: { before: said(before), after: said(after) },
   });
 }
 
@@ -152,7 +157,7 @@ export const me = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const listAdmins = asyncHandler(async (_req: Request, res: Response) => {
-  res.json({ admins: await authService.listAdmins(), roles: authService.roleCatalog() });
+  res.json({ admins: await authService.listAdmins(), roles: authService.roleCatalog(), ...(await ownRoles.listOwnRoles()) });
 });
 
 export const setAdminActive = asyncHandler(async (req: Request, res: Response) => {
@@ -163,8 +168,32 @@ export const setAdminActive = asyncHandler(async (req: Request, res: Response) =
 
 export const updateAdmin = asyncHandler(async (req: Request, res: Response) => {
   const { before, admin } = await authService.updateAdmin(req.params.id!, req.admin!.adminId, req.body);
-  auditAdminChange(req, res, before.role !== admin.role ? "admins.role_change" : "admins.update", before, admin);
+  auditAdminChange(req, res, before.role !== admin.role || before.ownRole?.id !== admin.ownRole?.id ? "admins.role_change" : "admins.update", before, admin);
   res.json({ admin });
+});
+
+// Roles the store makes itself (docs/OWN_ROLES.md). Audited with what its people gained and lost.
+function auditOwnRole(req: Request, res: Response, action: string, entityId: string, metadata: Prisma.InputJsonObject) {
+  res.locals.auditHandled = true;
+  recordAudit({ adminId: req.admin!.adminId, action: `own_roles.${action}`, entityType: "own_roles", entityId, ipAddress: req.ip ?? null, metadata });
+}
+
+export const createOwnRole = asyncHandler(async (req: Request, res: Response) => {
+  const role = await ownRoles.createOwnRole(req.body);
+  auditOwnRole(req, res, "create", role.id, { name: role.name, basedOn: role.basedOn, permissions: role.permissions });
+  res.status(201).json({ role });
+});
+
+export const updateOwnRole = asyncHandler(async (req: Request, res: Response) => {
+  const { role, renamedFrom, added, removed } = await ownRoles.updateOwnRole(req.params.id!, req.body);
+  auditOwnRole(req, res, "update", role.id, { name: role.name, renamedFrom, added, removed, people: role.people });
+  res.json({ role });
+});
+
+export const deleteOwnRole = asyncHandler(async (req: Request, res: Response) => {
+  const { name } = await ownRoles.deleteOwnRole(req.params.id!);
+  auditOwnRole(req, res, "delete", req.params.id!, { name });
+  res.status(204).send();
 });
 
 export const setAdminPassword = asyncHandler(async (req: Request, res: Response) => {
