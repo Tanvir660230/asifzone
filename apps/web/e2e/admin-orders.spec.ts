@@ -48,8 +48,8 @@ test.describe("orders workspace", () => {
     await expect(moreViews.getByRole("menuitem", { name: /Returns to review/ }).or(quick.getByRole("link", { name: /Returns to review/ }))).toBeVisible();
 
     // A quick filter shows as its pressed pill (no second chip repeating it — the pill turns it off).
-    await moreViews.getByRole("menuitem", { name: /^COD/ }).click();
-    await expect(quick.getByRole("button", { name: /^COD/ })).toHaveAttribute("aria-pressed", "true");
+    await moreViews.getByRole("menuitem", { name: /^COD(?! not)/ }).click();
+    await expect(quick.getByRole("button", { name: /^COD(?! not)/ })).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByRole("button", { name: "Remove filter COD" })).toHaveCount(0);
 
     // Multi-status: two status toggles, both pressed (the list sends statusIn).
