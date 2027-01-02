@@ -14,6 +14,7 @@ import { useCapability } from "@/hooks/use-capability";
 import { ApiError } from "@/lib/api-client";
 import { getOrder, listOrders, reconcilePartialDelivery } from "@/lib/api/admin-orders";
 import { formatPrice } from "@/lib/format";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * Settle part deliveries (order-outcomes programme, PR 5): the courier delivered part of the parcel, and someone must say
@@ -58,7 +59,7 @@ export default function SettlePartialsPage() {
           description={skipped.length ? `${skipped.length} skipped for now. Reload to see them again.` : "Every part delivery has its returns recorded."}
           action={
             <Link href="/admin/orders" className="text-sm font-medium text-fg underline underline-offset-4">
-              Back to orders
+              <UiText>Back to orders</UiText>
             </Link>
           }
         />
@@ -115,11 +116,11 @@ function SettleCard({ order, canManage, onDone, onSkip }: { order: Order; canMan
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-3 rounded-xl bg-accent/[0.03] p-3 text-sm">
         <div>
-          <dt className="text-fg-muted">Order total</dt>
+          <dt className="text-fg-muted"><UiText>Order total</UiText></dt>
           <dd className="font-medium tabular-nums text-fg">{formatPrice(Number(order.total))}</dd>
         </div>
         <div>
-          <dt className="text-fg-muted">Money received</dt>
+          <dt className="text-fg-muted"><UiText>Money received</UiText></dt>
           <dd className="font-medium tabular-nums text-fg" data-testid="settle-collected">
             {collected != null ? formatPrice(collected) : "Not known yet"}
           </dd>
@@ -134,7 +135,7 @@ function SettleCard({ order, canManage, onDone, onSkip }: { order: Order; canMan
       ) : (
         <p className="mt-3 flex items-start gap-2 text-sm text-fg-muted">
           <PackageX size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-          Enter how many of each came back; leave 0 for what the customer kept.
+          <UiText>Enter how many of each came back; leave 0 for what the customer kept.</UiText>
         </p>
       )}
 
@@ -148,7 +149,7 @@ function SettleCard({ order, canManage, onDone, onSkip }: { order: Order; canMan
               </p>
             </div>
             <div className="flex items-center justify-between gap-2 sm:justify-end">
-              <span className="text-xs text-fg-muted">Came back</span>
+              <span className="text-xs text-fg-muted"><UiText>Came back</UiText></span>
               <UnitStepper label={`${item.productNameSnapshot} came back`} value={returned[item.id] ?? 0} max={item.quantity} onChange={(v) => setReturned({ ...returned, [item.id]: v })} />
             </div>
           </li>
@@ -163,7 +164,7 @@ function SettleCard({ order, canManage, onDone, onSkip }: { order: Order; canMan
           {backUnits ? `Record ${backUnits} back & next` : "Nothing came back — record & next"}
         </Button>
       </div>
-      {!canManage && <p className="mt-2 text-right text-xs text-fg-muted">Recording needs the Manage orders permission.</p>}
+      {!canManage && <p className="mt-2 text-right text-xs text-fg-muted"><UiText>Recording needs the Manage orders permission.</UiText></p>}
     </div>
   );
 }

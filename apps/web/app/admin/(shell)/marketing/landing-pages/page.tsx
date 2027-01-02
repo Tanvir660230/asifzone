@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Copy, ExternalLink, Megaphone, Plus } from "lucide-react";
 import type { LandingPageSummary, Product, ProductListExtras } from "@clothing-brand/shared";
+import { ErrorPanelMark } from "@/components/ui/error-panel-mark";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/search-input";
@@ -194,7 +195,7 @@ function CampaignPages({ byPath, onNew }: { byPath: Map<string, string[]>; onNew
           <option value="30">Last 30 days</option>
           <option value="90">Last 90 days</option>
         </Select>
-        {stats.isError && <span className="text-sm text-fg-muted">Couldn&apos;t load the results. <button type="button" className="text-accent underline" onClick={() => void stats.refetch()}>Retry</button></span>}
+        {stats.isError && <span className="text-sm text-fg-muted"><ErrorPanelMark />Couldn&apos;t load the results. <button type="button" className="text-accent underline" onClick={() => void stats.refetch()}>Retry</button></span>}
       </div>
       <SummaryStrip
         loading={stats.isLoading}

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChevronRight, TrendingDown, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sparkline } from "./sparkline";
+import { UiText } from "@/components/ui/ui-text";
 
 interface MetricCardProps {
   label: string;
@@ -103,7 +104,7 @@ export function MetricStrip({ items, className }: { items: { label: string; valu
       {items.map((item) => {
         const inner = (
           <>
-            <span className="text-sm text-fg-muted">{item.label}</span>
+            <span className="text-sm text-fg-muted"><UiText>{item.label}</UiText></span>
             <span className="text-base font-semibold tabular-nums text-fg">{item.value}</span>
           </>
         );

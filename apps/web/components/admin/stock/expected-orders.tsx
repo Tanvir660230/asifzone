@@ -36,7 +36,7 @@ export function ExpectedOrders({ canReceive, canPay }: { canReceive: boolean; ca
   if (q.isLoading) return <Skeleton className="h-24 w-full rounded-xl" />;
   if (q.isError) {
     return (
-      <Alert variant="warning" title="Expected deliveries couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>
+      <Alert variant="warning" loadFailed title="Expected deliveries couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>
         {getErrorMessage(q.error, "Check your connection and try again.")}
       </Alert>
     );

@@ -159,7 +159,7 @@ describe("production orders", () => {
       productId: cap.productId,
       producerSupplierId: producerId,
       bomId,
-      expectedDate: "2026-12-31",
+      expectedDate: new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10),
       terms: "৳45 per piece CMT, 50% advance",
       lines: [{ variantId: cap.S, plannedQty: 400 }, { variantId: cap.M, plannedQty: 600 }, { variantId: cap.L, plannedQty: 100 }],
       extraMaterials: [{ materialVariantId: fabric.black, plannedQty: 500 }],

@@ -62,7 +62,7 @@ export default function ProfitPage() {
       {r?.ladder && <ProfitLadder report={r} />}
       <h2 className="pt-4 text-xl font-semibold tracking-tight text-fg">By product and order</h2>
       {report.isLoading && <Skeleton className="h-48 w-full" />}
-      {report.isError && <Alert variant="danger" title="Profit couldn't be worked out" action={<Button size="sm" variant="outline" onClick={() => report.refetch()}>Retry</Button>}>{getErrorMessage(report.error, "")}</Alert>}
+      {report.isError && <Alert variant="danger" loadFailed title="Profit couldn't be worked out" action={<Button size="sm" variant="outline" onClick={() => report.refetch()}>Retry</Button>}>{getErrorMessage(report.error, "")}</Alert>}
       {r && (
         <>
           {(r.products.length > 0 || r.orders.length > 0) && <WinnersAndAlerts report={r} />}

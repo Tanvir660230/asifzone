@@ -20,6 +20,9 @@ import {
   Truck,
   Undo2,
 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { readAlertNumbers } from "@clothing-brand/shared";
+import { getSettings } from "@/lib/api/settings";
 import { Card } from "@/components/ui/card";
 import { QueueActionCard, QueueItem, QUEUE_SEVERITY_ORDER, type QueueItemData } from "@/components/admin/queue-item";
 import { cn } from "@/lib/utils";
@@ -27,6 +30,7 @@ import type { OrderStats } from "@/lib/api/admin-orders";
 import type { PaymentsOverview } from "@/lib/api/payments-admin";
 import type { FinanceAlert } from "@/lib/api/finance";
 import { formatPrice } from "@/lib/format";
+import { UiText } from "@/components/ui/ui-text";
 
 type ActionItem = QueueItemData;
 const SEVERITY_ORDER = QUEUE_SEVERITY_ORDER;
@@ -83,6 +87,8 @@ interface ActionCenterProps {
  * to the filtered list where it gets done. An empty list is the goal — it renders as an explicit "all clear". */
 export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedback, lowStockCount, financeAlerts, financeAlertList, openErrors, possibleDuplicatePurchases, stockWaiting, parcelsToReceive, riskyCourierWaiting, loading }: ActionCenterProps) {
   const q = orderStats?.queueCounts;
+  const settings = useQuery({ queryKey: ["settings"], queryFn: getSettings, staleTime: 5 * 60 * 1000 });
+  const { codPendingHours } = readAlertNumbers(settings.data?.settings);
   // The overview's failure list reaches back weeks; only the last day's are still worth chasing.
   const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
   const freshFailures = payments?.recentFailures.filter((f) => new Date(f.failedAt).getTime() >= dayAgo).length ?? 0;
@@ -147,9 +153,9 @@ export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedb
       icon: ShieldAlert,
     },
     {
-      // Owner decision Q6: a COD order still unconfirmed after 48 h — reviewed by a person; nothing is released automatically
+      // Owner decision Q6: a COD order still unconfirmed after the store's codPendingHours (48 by default) — reviewed by a person; nothing is released automatically
       key: "cod-pending-48h",
-      label: "COD orders pending over 48 h",
+      label: `COD orders pending over ${codPendingHours} h`,
       hint: "Review each order — confirm, call or cancel; stock stays held until you decide",
       count: q?.codPendingStale ?? 0,
       href: "/admin/orders?queue=codPendingStale",
@@ -298,7 +304,7 @@ export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedb
     <Card id="work-queue" className="scroll-mt-20 overflow-hidden" data-testid="work-queue">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle px-5 py-4 sm:px-6">
         <div className="flex items-center gap-2.5">
-          <h2 className="ui-heading">Needs action now</h2>
+          <h2 className="ui-heading"><UiText>Needs action now</UiText></h2>
           {!loading && items.length > 0 && (
             <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold tabular-nums text-accent-fg">{items.length}</span>
           )}
@@ -332,8 +338,8 @@ export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedb
             <CheckCircle2 size={22} />
           </div>
           <div>
-            <p className="font-medium text-fg">All clear</p>
-            <p className="text-sm text-fg-muted">Nothing is waiting on you right now — no refunds, calls, returns or messages pending.</p>
+            <p className="font-medium text-fg"><UiText>All clear</UiText></p>
+            <p className="text-sm text-fg-muted"><UiText>Nothing is waiting on you right now — no refunds, calls, returns or messages pending.</UiText></p>
           </div>
         </div>
       ) : (
@@ -347,7 +353,7 @@ export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedb
           )}
           {rest.length > 0 && (
             <>
-              <p className={cn("px-5 pb-1.5 text-xs font-medium text-fg-muted sm:px-6", lead.length > 0 ? "border-t border-line-subtle pt-3" : "pt-4")}>{lead.length > 0 ? "Less urgent" : "Waiting on you"}</p>
+              <p className={cn("px-5 pb-1.5 text-xs font-medium text-fg-muted sm:px-6", lead.length > 0 ? "border-t border-line-subtle pt-3" : "pt-4")}><UiText>{lead.length > 0 ? "Less urgent" : "Waiting on you"}</UiText></p>
               {/* gap-px over a tinted background draws hairline dividers between cells in any column count. */}
               <ul className={cn("grid grid-cols-1 gap-px bg-line-subtle", rest.length > 1 && "md:grid-cols-2")}>
                 {rest.map((item) => (

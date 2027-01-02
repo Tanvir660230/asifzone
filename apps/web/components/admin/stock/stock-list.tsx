@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { FilterChip, SavedViews } from "@/components/admin/filters";
 import { writeStockQuery } from "@/components/admin/stock/stock-url";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { ArrowUpDown, PauseCircle } from "lucide-react";
@@ -194,22 +195,15 @@ export function StockList({
 
         <div className="flex flex-wrap items-center gap-2">
           {(idleCount > 0 || idle) && (
-            <button
-              type="button"
-              aria-pressed={idle}
+            <FilterChip
+              on={idle}
+              count={idleCount > 0 ? num(idleCount) : undefined}
               onClick={() => pushUrl({ idle: !idle, status: !idle ? "ALL" : status, sort: !idle && showCost && sort === "urgency" ? "value_desc" : sort })}
               data-testid="stock-filter-idle"
-              className={cn(
-                "inline-flex h-control items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-fast",
-                idle
-                  ? "border-warning-500/35 bg-warning-100 text-warning-fg"
-                  : "border-line-subtle bg-surface text-fg-muted hover:border-line hover:text-fg",
-              )}
             >
               <PauseCircle className="h-3.5 w-3.5" aria-hidden="true" />
               Idle
-              {idleCount > 0 && <span className="tabular-nums opacity-80">{num(idleCount)}</span>}
-            </button>
+            </FilterChip>
           )}
           <div className="relative flex items-center">
             <ArrowUpDown className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-fg-subtle" aria-hidden="true" />
@@ -229,6 +223,10 @@ export function StockList({
             </Select>
           </div>
         </div>
+      </div>
+
+      <div className="flex items-center gap-1.5 overflow-x-auto py-0.5 empty:hidden [scrollbar-width:none]">
+        <SavedViews listKey="stock" />
       </div>
 
       <div className="overflow-hidden rounded-2xl bg-surface shadow">

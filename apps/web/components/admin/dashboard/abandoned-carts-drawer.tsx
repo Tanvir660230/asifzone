@@ -14,6 +14,7 @@ import { useCapability } from "@/hooks/use-capability";
 import * as analyticsApi from "@/lib/api/admin-analytics";
 import { formatPrice, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 const DEFAULT_MESSAGE = "Hi {{first_name}}, you left something in your cart. Complete your order before it sells out: {{website}}";
 
@@ -72,7 +73,7 @@ export function AbandonedCartsDrawer({ open, onClose }: { open: boolean; onClose
             { label: "Can be reminded", value: String(reachable.length) },
           ].map((s) => (
             <div key={s.label} className="rounded-xl bg-surface-muted px-3.5 py-3">
-              <p className="text-xs font-semibold text-fg-subtle">{s.label}</p>
+              <p className="text-xs font-semibold text-fg-subtle"><UiText>{s.label}</UiText></p>
               <p className="mt-0.5 truncate text-lg font-semibold tabular-nums text-fg">{isLoading ? "…" : s.value}</p>
             </div>
           ))}

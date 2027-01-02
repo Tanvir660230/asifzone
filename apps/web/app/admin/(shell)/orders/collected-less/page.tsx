@@ -11,6 +11,7 @@ import { EmptyState, ErrorState } from "@/components/ui/empty-state";
 import { useCapability } from "@/hooks/use-capability";
 import { listDoorShortfalls } from "@/lib/api/admin-orders";
 import { formatStoreDate } from "@/lib/format";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * Collected less (docs/PAYMENT_LEDGER.md §5d): delivered parcels whose courier collected less than the order says. One at a
@@ -43,7 +44,7 @@ export default function CollectedLessPage() {
           description={skipped.length ? `${skipped.length} skipped for now. Reload to see them again.` : "Every delivered parcel's money matches its order."}
           action={
             <Link href="/admin/orders" className="text-sm font-medium text-fg underline underline-offset-4">
-              Back to orders
+              <UiText>Back to orders</UiText>
             </Link>
           }
         />
@@ -63,7 +64,7 @@ export default function CollectedLessPage() {
             </div>
             {!current.recorded && (
               <Badge variant="neutral" className="mb-3">
-                Booked in full until you decide
+                <UiText>Booked in full until you decide</UiText>
               </Badge>
             )}
             <DoorShortfallCard

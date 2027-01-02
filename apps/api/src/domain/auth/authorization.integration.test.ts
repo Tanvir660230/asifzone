@@ -63,6 +63,10 @@ const OWNER_ONLY_ROUTES = [
   "PATCH /api/auth/admins/:id/active",
   "PATCH /api/auth/admins/:id",
   "PATCH /api/auth/admins/:id/phone-line",
+  // Roles the store makes itself: users.manage
+  "POST /api/auth/own-roles",
+  "PATCH /api/auth/own-roles/:id",
+  "DELETE /api/auth/own-roles/:id",
   // Count sessions: the owner or a manager makes a count final (or starts its correction).
   "POST /api/v1/finance/stock/count-sessions/:id/finalize",
   "POST /api/v1/finance/stock/count-sessions/:id/correct",
@@ -149,6 +153,7 @@ const OWNER_ONLY_ROUTES = [
   "GET /api/settings/integrations",
   "PATCH /api/settings/integrations",
   // Settings › Change history: what changed and putting it back (settings.manage, docs/modules/configuration).
+  "GET /api/settings/overview",
   "GET /api/settings/history",
   "POST /api/settings/history/:id/restore",
   "GET /api/settings/shipping-zones/history",
@@ -164,6 +169,21 @@ const OWNER_ONLY_ROUTES = [
   "POST /api/sms-settings/history/:id/restore",
   "GET /api/automation/rules/history",
   "POST /api/automation/rules/history/:id/restore",
+  // Settings › Reasons: staff read the lists (orders.read); changing them is a store setting.
+  "PUT /api/reason-lists/:list",
+  "GET /api/reason-lists/history",
+  "POST /api/reason-lists/history/:id/restore",
+  // Settings › Tags: staff read and set tags; changing the list is a store setting.
+  "PUT /api/own-tags/",
+  "GET /api/own-tags/history",
+  "POST /api/own-tags/history/:id/restore",
+  // Settings › Your fields: staff read and fill them in; changing the list is a store setting.
+  "PUT /api/own-fields/",
+  "GET /api/own-fields/history",
+  "POST /api/own-fields/history/:id/restore",
+  // An employee's own fields open with payroll (finance.sensitive), like the employee.
+  "GET /api/own-fields/employees/:id",
+  "PUT /api/own-fields/employees/:id",
   "POST /api/settings/integrations/webpush/generate-keys",
   "POST /api/settings/integrations/whatsapp/connect",
   "POST /api/settings/integrations/meta/import-history",
@@ -359,6 +379,7 @@ const OWNER_ONLY_ROUTES = [
   // Owner's books (docs/FINANCE_OWNER_BOOKS.md): the books' new pages stay with the owner; STAFF keeps only their own cash
   // (finance.custody), the goods receipts a landed cost picks from (purchasing.read) and the list of quick refills.
   "GET /api/v1/finance/owner-home",
+  "GET /api/v1/finance/owed-to-you",
   "GET /api/v1/finance/money-map",
   "PUT /api/v1/finance/financial-accounts/:id/custodian",
   "POST /api/v1/finance/expenses/owner-paid",

@@ -17,8 +17,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
-import { ROLE_NAMES, RoleSummary } from "@/components/admin/role-summary";
+import { RoleField, roleName } from "@/components/admin/role-summary";
+import { TeamRoles } from "@/components/admin/team/team-roles";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-menu";
@@ -62,10 +62,11 @@ function InviteForm({ onSubmit, onCancel }: { onSubmit: (values: CreateAdminInvi
     register,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<CreateAdminInviteInput>({
     resolver: zodResolver(createAdminInviteSchema),
-    defaultValues: { role: "STAFF" },
+    defaultValues: { role: "STAFF", ownRoleId: null },
   });
 
   return (
@@ -82,17 +83,14 @@ function InviteForm({ onSubmit, onCancel }: { onSubmit: (values: CreateAdminInvi
       </div>
       <div>
         <Label htmlFor="role">Role</Label>
-        <Select id="role" {...register("role")}>
-          <option value="STAFF">Staff — runs the store, no books</option>
-          <option value="MANAGER">Manager — store and books, not staff or settings</option>
-          <option value="OWNER">Owner — everything</option>
-          <option value="FINANCE_ADMIN">Finance admin (books only)</option>
-          <option value="ACCOUNTANT">Accountant (books only — records, can&apos;t post)</option>
-          <option value="FINANCE_VIEWER">Finance viewer (books only — read-only)</option>
-        </Select>
-        <div className="mt-2">
-          <RoleSummary role={watch("role") ?? "STAFF"} />
-        </div>
+        <RoleField
+          id="role"
+          value={{ role: watch("role") ?? "STAFF", ownRoleId: watch("ownRoleId") ?? null }}
+          onChange={(v) => {
+            setValue("role", v.role, { shouldDirty: true });
+            setValue("ownRoleId", v.ownRoleId, { shouldDirty: true });
+          }}
+        />
       </div>
       <p className="text-xs text-fg-muted">
         They&rsquo;ll get an email with a link to set their own password — you won&rsquo;t need to share a password with them.
@@ -122,10 +120,11 @@ function EditAdminForm({
     register,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<UpdateAdminInput>({
     resolver: zodResolver(updateAdminSchema),
-    defaultValues: { name: admin.name, email: admin.email, role: admin.role },
+    defaultValues: { name: admin.name, email: admin.email, role: admin.role, ownRoleId: admin.ownRole?.id ?? null },
   });
 
   return (
@@ -142,17 +141,14 @@ function EditAdminForm({
       </div>
       <div>
         <Label htmlFor="edit-role">Role</Label>
-        <Select id="edit-role" {...register("role")}>
-          <option value="STAFF">Staff — runs the store, no books</option>
-          <option value="MANAGER">Manager — store and books, not staff or settings</option>
-          <option value="OWNER">Owner — everything</option>
-          <option value="FINANCE_ADMIN">Finance admin (books only)</option>
-          <option value="ACCOUNTANT">Accountant (books only — records, can&apos;t post)</option>
-          <option value="FINANCE_VIEWER">Finance viewer (books only — read-only)</option>
-        </Select>
-        <div className="mt-2">
-          <RoleSummary role={watch("role") ?? "STAFF"} />
-        </div>
+        <RoleField
+          id="edit-role"
+          value={{ role: watch("role") ?? "STAFF", ownRoleId: watch("ownRoleId") ?? null }}
+          onChange={(v) => {
+            setValue("role", v.role, { shouldDirty: true });
+            setValue("ownRoleId", v.ownRoleId, { shouldDirty: true });
+          }}
+        />
       </div>
       <div className="flex justify-end gap-2 pt-2">
         <Button type="button" variant="outline" onClick={onCancel}>
@@ -426,7 +422,7 @@ export default function AdminTeamPage() {
                     <span className="block font-medium text-fg">{admin.name}{isSelf && <span className="font-normal text-fg-muted"> (you)</span>}</span>
                     <span className="block text-xs text-fg-muted">{admin.email}</span>
                   </TableCell>
-                  <TableCell>{ROLE_NAMES[admin.role] ?? admin.role}</TableCell>
+                  <TableCell>{roleName(admin)}</TableCell>
                   <TableCell data-cell="badge">
                     <Badge variant={admin.twoStepEnabled ? "success" : fullAccess.has(admin.role) ? "warning" : "neutral"} dot>
                       {admin.twoStepEnabled ? "On" : "Off"}
@@ -479,7 +475,7 @@ export default function AdminTeamPage() {
                       <span className="block font-medium text-fg">{invite.name}</span>
                       <span className="block text-xs text-fg-muted">{invite.email}</span>
                     </TableCell>
-                    <TableCell>{ROLE_NAMES[invite.role] ?? invite.role}</TableCell>
+                    <TableCell>{roleName(invite)}</TableCell>
                     <TableCell className="text-fg-muted">{formatStoreDate(invite.expiresAt)}</TableCell>
                     <TableCell align="right" data-cell="action">
                       <IconButton size="sm" variant="ghost" onClick={() => handleRevokeInvite(invite.id, invite.email)} aria-label={`Revoke the invite for ${invite.email}`}>
@@ -493,6 +489,8 @@ export default function AdminTeamPage() {
           </TableContainer>
         </>
       )}
+
+      <TeamRoles />
 
       <Modal open={inviting} onClose={() => setInviting(false)} title="Invite admin">
         {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}

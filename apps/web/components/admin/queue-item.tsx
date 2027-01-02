@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 export type QueueSeverity = "critical" | "warning" | "info";
 
@@ -44,8 +45,8 @@ export function QueueItem({ item }: { item: QueueItemData }) {
           <Icon size={17} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-medium text-fg line-clamp-2">{item.label}</span>
-          <span className="mt-0.5 block text-xs text-fg-muted line-clamp-2 max-sm:hidden">{item.hint}</span>
+          <span className="block text-sm font-medium text-fg line-clamp-2"><UiText>{item.label}</UiText></span>
+          <span className="mt-0.5 block text-xs text-fg-muted line-clamp-2 max-sm:hidden"><UiText>{item.hint}</UiText></span>
         </span>
         <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums", style.count)}>{item.count}</span>
         <ChevronRight size={16} aria-hidden className="shrink-0 text-line-strong transition-transform duration-150 ease-smooth group-hover:translate-x-0.5 group-hover:text-fg-muted" />
@@ -73,7 +74,7 @@ export function QueueActionCard({ item }: { item: QueueItemData }) {
           <span className={cn("h-2 w-2 shrink-0 rounded-full", item.severity === "critical" ? "bg-danger-solid" : item.severity === "warning" ? "bg-warning-solid" : "bg-info-solid")} aria-hidden="true" />
           <span className="text-2xl font-semibold leading-none tabular-nums text-fg max-sm:text-lg max-sm:leading-none">{item.count}</span>
         </span>
-        <span className="line-clamp-3 flex-1 text-sm text-fg max-sm:line-clamp-2">{item.label}</span>
+        <span className="line-clamp-3 flex-1 text-sm text-fg max-sm:line-clamp-2"><UiText>{item.label}</UiText></span>
         <span className="mt-1 inline-flex min-h-8 max-w-full max-sm:mt-0 max-sm:min-h-0 max-sm:self-center max-sm:border-0 max-sm:bg-transparent max-sm:px-0 items-center gap-1 self-start whitespace-nowrap rounded-full border border-line bg-surface px-3 text-sm font-medium text-fg transition-colors duration-fast group-hover:border-line-strong">
           <span className="max-sm:sr-only">{item.action ?? "Open"}</span>
           <ChevronRight size={14} aria-hidden="true" className="transition-transform duration-fast ease-smooth group-hover:translate-x-0.5" />

@@ -32,8 +32,7 @@ import {
   type TimelineTone,
 } from "@/components/ui/timeline";
 import { getCustomerTimeline } from "@/lib/api/phone-calls";
-import { formatPriceWhole, formatStoreDateTime } from "@/lib/format";
-import { statusOf } from "@/lib/status";
+import { formatPriceWhole, formatStoreDateTime, orderStatusLabel } from "@/lib/format";
 import { useCallEnded } from "./softphone-provider";
 import { CallRecording } from "@/components/admin/calls/call-recording";
 
@@ -81,7 +80,7 @@ function describe(e: CustomerTimelineEvent): {
       return {
         icon: PackageCheck,
         tone: STATUS_TONE[e.code ?? ""] ?? "neutral",
-        title: `${e.orderNumber ?? "Order"} ${statusOf("order", e.code ?? "").label.toLowerCase()}`,
+        title: `${e.orderNumber ?? "Order"} ${orderStatusLabel(e.code ?? "").toLowerCase()}`,
         meta: who.slice(3) || null,
       };
     case "CONFIRM":

@@ -12,6 +12,7 @@ import { getCurrentAdmin } from "@/lib/auth";
 import { listTasks, taskKeys, type WorkTask } from "@/lib/api/tasks";
 import { QuickAddTask, TaskRow } from "./task-list";
 import { dueBucket, type DueBucket } from "@/lib/task-due";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * My work (/admin/tasks): every follow-up with your name — or your role — on it. Late first, then today, then what's
@@ -92,7 +93,7 @@ export function MyWork() {
           {GROUPS.filter((g) => grouped[g.id].length > 0).map((g) => (
             <section key={g.id} aria-labelledby={`tasks-${g.id}`}>
               <h2 id={`tasks-${g.id}`} className="ui-subheading mb-1 flex items-baseline gap-2 px-1">
-                <span className={g.id === "late" ? "text-danger-fg" : undefined}>{g.title}</span>
+                <span className={g.id === "late" ? "text-danger-fg" : undefined}><UiText>{g.title}</UiText></span>
                 <span className="text-xs font-normal tabular-nums text-fg-muted">{grouped[g.id].length}</span>
               </h2>
               <Card className="px-4 sm:px-5">
@@ -110,7 +111,7 @@ export function MyWork() {
       {list.data && list.data.done.length > 0 && (
         <details className="group">
           <summary className="ui-tap-min flex cursor-pointer items-center gap-2 px-1 text-sm font-medium text-fg-muted hover:text-fg">
-            Done recently <span className="text-xs tabular-nums">{list.data.done.length}</span>
+            <UiText>Done recently</UiText> <span className="text-xs tabular-nums">{list.data.done.length}</span>
           </summary>
           <Card className="mt-1 px-4 sm:px-5">
             <ul className="divide-y divide-line">

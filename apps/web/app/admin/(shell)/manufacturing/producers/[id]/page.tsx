@@ -33,7 +33,7 @@ export default function ProducerAccountPage() {
   if (q.isError || !q.data) {
     return (
       <RecordPage back={back} title="Tailor or factory">
-        <Alert variant="danger" title="Couldn't load this account" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>
+        <Alert variant="danger" loadFailed title="Couldn't load this account" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>
       </RecordPage>
     );
   }
