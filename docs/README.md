@@ -21,6 +21,7 @@ Start with [MASTER_SYSTEM_INVENTORY.md](MASTER_SYSTEM_INVENTORY.md), the platfor
 - [OWN_TAGS.md](OWN_TAGS.md): the store's own tags on orders and customers
 - [OWN_FIELDS.md](OWN_FIELDS.md): the store's own fields on orders and customers
 - [OWN_ROLES.md](OWN_ROLES.md): roles a store makes itself
+- [RULES.md](RULES.md): when something happens to an order, do this
 - [PAPERS.md](PAPERS.md): how invoices, vouchers, statements and payslips print
 - [INBOX_HELPER.md](INBOX_HELPER.md): saved answers, products and orders beside a chat
 - [SAVED_VIEWS.md](SAVED_VIEWS.md): saved filters on a list, and the one it opens with

@@ -319,6 +319,7 @@ test("search forgives typos and shows matches with what to do; the activity show
   await expect(page.getByTestId("stock-item-panel")).toBeVisible(NAV);
   await page.keyboard.press("Escape");
   await page.getByTestId("stock-search").fill("");
+  await page.getByTestId("stock-search").press("Escape"); // its "Try …" hints would cover the tab on a phone
   // wide: the item sits where the activity was — back to it; phone: the Activity tab
   if (await page.getByTestId("stock-item-back").isVisible()) await page.getByTestId("stock-item-back").click();
   else if (!(await page.getByTestId("activity-panel").isVisible())) await page.getByTestId("stock-view-activity").click();
