@@ -48,6 +48,8 @@ test("a person reads their own console in Bangla, and goes back to English", asy
       await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible(NAV);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBeLessThanOrEqual(0);
     }
+    await page.goto("/admin/homepage", NAV);
+    await expect(page.getByTestId("studio-save-status")).toContainText(/[\u0980-\u09FF]/, NAV);
     await page.goto("/admin/orders/new", NAV);
     await expect(page.getByRole("heading", { name: "নতুন অর্ডার", level: 1 })).toBeVisible(NAV);
     await expect(page.getByLabel("ফোন", { exact: true })).toBeVisible(NAV);

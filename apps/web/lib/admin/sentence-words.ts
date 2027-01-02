@@ -78,3 +78,12 @@ export function orderMoveText(t: Words, text: string): string {
   const move = /^An order can't move from (.+) to (.+)$/.exec(text);
   return move ? fill(t("The order can't go from {from} to {to}"), { from: t(capital(move[1]!)), to: t(capital(move[2]!)) }) : t(text);
 }
+
+/** What the homepage editor says is wrong with a section: the message alone, or with the field before it ("heading: Required"). */
+export function studioCheckText(t: Words, message: string): string {
+  const whole = t(message);
+  const field = whole === message ? /^([a-z][a-z ]*(?:#\d+[a-z ]*)?): (.+)$/.exec(message) : null;
+  if (!field) return whole;
+  const name = capital(field[1]!);
+  return `${t(name) === name ? field[1] : t(name)}: ${t(field[2]!)}`;
+}

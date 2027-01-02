@@ -17,6 +17,8 @@ import type { StudioDraft } from "@/lib/studio/use-studio-draft";
 import { FieldList, type FieldContext } from "./field-controls";
 import { SECTION_FIELDS, SHOW_ON_FIELD, SPACING_FIELD, visibleFields } from "./section-fields";
 import { SECTION_META } from "./section-meta";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { studioCheckText } from "@/lib/admin/sentence-words";
 
 type Tab = "content" | "style" | "visibility";
 
@@ -37,6 +39,7 @@ const fromLocal = (value: string) => (value ? new Date(value).toISOString() : nu
 /** The right-hand panel: everything about the selected section — its words and pictures, how it looks, and when and
  * where it shows. Every change is live in the preview and autosaved to the draft. */
 export function Inspector({ draft, section, layout, categories, checks, emptyOnDevice, onDelete }: InspectorProps) {
+  const t = useUiWords();
   const [tab, setTab] = useState<Tab>("content");
   const meta = SECTION_META[section.type];
   const Icon = meta.icon;
@@ -60,18 +63,18 @@ export function Inspector({ draft, section, layout, categories, checks, emptyOnD
             <Icon size={18} aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-base font-semibold text-fg">{meta.label}</h2>
-            <p className="mt-0.5 text-xs leading-relaxed text-fg-muted">{meta.description}</p>
+            <h2 className="text-base font-semibold text-fg"><UiText>{meta.label}</UiText></h2>
+            <p className="mt-0.5 text-xs leading-relaxed text-fg-muted"><UiText>{meta.description}</UiText></p>
           </div>
           {repeatable && (
             <div className="flex shrink-0 gap-0.5">
               <Tooltip content="Duplicate">
-                <IconButton aria-label="Duplicate section" onClick={() => draft.duplicate(section.id)}>
+                <IconButton aria-label={t("Duplicate section")} onClick={() => draft.duplicate(section.id)}>
                   <Copy size={16} />
                 </IconButton>
               </Tooltip>
               <Tooltip content="Delete">
-                <IconButton variant="danger" aria-label="Delete section" onClick={() => onDelete(section)}>
+                <IconButton variant="danger" aria-label={t("Delete section")} onClick={() => onDelete(section)}>
                   <Trash2 size={16} />
                 </IconButton>
               </Tooltip>
@@ -80,17 +83,17 @@ export function Inspector({ draft, section, layout, categories, checks, emptyOnD
         </div>
         {meta.managedElsewhere && (
           <Link href={meta.managedElsewhere.href} className="mt-3 flex items-center gap-1 text-xs text-accent hover:underline">
-            {meta.managedElsewhere.label} <ArrowUpRight size={12} aria-hidden="true" />
+            <UiText>{meta.managedElsewhere.label}</UiText> <ArrowUpRight size={12} aria-hidden="true" />
           </Link>
         )}
         <SegmentedControl
-          aria-label="Section settings"
+          aria-label={t("Section settings")}
           className="mt-4 w-full"
           size="sm"
           value={tab}
           onChange={setTab}
           options={[
-            { value: "content", label: contentHasErrors ? "Content •" : "Content", ariaLabel: contentHasErrors ? "Content, needs fixing" : "Content", testId: "inspector-tab-content" },
+            { value: "content", label: contentHasErrors ? `${t("Content")} •` : "Content", ariaLabel: t(contentHasErrors ? "Content, needs fixing" : "Content"), testId: "inspector-tab-content" },
             { value: "style", label: "Style", testId: "inspector-tab-style" },
             { value: "visibility", label: "Visibility", testId: "inspector-tab-visibility" },
           ]}
@@ -100,17 +103,17 @@ export function Inspector({ draft, section, layout, categories, checks, emptyOnD
       <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
         {!section.isActive && (
           <Alert variant="neutral" title="Switched off">
-            Shoppers don&rsquo;t see this section. Turn it on in Visibility.
+            <UiText>Shoppers don&rsquo;t see this section. Turn it on in Visibility.</UiText>
           </Alert>
         )}
         {section.isActive && emptyOnDevice && (
-          <Alert variant="info">Not shown at this screen size — it&rsquo;s hidden on this device or has nothing to show yet.</Alert>
+          <Alert variant="info"><UiText>Not shown at this screen size — it&rsquo;s hidden on this device or has nothing to show yet.</UiText></Alert>
         )}
         {checks.length > 0 && (
-          <ul className="space-y-2" aria-label="Checks for this section">
+          <ul className="space-y-2" aria-label={t("Checks for this section")}>
             {checks.map((check, i) => (
               <li key={`${check.code}-${i}`}>
-                <Alert variant={check.level === "error" ? "danger" : check.level === "warning" ? "warning" : "info"}>{check.message}</Alert>
+                <Alert variant={check.level === "error" ? "danger" : check.level === "warning" ? "warning" : "info"}>{studioCheckText(t, check.message)}</Alert>
               </li>
             ))}
           </ul>
@@ -120,14 +123,14 @@ export function Inspector({ draft, section, layout, categories, checks, emptyOnD
           (contentFields.length > 0 ? (
             <FieldList fields={fields.content} config={config} onChange={onConfig} context={context} />
           ) : (
-            <p className="text-sm text-fg-muted">This section fills itself in — there is nothing to write here. Use Style and Visibility to place it.</p>
+            <p className="text-sm text-fg-muted"><UiText>This section fills itself in — there is nothing to write here. Use Style and Visibility to place it.</UiText></p>
           ))}
 
         {tab === "style" && (
           <>
             <FieldList fields={styleFields} config={config} onChange={onConfig} context={context} />
             {layout === "honey" && fields.style.some((f) => f.presets && !f.presets.includes("honey")) && (
-              <p className="text-xs text-fg-subtle">Some options aren&rsquo;t used by this store&rsquo;s theme, which composes the section its own way.</p>
+              <p className="text-xs text-fg-subtle"><UiText>Some options aren&rsquo;t used by this store&rsquo;s theme, which composes the section its own way.</UiText></p>
             )}
           </>
         )}
@@ -136,14 +139,14 @@ export function Inspector({ draft, section, layout, categories, checks, emptyOnD
           <>
             <div className="flex items-center justify-between gap-4 rounded-xl border border-line bg-surface px-4 py-3">
               <div>
-                <p className="text-sm font-medium text-fg">Show on the homepage</p>
-                <p className="text-xs text-fg-muted">Off keeps it in the draft without showing it.</p>
+                <p className="text-sm font-medium text-fg"><UiText>Show on the homepage</UiText></p>
+                <p className="text-xs text-fg-muted"><UiText>Off keeps it in the draft without showing it.</UiText></p>
               </div>
-              <Switch aria-label="Show on the homepage" checked={section.isActive} onChange={(isActive) => draft.update(section.id, { isActive })} />
+              <Switch aria-label={t("Show on the homepage")} checked={section.isActive} onChange={(isActive) => draft.update(section.id, { isActive })} />
             </div>
             <FieldList fields={[SHOW_ON_FIELD]} config={config} onChange={onConfig} context={context} />
             <div className="space-y-4">
-              <p className="ui-label">Schedule (optional)</p>
+              <p className="ui-label"><UiText>Schedule (optional)</UiText></p>
               <Field htmlFor={`${context.idPrefix}-starts`} label="Visible from">
                 <Input
                   id={`${context.idPrefix}-starts`}
