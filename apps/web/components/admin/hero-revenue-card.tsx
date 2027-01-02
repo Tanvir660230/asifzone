@@ -40,7 +40,7 @@ export function HeroRevenueCard({
         {hasTrend && (
           <span className={cn("flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold", isUp ? "text-success-fg" : "text-danger-fg")}>
             {isUp ? <TrendingUp size={13} aria-hidden /> : <TrendingDown size={13} aria-hidden />}
-            {Math.abs(trendPct!).toFixed(0)}% <span className="font-medium text-fg-muted">{trendLabel}</span>
+            {Math.abs(trendPct!).toFixed(0)}% <span className="font-medium text-fg-muted"><UiText>{trendLabel}</UiText></span>
           </span>
         )}
       </div>
@@ -48,7 +48,7 @@ export function HeroRevenueCard({
       <div className="mt-3 space-y-1">
         <p className="text-figure-lg font-semibold tabular-nums leading-tight tracking-tight text-fg">{value}</p>
         <p className="flex items-center gap-1.5 text-sm text-fg-muted">
-          <ShoppingBag size={14} aria-hidden /> {todayOrders} order{todayOrders === 1 ? "" : "s"} {ordersSuffix}
+          <ShoppingBag size={14} aria-hidden /> <UiText>{todayOrders} order{todayOrders === 1 ? "" : "s"} {ordersSuffix}</UiText>
         </p>
       </div>
 
@@ -56,7 +56,7 @@ export function HeroRevenueCard({
         <div className="h-14 text-accent">
           <Sparkline data={series} className="h-full w-full" />
         </div>
-        {series.length > 1 && <p className="mt-1.5 text-xs text-fg-subtle">Realised net sales — last {series.length} days</p>}
+        {series.length > 1 && <p className="mt-1.5 text-xs text-fg-subtle"><UiText>Realised net sales — last {series.length} days</UiText></p>}
       </div>
     </Card>
   );

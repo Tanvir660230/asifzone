@@ -5,7 +5,7 @@ import { UiText } from "@/components/ui/ui-text";
 
 export function DemandForecastTable({ variants }: { variants: DemandForecastVariant[] }) {
   if (variants.length === 0) {
-    return <p className="py-8 text-center text-sm text-fg-subtle">No variants are selling fast enough to project a stockout yet.</p>;
+    return <p className="py-8 text-center text-sm text-fg-subtle"><UiText>No variants are selling fast enough to project a stockout yet.</UiText></p>;
   }
 
   return (

@@ -8,12 +8,14 @@ import { Select } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
 import { describeApiError } from "@/lib/api-client";
 import { listReportSchedules, setReportSchedule } from "@/lib/api/metrics";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 const KEY = ["metrics", "report-schedules"] as const;
 const TIMES: Record<ReportTime, string> = { day: "Every morning", week: "Every Saturday morning", month: "The morning of the 1st" };
 
 /** "Send it to me" on Reports › Custom (docs/OWN_REPORTS.md). Only a saved report with its own period can be sent. */
 export function ReportScheduleRow({ search, hasPeriod }: { search: string; hasPeriod: boolean }) {
+  const t = useUiWords();
   const queryClient = useQueryClient();
   const { views, ready } = useSavedViews(REPORT_LIST_KEY);
   const query = currentViewQuery(search);
@@ -25,7 +27,7 @@ export function ReportScheduleRow({ search, hasPeriod }: { search: string; hasPe
     mutationFn: (next: ReportTime | null) => setReportSchedule(saved!.id, next),
     onSuccess: (data, next) => {
       queryClient.setQueryData(KEY, data);
-      toast.success(next ? `${saved?.label} comes to your bell: ${TIMES[next].toLowerCase()}` : "Stopped");
+      toast.success(next ? t("{report} comes to your bell: {when}").replace("{when}", t(TIMES[next]).toLowerCase()).replace("{report}", () => saved?.label ?? "") : "Stopped");
     },
     onError: (err) => toast.error(describeApiError(err, "That couldn't be saved")),
   });
@@ -37,11 +39,11 @@ export function ReportScheduleRow({ search, hasPeriod }: { search: string; hasPe
       <div className="space-y-1.5 sm:max-w-xs">
         <Label htmlFor="report-schedule">Send it to me</Label>
         <Select id="report-schedule" value={every ?? ""} disabled={Boolean(why) || change.isPending} aria-describedby="report-schedule-hint" onChange={(e) => change.mutate((e.target.value || null) as ReportTime | null)}>
-          <option value="">Don&apos;t send</option>
-          {(Object.keys(TIMES) as ReportTime[]).map((t) => <option key={t} value={t}>{TIMES[t]}</option>)}
+          <option value="">{t("Don't send")}</option>
+          {(Object.keys(TIMES) as ReportTime[]).map((time) => <option key={time} value={time}>{t(TIMES[time])}</option>)}
         </Select>
       </div>
-      <p id="report-schedule-hint" className="ui-field-hint">{why ?? "Around 9:30, in your bell, and on your phone if it gets call alerts. Only you get it."}</p>
+      <p id="report-schedule-hint" className="ui-field-hint"><UiText>{why ?? "Around 9:30, in your bell, and on your phone if it gets call alerts. Only you get it."}</UiText></p>
     </div>
   );
 }

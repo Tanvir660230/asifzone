@@ -19,7 +19,7 @@ export function ChartFrame({ summary, table, children }: { summary: string; tabl
   const [asTable, setAsTable] = useState(false);
   return (
     <figure className="relative">
-      <figcaption className="sr-only">{summary}</figcaption>
+      <figcaption className="sr-only"><UiText>{summary}</UiText></figcaption>
       <div className="mb-2 flex justify-end">
         <button
           type="button"

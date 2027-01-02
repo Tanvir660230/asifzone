@@ -5,7 +5,7 @@ import { Calendar, ChevronLeft, ChevronRight } from "lucide-react";
 import { Popover } from "@/components/ui/popover";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { UiText } from "@/components/ui/ui-text";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 import { useHydrated } from "@/hooks/use-hydrated";
 
 export interface DateRange {
@@ -143,6 +143,7 @@ function MonthCalendar({
  * quick presets on the left and a two-month click-click range calendar under "Custom range." Built
  * on the existing Popover primitive (components/ui/popover.tsx) — no new date library. */
 export function DateRangePicker({ value, onChange }: DateRangePickerProps) {
+  const t = useUiWords();
   const [open, setOpen] = useState(false);
   const [showCustom, setShowCustom] = useState(false);
   const [draftFrom, setDraftFrom] = useState<Date | null>(null);
@@ -205,7 +206,7 @@ export function DateRangePicker({ value, onChange }: DateRangePickerProps) {
         className={buttonVariants({ variant: "outline", size: "sm", className: "max-sm:px-2.5 max-sm:text-xs" })}
       >
         <Calendar size={14} />
-        {hydrated ? `${formatShort(value.from)} – ${formatShort(value.to)}` : "Date range"}
+        <UiText>{hydrated ? `${formatShort(value.from)} – ${formatShort(value.to)}` : "Date range"}</UiText>
       </button>
 
       <Popover open={open} onClose={closePicker} anchorRef={anchorRef} align="end" sheetOnPhone>
@@ -229,7 +230,7 @@ export function DateRangePicker({ value, onChange }: DateRangePickerProps) {
                 showCustom ? "bg-accent text-accent-fg" : "text-fg-muted hover:bg-surface-hover hover:text-fg",
               )}
             >
-              Custom range
+              <UiText>Custom range</UiText>
             </button>
           </div>
 
@@ -238,18 +239,18 @@ export function DateRangePicker({ value, onChange }: DateRangePickerProps) {
               <div className="mb-2 flex items-center justify-between gap-3">
                 <button
                   type="button"
-                  aria-label="Previous month"
+                  aria-label={t("Previous month")}
                   onClick={() => setViewMonth(new Date(viewMonth.getFullYear(), viewMonth.getMonth() - 1, 1))}
                   className="rounded-full p-1 text-fg-muted hover:bg-surface-hover"
                 >
                   <ChevronLeft size={16} />
                 </button>
                 <p className="text-xs text-fg-muted">
-                  {draftFrom ? formatShort(draftFrom) : "Start date"} – {draftTo ? formatShort(draftTo) : "End date"}
+                  {draftFrom ? formatShort(draftFrom) : t("Start date")} – {draftTo ? formatShort(draftTo) : t("End date")}
                 </p>
                 <button
                   type="button"
-                  aria-label="Next month"
+                  aria-label={t("Next month")}
                   onClick={() => setViewMonth(new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1))}
                   className="rounded-full p-1 text-fg-muted hover:bg-surface-hover"
                 >

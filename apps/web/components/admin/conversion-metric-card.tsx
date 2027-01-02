@@ -46,7 +46,7 @@ export function ConversionMetricCard({ label, value, caption, tone = "default", 
           </span>
         )}
       </div>
-      {caption && <p className="mt-2.5 text-xs text-fg-muted">{caption}</p>}
+      {caption && <p className="mt-2.5 text-xs text-fg-muted"><UiText>{caption}</UiText></p>}
 
       {pct !== undefined && (
         <div className="mt-auto pt-4">
