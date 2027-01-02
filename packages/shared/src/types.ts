@@ -1139,6 +1139,8 @@ export interface StoreSettings {
   labelTagline?: string | null;
   /** Read it with readLabelWording (label-wording.ts): the stored value is checked again on the way out. */
   labelWording?: unknown;
+  /** How the printed papers look — read it with readPaperDesigns. */
+  paperDesign?: unknown;
   logoUrl: string | null;
   logoOnDarkUrl: string | null;
   faviconUrl: string | null;

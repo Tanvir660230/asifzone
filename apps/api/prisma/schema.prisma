@@ -3387,6 +3387,8 @@ model StoreSetting {
   labelTagline                 String?          @db.VarChar(40)
   /// The shop's own words for product names on shipping labels ({ on, rules: [{ find, show }] }) — label-wording.ts in shared.
   labelWording                 Json?
+  /// How the printed papers look, only what differs from the built-in look — paper-design.ts in shared.
+  paperDesign                  Json?
   /// The shop's default print settings per print page ({ [surface]: prefs }) — print-preferences.ts in shared.
   printDefaults                Json?
   logoUrl                      String?

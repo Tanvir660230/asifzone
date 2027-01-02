@@ -111,7 +111,7 @@ test("payroll: a component and an employee through the UI; payslips print", asyn
   if (printable) {
     await owner.goto(`/admin/finance/payroll/runs/${printable.id}/payslips`);
     await expect(owner.getByTestId("payslip-document")).toHaveCount(printable.payslips.length, NAV);
-    await expect(owner.getByTestId("print-payslips")).toBeEnabled();
+    await expect(owner.getByTestId("document-print")).toBeEnabled();
   }
 });
 

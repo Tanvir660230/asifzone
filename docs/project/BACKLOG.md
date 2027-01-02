@@ -45,7 +45,7 @@ Size: S is about one sitting, M a few, L should be split into several PRs.
 | A5 | **Own fields** | Add a field to orders, customers, suppliers and employees: text, number, date, choice, yes/no. Show it on the form, in the list, in filters, in the export and, if wanted, on print | L | **In review** (orders, customers, New order, packing sheet). Left: suppliers, employees. Invoice print comes with A8 |
 | A6 | **My home and pinned pages** | Each person hides and orders the Home cards and pins the pages they use. Saved to their login, not the device. Managers set a starting layout per role | M | **Part 1 in review** (Home cards). Pinned pages need the owner's yes, as they change the menu |
 | A7 | **Own roles** | Copy a role, tick what it may do, in plain words grouped by job. Owner-only powers stay owner-only | L | |
-| A8 | **Document design** | One layout for invoice, voucher, payslip, receipt and statement: logo, footer note, which parts show, paper size, live preview. Switches, not code | L | |
+| A8 | **Document design** | One layout for invoice, voucher, payslip, receipt and statement: logo, footer note, which parts show, paper size, live preview. Switches, not code | L | **In review**. Left: own fields on the invoice, a payment receipt |
 | A9 | **Rules that do more** | New triggers (stock low, return asked, lead left, payment received), new actions (add a tag, send an SMS, move to a person), and ready-made rules to start from | L | After A2 |
 | A10 | **New order form, your way** | Hide, require or reorder the optional parts of New order, per store | M | After A5 |
 | A11 | **Bangla admin** | A Bangla / English switch per person, starting with the pages staff use daily. Own words for a few terms, such as what each order status is called | L | |
@@ -184,6 +184,15 @@ Suggested order: A1, B1, A2, A3, B2, A4, A6, B4, A5, B3, A8, A7, A9, B5, A11, A1
 - Kind and place are fixed after saving and nothing is deleted, so a change in Settings can't spoil what staff already filled in.
 - On the orders list the line sits under the product, where it has room, and the tags moved there too: two tags side by side widened
   the Status column.
+
+### A8 Papers
+
+- Zoho Books lets a store [show or hide the logo, address and footer text and pick the paper size](https://www.zoho.com/books/help/settings/pdf-templates/edit-templates.html) for each kind of document.
+  Shopify's [documents](https://help.shopify.com/en/manual/fulfillment/managing-orders/printing-orders/creating-document-templates) are edited as code, which needs a developer.
+- Found here: the invoice, the payslips and the newer papers were three separate layouts. Only the newer ones had a logo and receipt sizes,
+  and a voucher or the last payslip was followed by a blank page.
+- Chosen: five switches or fewer for each paper, a note and a size, beside an example that follows each change.
+- Details: [PAPERS.md](../PAPERS.md).
 
 ### B3 Inbox
 
