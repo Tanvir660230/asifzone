@@ -34,10 +34,12 @@ import {
   type RecordRefundInput,
   type CompleteRefundInput,
 } from "@clothing-brand/shared";
-import { prisma } from "../../config/prisma";
+import { prisma, type AppTransactionClient } from "../../config/prisma";
 import { AppError } from "../../lib/app-error";
 import { loyaltyBase, reverseDeliveryPoints } from "../../modules/customers/customer.service";
+import { automationIntents } from "../../modules/automation/automation.intents";
 import { getCurrency } from "../config/commerce-settings";
+import { recordOutboxEvents } from "../outbox/outbox";
 import {
   claimableReservation,
   consumeSessionReservation,
@@ -182,6 +184,12 @@ function timelineNote(tx: Db, orderId: string, status: string, note: string, adm
 
 // ─── Settlements ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
+/** Rules that wait for a customer's payment (modules/automation) run once this money is committed. */
+async function tellRulesPaid(tx: Db, payment: { id: string; amount: Prisma.Decimal }, orderId: string) {
+  if (payment.amount.lte(0)) return;
+  await recordOutboxEvents(tx as AppTransactionClient, await automationIntents(tx as AppTransactionClient, { orderId, trigger: "PAID", paymentId: payment.id }));
+}
+
 /** A verified gateway success (payment.service settlePaymentSession / insertOrderRecord for a pre-order session). One
  * Payment per session (unique paymentSessionId). A second session succeeding on a paid order is still recorded — the
  * money was taken — and surfaces as `overpaid` / `refundDue`. */
@@ -211,6 +219,7 @@ export async function recordGatewaySettlement(
     },
   });
   const position = await refreshPaymentStatus(tx, input.orderId);
+  await tellRulesPaid(tx, payment, input.orderId);
   return { payment, position };
 }
 
@@ -347,7 +356,9 @@ export async function recordCourierCashByStaff(tx: Db, orderId: string, amount: 
 /** The admin "mark paid" of a manually entered order — inside that order's own insert transaction. */
 export async function recordMarkedPaid(tx: Db, orderId: string, adminId: string) {
   const order = await lockOrder(tx, orderId);
-  return settleBalance(tx, order, "MANUAL", "Marked paid when the order was entered", adminId);
+  const settled = await settleBalance(tx, order, "MANUAL", "Marked paid when the order was entered", adminId);
+  if (settled.payment) await tellRulesPaid(tx, settled.payment, order.id);
+  return settled;
 }
 
 /** A D6 exchange replacement whose price is fully covered by the returned item: settled at zero. */
@@ -461,6 +472,7 @@ export async function recordManualPaymentInTx(tx: Db, orderId: string, input: Re
   });
   await timelineNote(tx, orderId, order.status, `Payment recorded: ${noteMoney(amount)}${note ? ` (${note})` : ""}`, adminId);
   const after = await refreshPaymentStatus(tx, orderId, currency);
+  if (created.provider === "MANUAL") await tellRulesPaid(tx, created, orderId);
   // §5d: the shortfall came in, so it was owed — nothing is left to decide.
   if (after.amountDue.amount === 0) {
     await tx.order.updateMany({

@@ -8,6 +8,7 @@ import { breadcrumbsFor, pageTitleFor, resolveNavNode, sectionBarFor } from "@/l
 import { isSettingsPath } from "@/lib/admin/settings-map";
 import { useNavAccess } from "@/hooks/use-nav-access";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 /** The page the back button returns to: the nearest ancestor in the manifest that has a route. Null on a module's own
  * landing page, which is a tab-bar or More destination and has nowhere further up to go. */
@@ -107,7 +108,7 @@ export function MobileNavBar({ scrollRoot, onSearch, actions }: { scrollRoot: HT
           <ChevronLeft size={28} strokeWidth={2.2} className="-mr-0.5 shrink-0" aria-hidden />
           {/* Once the page's name is in the bar there is no room for both: the back button keeps only its chevron
               (its aria-label still names where it goes), so the name is readable instead of two clipped words. */}
-          <span className={cn("truncate", !largeTitleVisible && title && "hidden")}>{back.label}</span>
+          <span className={cn("truncate", !largeTitleVisible && title && "hidden")}><UiText>{back.label}</UiText></span>
         </Link>
       ) : (
         <span className="w-1 shrink-0" />
@@ -122,7 +123,7 @@ export function MobileNavBar({ scrollRoot, onSearch, actions }: { scrollRoot: HT
           largeTitleVisible ? "translate-y-1 opacity-0" : "translate-y-0 opacity-100",
         )}
       >
-        {title}
+        <UiText>{title}</UiText>
       </p>
 
       <div className="flex shrink-0 items-center">

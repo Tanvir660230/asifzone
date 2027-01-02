@@ -53,7 +53,7 @@ export default function PurchaseOrderPage() {
 
   if (ready && !allowed) return <PermissionState icon={ClipboardList} page="Purchasing" />;
   if (po.isLoading) return <Skeleton className="h-64 w-full" />;
-  if (po.isError || !po.data) return <Alert variant="danger" title="This purchase order couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => po.refetch()}>Retry</Button>}>{getErrorMessage(po.error, "")}</Alert>;
+  if (po.isError || !po.data) return <Alert variant="danger" loadFailed title="This purchase order couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => po.refetch()}>Retry</Button>}>{getErrorMessage(po.error, "")}</Alert>;
   const o = po.data;
   const receivable = ["APPROVED", "PARTIALLY_RECEIVED", "RECEIVED"].includes(o.status) && o.lines.some((l) => l.lineType === "STOCK");
 
@@ -76,7 +76,7 @@ export default function PurchaseOrderPage() {
       }
     >
       {receivable && overview.data && !overview.data.costingActive && (
-        <Alert variant="info" title="Receipts post after the valuation cutover">You can prepare a receipt now; posting it waits until inventory costing is switched on (Finance → Setup & checks → Opening stock value).</Alert>
+        <Alert variant="info" title="Confirm the value of your stock first">You can prepare a receipt now; posting it waits until inventory costing is switched on (Finance → Setup & checks → Opening stock value).</Alert>
       )}
       {o.closedReason && <p className="text-sm text-fg-muted">{o.status === "CANCELLED" ? "Cancelled" : "Closed"}: {o.closedReason}</p>}
 

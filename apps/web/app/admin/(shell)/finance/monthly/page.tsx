@@ -45,7 +45,7 @@ export default function MonthlyProfitPage() {
           <Card className="p-4"><p className="text-sm text-fg-muted">Months ready to close</p><p className="text-2xl font-semibold tabular-nums text-fg">{months.filter((m) => m.readyToClose).length} of {months.filter((m) => m.status !== "CLOSED").length} open</p></Card>
         </div>
       )}
-      {q.isError && <Alert variant="danger" title="The months couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
+      {q.isError && <Alert variant="danger" loadFailed title="The months couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
       <Card className="overflow-hidden p-0">
         <HScrollShadow>
           <Table>

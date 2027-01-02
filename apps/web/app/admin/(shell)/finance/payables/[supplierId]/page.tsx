@@ -19,6 +19,7 @@ import { Table, TableCell, TableHead, TableHeaderCell, TableRow } from "@/compon
 import { toast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/admin/empty-state";
 import { ReasonModal } from "@/components/admin/purchasing/reason-modal";
+import { OwnFieldsSection } from "@/components/admin/own-fields/own-fields-section";
 import { SupplierPaymentModal } from "@/components/admin/payables/payment-modal";
 import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
@@ -52,7 +53,7 @@ export default function SupplierAccountPage() {
 
   if (ready && !allowed) return <PermissionState icon={Wallet} page="Payables" />;
   if (q.isLoading) return <Skeleton className="h-64 w-full" />;
-  if (q.isError || !q.data) return <Alert variant="danger" title="This supplier's account couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
+  if (q.isError || !q.data) return <Alert variant="danger" loadFailed title="This supplier's account couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
   const a = q.data;
   // What they were owed when the books started has no bill; it was due that day.
   const openingDue = a.openingDue && a.openingDue.outstanding > 0 ? a.openingDue : null;
@@ -82,6 +83,8 @@ export default function SupplierAccountPage() {
         <Stat label="Open bills" value={String(a.openBills.length + (openingDue ? 1 : 0))} />
         <Stat label="Advances and credits" value={formatPrice(sources.reduce((s, x) => s + x.left, 0))} />
       </dl>
+
+      {can("suppliers.view") && <OwnFieldsSection place="suppliers" recordId={a.supplier.id} canEdit={can("suppliers.manage")} />}
 
       <RecordSection title="Open bills">
         {a.openBills.length || openingDue ? (

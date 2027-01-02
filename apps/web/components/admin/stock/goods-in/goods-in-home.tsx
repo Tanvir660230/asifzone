@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ChevronRight, PackageOpen, Plus } from "lucide-react";
 import type { GoodsInSummary } from "@clothing-brand/shared";
@@ -28,7 +28,7 @@ import { cn } from "@/lib/utils";
 export function GoodsInHome() {
   const { can } = useCapabilities();
   const q = useQuery({ queryKey: goodsInApi.goodsInKeys.list, queryFn: goodsInApi.listGoodsIn, refetchInterval: 30_000 });
-  const [starting, setStarting] = useState(false);
+  const [starting, setStarting] = useState(useSearchParams().get("start") === "1"); // from Record purchase's "Count the delivery instead"
   const canStart = can("purchasing.receive");
 
   return (
@@ -85,7 +85,7 @@ export function GoodsInHome() {
           )}
         </div>
       )}
-      {starting && <StartSheet suppliers={q.data?.suppliers ?? []} onClose={() => setStarting(false)} />}
+      {starting && canStart && <StartSheet suppliers={q.data?.suppliers ?? []} onClose={() => setStarting(false)} />}
     </ListPage>
   );
 }
@@ -169,6 +169,9 @@ function StartSheet({ suppliers, onClose }: { suppliers: string[]; onClose: () =
           if (ok) start.mutate();
         }}
       >
+        <p className="text-sm text-fg-muted">
+          Have the bill with its prices? <Link href="/admin/stock/purchases/new" className="font-medium text-accent underline-offset-4 hover:underline" data-testid="goods-in-bill-instead">Record it from the bill instead</Link>
+        </p>
         <div className="space-y-2">
           <label htmlFor="goods-in-supplier" className="text-sm font-medium text-fg">
             From

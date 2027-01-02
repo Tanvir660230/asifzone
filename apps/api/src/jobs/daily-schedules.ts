@@ -20,6 +20,8 @@ export const DAILY_SCHEDULES = {
   courierAutomation: { pattern: "23 8 * * *", tz: "store" },
   /** 09:07 store time — yesterday's brief in the bell. */
   dailyBrief: { pattern: "7 9 * * *", tz: "store" },
+  /** 09:27 store time — saved reports people asked for, after the brief (modules/metrics/report-schedules). */
+  scheduledReports: { pattern: "27 9 * * *", tz: "store" },
   /** Saturday 09:13 store time — the weekly report: this month so far against its targets (modules/targets/period-report). */
   weeklyReport: { pattern: "13 9 * * 6", tz: "store" },
   /** The 1st at 09:19 store time — the monthly report: the month that just ended. */

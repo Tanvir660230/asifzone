@@ -91,7 +91,7 @@ export function RunDemands({ runId, canManage }: { runId: string; canManage: boo
     onError: (err) => toast.error(getErrorMessage(err, "Couldn't release it")),
   });
   if (q.isLoading) return <Skeleton className="h-16 w-full" />;
-  if (q.isError) return <Alert variant="danger" title="Waiting orders couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>} />;
+  if (q.isError) return <Alert variant="danger" loadFailed title="Waiting orders couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>} />;
   if (!q.data?.demands.length) return null;
   return (
     <RecordSection title="Orders waiting for these pieces" description="First come, first served as pieces are accepted." data-testid="run-demands">

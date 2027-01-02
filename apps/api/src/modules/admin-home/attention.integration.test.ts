@@ -54,6 +54,12 @@ describe("store capabilities (owner decision Q-G)", () => {
     expect(Array.isArray(res.body.features)).toBe(true);
   });
 
+  it("says yes or no for each SMS, courier and payment action, and nothing about their setup", async () => {
+    const res = await (await asOwner()).get("/api/v1/admin/store-capabilities");
+    const yesNo = expect.any(Boolean);
+    expect(res.body.capabilities).toEqual({ sms: yesNo, email: yesNo, push: yesNo, courier: yesNo, payments: { SSLCOMMERZ: yesNo, EPS_PG: yesNo } });
+  });
+
   it("refuses an anonymous caller", async () => {
     expect((await request(app).get("/api/v1/admin/store-capabilities")).status).toBe(401);
   });

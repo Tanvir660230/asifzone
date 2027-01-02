@@ -21,6 +21,7 @@ import { startFinanceCommerceSyncCron } from "./jobs/finance-commerce-sync-cron"
 import { startFinanceAutopilotCron } from "./jobs/finance-autopilot-cron";
 import { startDailyBriefCron } from "./jobs/daily-brief-cron";
 import { startPeriodReportCron } from "./jobs/period-report-cron";
+import { startReportSchedulesCron } from "./jobs/report-schedules-cron";
 import { startReviewRequestCron } from "./jobs/review-request-cron";
 import { startCourierAutomationCron } from "./jobs/courier-automation-cron";
 import { backfillBridgeSignals } from "./modules/courier/courier-bridge.service";
@@ -111,6 +112,7 @@ async function main() {
   startFinanceAutopilotCron().catch((err) => captureError(err, { msg: "[finance-autopilot-cron] failed to start:" }));
   startDailyBriefCron().catch((err) => captureError(err, { msg: "[daily-brief-cron] failed to start:" }));
   startPeriodReportCron().catch((err) => captureError(err, { msg: "[period-report-cron] failed to start:" }));
+  startReportSchedulesCron().catch((err) => captureError(err, { msg: "[report-schedules-cron] failed to start:" }));
   startReviewRequestCron().catch((err) => captureError(err, { msg: "[review-request-cron] failed to start:" }));
   startCourierAutomationCron().catch((err) => captureError(err, { msg: "[courier-automation-cron] failed to start:" }));
   // Rules that act when an order has waited too long in one status (ERP OS W7).

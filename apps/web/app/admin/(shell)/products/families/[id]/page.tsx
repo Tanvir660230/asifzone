@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Layers, Trash2, X } from "lucide-react";
 import { PRODUCT_FAMILY_MAX_MEMBERS, type ProductFamilyDetail } from "@clothing-brand/shared";
+import { ErrorPanelMark } from "@/components/ui/error-panel-mark";
 import { Badge } from "@/components/ui/badge";
 import { BackLink } from "@/components/ui/back-link";
 import { Button } from "@/components/ui/button";
@@ -121,6 +122,7 @@ export default function ProductFamilyEditor({ params }: { params: Promise<{ id: 
     return (
       <div className="space-y-4">
         <BackLink href={LIST} label="Product families" />
+        <ErrorPanelMark />
         <EmptyState icon={Layers} title="Couldn't load this family" description={family.error instanceof ApiError ? family.error.message : "Check the connection and try again."} action={<Button onClick={() => void family.refetch()}>Try again</Button>} />
       </div>
     );
