@@ -21,7 +21,7 @@ import { prisma } from "../../config/prisma";
 import { diffConfig, getConfigRevision, recordConfigRevision } from "../../domain/config/config-revisions";
 import { AppError } from "../../lib/app-error";
 
-/** Settings › Your fields (docs/OWN_FIELDS.md): the store's own fields, and what orders and customers hold in them. */
+/** Settings › Your fields (docs/OWN_FIELDS.md): the store's own fields, and what orders, customers, suppliers and employees hold in them. */
 
 type Actor = { adminId: string | null; restoredFromId?: string | null };
 
@@ -79,13 +79,63 @@ export async function checkNewOrderFields(typed?: Record<string, string>): Promi
   return read.values;
 }
 
-/** Saves some of one order's or customer's fields; the ones left out are not touched. Returns everything it now holds, and the
+type Write = { value: string; setById: string };
+/** Where each place keeps what was filled in. */
+const PLACES: Record<
+  OwnFieldPlace,
+  {
+    /** As the activity log and a "not found" name it. */
+    one: string;
+    exists(id: string): Promise<number>;
+    held(ids: string[]): Promise<Array<{ recordId: string; fieldId: string; value: string }>>;
+    set(id: string, fieldId: string, data: Write): Prisma.PrismaPromise<unknown>;
+    empty(id: string, fieldId: string): Prisma.PrismaPromise<unknown>;
+  }
+> = {
+  orders: {
+    one: "Order",
+    exists: (id) => prisma.order.count({ where: { id } }),
+    held: async (ids) => (await prisma.orderOwnField.findMany({ where: { orderId: { in: ids } } })).map((v) => ({ ...v, recordId: v.orderId })),
+    set: (orderId, fieldId, data) => prisma.orderOwnField.upsert({ where: { orderId_fieldId: { orderId, fieldId } }, create: { orderId, fieldId, ...data }, update: data }),
+    empty: (orderId, fieldId) => prisma.orderOwnField.deleteMany({ where: { orderId, fieldId } }),
+  },
+  customers: {
+    one: "Customer",
+    exists: (id) => prisma.customer.count({ where: { id } }),
+    held: async (ids) => (await prisma.customerOwnField.findMany({ where: { customerId: { in: ids } } })).map((v) => ({ ...v, recordId: v.customerId })),
+    set: (customerId, fieldId, data) => prisma.customerOwnField.upsert({ where: { customerId_fieldId: { customerId, fieldId } }, create: { customerId, fieldId, ...data }, update: data }),
+    empty: (customerId, fieldId) => prisma.customerOwnField.deleteMany({ where: { customerId, fieldId } }),
+  },
+  suppliers: {
+    one: "Supplier",
+    exists: (id) => prisma.supplier.count({ where: { id } }),
+    held: async (ids) => (await prisma.supplierOwnField.findMany({ where: { supplierId: { in: ids } } })).map((v) => ({ ...v, recordId: v.supplierId })),
+    set: (supplierId, fieldId, data) => prisma.supplierOwnField.upsert({ where: { supplierId_fieldId: { supplierId, fieldId } }, create: { supplierId, fieldId, ...data }, update: data }),
+    empty: (supplierId, fieldId) => prisma.supplierOwnField.deleteMany({ where: { supplierId, fieldId } }),
+  },
+  employees: {
+    one: "Employee",
+    exists: (id) => prisma.employee.count({ where: { id } }),
+    held: async (ids) => (await prisma.employeeOwnField.findMany({ where: { employeeId: { in: ids } } })).map((v) => ({ ...v, recordId: v.employeeId })),
+    set: (employeeId, fieldId, data) => prisma.employeeOwnField.upsert({ where: { employeeId_fieldId: { employeeId, fieldId } }, create: { employeeId, fieldId, ...data }, update: data }),
+    empty: (employeeId, fieldId) => prisma.employeeOwnField.deleteMany({ where: { employeeId, fieldId } }),
+  },
+};
+export const ownFieldRecordName = (place: OwnFieldPlace): string => PLACES[place].one;
+
+/** Everything one record holds. */
+export async function getOwnFieldValues(place: OwnFieldPlace, recordId: string): Promise<{ ownFields: OwnFieldShown[] }> {
+  if (!(await PLACES[place].exists(recordId))) throw AppError.notFound(`${PLACES[place].one} not found`);
+  return { ownFields: (await ownFieldsOf(place, [recordId])).get(recordId) ?? [] };
+}
+
+/** Saves some of one record's fields; the ones left out are not touched. Returns everything it now holds, and the
  * names of what changed (for the activity log). */
 export async function saveOwnFieldValues(place: OwnFieldPlace, recordId: string, input: OwnFieldValuesInput, adminId: string): Promise<{ ownFields: OwnFieldShown[]; changed: string[] }> {
   const fields = new Map((await readFields(prisma)).map((f) => [f.id, f]));
-  const exists = place === "orders" ? await prisma.order.count({ where: { id: recordId } }) : await prisma.customer.count({ where: { id: recordId } });
-  if (!exists) throw AppError.notFound(place === "orders" ? "Order not found" : "Customer not found");
-  const held = new Map((await valuesOf(place, [recordId])).map((v) => [v.fieldId, v.value]));
+  const at = PLACES[place];
+  if (!(await at.exists(recordId))) throw AppError.notFound(`${at.one} not found`);
+  const held = new Map((await at.held([recordId])).map((v) => [v.fieldId, v.value]));
 
   const writes: Array<{ field: OwnField; value: string | null }> = [];
   for (const [id, raw] of Object.entries(input.values)) {
@@ -99,39 +149,20 @@ export async function saveOwnFieldValues(place: OwnFieldPlace, recordId: string,
     if (field.hidden && parsed.value !== null) throw AppError.badRequest(`"${field.name}" is switched off`, { code: "FIELD_NOT_OFFERED" });
     writes.push({ field, value: parsed.value });
   }
-  await prisma.$transaction(
-    writes.map(({ field: { id: fieldId }, value }) => {
-      const data = { value: value ?? "", setById: adminId };
-      if (place === "orders") {
-        return value === null
-          ? prisma.orderOwnField.deleteMany({ where: { orderId: recordId, fieldId } })
-          : prisma.orderOwnField.upsert({ where: { orderId_fieldId: { orderId: recordId, fieldId } }, create: { orderId: recordId, fieldId, ...data }, update: data });
-      }
-      return value === null
-        ? prisma.customerOwnField.deleteMany({ where: { customerId: recordId, fieldId } })
-        : prisma.customerOwnField.upsert({ where: { customerId_fieldId: { customerId: recordId, fieldId } }, create: { customerId: recordId, fieldId, ...data }, update: data });
-    }),
-  );
+  await prisma.$transaction(writes.map(({ field, value }) => (value === null ? at.empty(recordId, field.id) : at.set(recordId, field.id, { value, setById: adminId }))));
   return { ownFields: (await ownFieldsOf(place, [recordId])).get(recordId) ?? [], changed: writes.map((w) => w.field.name) };
-}
-
-async function valuesOf(place: OwnFieldPlace, ids: string[]): Promise<Array<{ recordId: string; fieldId: string; value: string }>> {
-  if (place === "orders") {
-    return (await prisma.orderOwnField.findMany({ where: { orderId: { in: ids } }, select: { orderId: true, fieldId: true, value: true } })).map(({ orderId, ...v }) => ({ recordId: orderId, ...v }));
-  }
-  return (await prisma.customerOwnField.findMany({ where: { customerId: { in: ids } }, select: { customerId: true, fieldId: true, value: true } })).map(({ customerId, ...v }) => ({ recordId: customerId, ...v }));
 }
 
 const SHOWN = { list: "inList", packing: "onPacking", invoice: "onInvoice" } as const;
 
-/** What each order or customer holds, in the list's order. `only`: just the fields shown on a list's rows, the packing sheet or the
+/** What each record holds, in the list's order. `only`: just the fields shown on a list's rows, the packing sheet or the
  * invoice. Staff pages only: a customer gets `invoiceFieldsOf` and nothing else. */
 export async function ownFieldsOf(place: OwnFieldPlace, ids: string[], { only }: { only?: keyof typeof SHOWN } = {}): Promise<Map<string, OwnFieldShown[]>> {
   const out = new Map<string, OwnFieldShown[]>();
   if (!ids.length) return out;
   const fields = (await readFields(prisma)).filter((f) => f.place === place && (!only || (!f.hidden && f[SHOWN[only]])));
   if (!fields.length) return out;
-  const held = new Map((await valuesOf(place, ids)).map((v) => [`${v.recordId}|${v.fieldId}`, v.value]));
+  const held = new Map((await PLACES[place].held(ids)).map((v) => [`${v.recordId}|${v.fieldId}`, v.value]));
   for (const id of ids) {
     const shown = fields.flatMap((f) => {
       const value = held.get(`${id}|${f.id}`);

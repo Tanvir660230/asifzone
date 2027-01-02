@@ -360,7 +360,7 @@ const TABS: readonly SettingsTabDef[] = [
     value: "fields",
     label: "Your fields",
     shortLabel: "Fields",
-    description: "Your own things to note on orders and customers",
+    description: "Your own things to note on orders, customers, suppliers and staff",
     icon: ListPlus,
     sections: [],
   },

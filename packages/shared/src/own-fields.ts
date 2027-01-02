@@ -1,14 +1,16 @@
 import { z } from "zod";
 
 /**
- * The store's own fields on orders and customers (docs/OWN_FIELDS.md): Settings › Your fields. A field's kind and where it
+ * The store's own fields on orders, customers, suppliers and employees (docs/OWN_FIELDS.md): Settings › Your fields. A field's kind and where it
  * belongs are fixed once saved, so what was filled in always still fits it. Nothing is deleted: a field or a choice is
  * switched off, no longer offered, and what was filled in stays readable.
  */
 export const OWN_FIELD_TYPES = ["text", "number", "date", "choice", "yesno"] as const;
 export type OwnFieldType = (typeof OWN_FIELD_TYPES)[number];
-export const OWN_FIELD_PLACES = ["orders", "customers"] as const;
+export const OWN_FIELD_PLACES = ["orders", "customers", "suppliers", "employees"] as const;
 export type OwnFieldPlace = (typeof OWN_FIELD_PLACES)[number];
+/** The places whose list can show a field on its rows and be filtered by it. */
+export const ownFieldListed = (place: OwnFieldPlace): boolean => place === "orders" || place === "customers";
 
 /** Whether New order asks for an order field: not at all, asked, or the order can't be made without it. */
 export const OWN_FIELD_NEW_ORDER = ["no", "ask", "must"] as const;
@@ -31,7 +33,7 @@ export interface OwnField {
   place: OwnFieldPlace;
   /** Only for `choice`; empty otherwise. */
   choices: OwnFieldChoice[];
-  /** Also shown on the row in the list. */
+  /** Also shown on the row in the list. Orders and customers only. */
   inList: boolean;
   /** Orders only; "no" on any other place. */
   newOrder: OwnFieldNewOrder;
@@ -95,7 +97,7 @@ export function mergeOwnFields(current: readonly OwnField[], next: readonly OwnF
     choices.push(...(old?.choices ?? []).filter((c) => !kept.has(c.id)).map((c) => ({ ...c, hidden: true })));
     // An older saved list (put back from the history) has no word on New order, the packing sheet or the invoice.
     const order = f.place === "orders" ? { newOrder: f.newOrder ?? "no", onPacking: f.onPacking ?? false, onInvoice: f.onInvoice ?? false } : { newOrder: "no" as const, onPacking: false, onInvoice: false };
-    fields.push({ ...f, ...order, name: tidy(f.name), choices });
+    fields.push({ ...f, ...order, inList: ownFieldListed(f.place) && f.inList, name: tidy(f.name), choices });
   }
   const ids = new Set(fields.map((f) => f.id));
   if (ids.size !== fields.length) return { problem: "The same field is in the list twice" };

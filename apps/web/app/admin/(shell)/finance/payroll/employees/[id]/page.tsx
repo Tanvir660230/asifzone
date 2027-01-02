@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { RecordPage, RecordSection } from "@/components/admin/patterns/record-page";
+import { OwnFieldsSection } from "@/components/admin/own-fields/own-fields-section";
 import { PermissionState } from "@/components/admin/permission-state";
 import { PrivateImage, openPrivateFile } from "@/components/admin/documents/private-file";
 import { useCapabilities } from "@/hooks/use-capability";
@@ -154,6 +155,8 @@ export default function EmployeePage() {
           {e.notes && <Fact label="Notes" value={<span className="whitespace-pre-wrap">{e.notes}</span>} className="sm:col-span-2" />}
         </Card>
       </RecordSection>
+
+      <OwnFieldsSection place="employees" recordId={e.id} canEdit />
 
       <RecordSection title="Photo and ID card" description="Kept private: only people who may see payroll can open them.">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="employee-pictures">

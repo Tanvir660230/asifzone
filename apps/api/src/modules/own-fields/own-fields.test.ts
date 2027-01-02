@@ -24,6 +24,13 @@ describe("the store's own fields", () => {
     expect(mergeOwnFields([], [field("wrap01", "Wrap", { type: "choice", choices: [choice("aaaaaa", "Red"), choice("bbbbbb", "red ")] })])).toHaveProperty("problem");
   });
 
+  it("keeps a supplier's or an employee's field off lists, New order and papers, which only the others have", () => {
+    for (const place of ["suppliers", "employees"] as const) {
+      const asked = field("note01", "Shop name", { place, inList: true, newOrder: "must", onPacking: true, onInvoice: true });
+      expect(mergeOwnFields([], [asked])).toEqual({ fields: [{ ...asked, inList: false, newOrder: "no", onPacking: false, onInvoice: false }] });
+    }
+  });
+
   it("offers only what is switched on, where it belongs", () => {
     const fields = [field("aaaaaa", "One"), field("bbbbbb", "Two", { hidden: true }), field("cccccc", "Three", { place: "customers" })];
     expect(offeredOwnFields(fields, "orders").map((f) => f.name)).toEqual(["One"]);

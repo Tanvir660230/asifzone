@@ -6,7 +6,7 @@ import { asyncHandler } from "../../lib/async-handler";
 import { recordAudit } from "../../lib/audit";
 import { requireAdmin, requirePermission, requireSelf } from "../../middlewares/require-admin";
 import { validate } from "../../middlewares/validate";
-import { getOwnFields, restoreOwnFieldsRevision, saveOwnFieldValues, updateOwnFields } from "./own-fields.service";
+import { getOwnFields, getOwnFieldValues, ownFieldRecordName, restoreOwnFieldsRevision, saveOwnFieldValues, updateOwnFields } from "./own-fields.service";
 
 /** Settings › Your fields (docs/OWN_FIELDS.md). Staff read the list and fill them in; changing the list itself is a store setting. */
 export const ownFieldsRouter = Router();
@@ -54,9 +54,20 @@ const save = (place: OwnFieldPlace) =>
     const id = String(req.params.id);
     const { ownFields, changed } = await saveOwnFieldValues(place, id, req.body, req.admin!.adminId);
     if (changed.length) {
-      recordAudit({ adminId: req.admin!.adminId, action: "fields.set", entityType: place === "orders" ? "Order" : "Customer", entityId: id, metadata: { fields: changed }, ipAddress: req.ip ?? null });
+      recordAudit({ adminId: req.admin!.adminId, action: "fields.set", entityType: ownFieldRecordName(place), entityId: id, metadata: { fields: changed }, ipAddress: req.ip ?? null });
     }
     res.json({ ownFields });
   });
 ownFieldsRouter.put("/orders/:id", requirePermission("orders.manage"), validate(idParams, "params"), validate(ownFieldValuesSchema), save("orders"));
 ownFieldsRouter.put("/customers/:id", requirePermission("customers.manage"), validate(idParams, "params"), validate(ownFieldValuesSchema), save("customers"));
+ownFieldsRouter.put("/suppliers/:id", requirePermission("suppliers.manage"), validate(idParams, "params"), validate(ownFieldValuesSchema), save("suppliers"));
+ownFieldsRouter.put("/employees/:id", requirePermission("finance.sensitive"), validate(idParams, "params"), validate(ownFieldValuesSchema), save("employees"));
+
+// An order and a customer bring theirs along; a supplier's and an employee's are read on their own, by whoever may read the record.
+const read = (place: OwnFieldPlace) =>
+  asyncHandler(async (req: Request, res: Response) => {
+    res.set("Cache-Control", "no-store");
+    res.json(await getOwnFieldValues(place, String(req.params.id)));
+  });
+ownFieldsRouter.get("/suppliers/:id", requirePermission("suppliers.read"), validate(idParams, "params"), read("suppliers"));
+ownFieldsRouter.get("/employees/:id", requirePermission("finance.sensitive"), validate(idParams, "params"), read("employees"));

@@ -19,6 +19,7 @@ import { Table, TableCell, TableHead, TableHeaderCell, TableRow } from "@/compon
 import { toast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/admin/empty-state";
 import { ReasonModal } from "@/components/admin/purchasing/reason-modal";
+import { OwnFieldsSection } from "@/components/admin/own-fields/own-fields-section";
 import { SupplierPaymentModal } from "@/components/admin/payables/payment-modal";
 import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
@@ -82,6 +83,8 @@ export default function SupplierAccountPage() {
         <Stat label="Open bills" value={String(a.openBills.length + (openingDue ? 1 : 0))} />
         <Stat label="Advances and credits" value={formatPrice(sources.reduce((s, x) => s + x.left, 0))} />
       </dl>
+
+      {can("suppliers.view") && <OwnFieldsSection place="suppliers" recordId={a.supplier.id} canEdit={can("suppliers.manage")} />}
 
       <RecordSection title="Open bills">
         {a.openBills.length || openingDue ? (

@@ -4,7 +4,8 @@ import request from "supertest";
 import { app } from "../../app";
 import { prisma } from "../../config/prisma";
 import { signAccessToken } from "../../lib/jwt";
-import { asOwner, cleanupFixtures, createStockedProduct, placeOrder } from "../../test-fixtures";
+import { getFinanceContext } from "../../domain/finance/finance-context";
+import { asOwner, cleanupFixtures, createStockedProduct, placeOrder, purgeFinanceTables } from "../../test-fixtures";
 import { toCustomerOrder } from "../orders/customer-order-view";
 import { getOrderById, getOrderForCustomer } from "../orders/order.service";
 
@@ -153,5 +154,40 @@ describe("own fields over HTTP", () => {
 
     await onInvoice({ hidden: true });
     expect((await mine()).invoiceFields).toEqual([]);
+  });
+
+  it("a supplier's and an employee's fields follow who may read and change the record itself", async () => {
+    const owner = await asOwner();
+    const SHOP: OwnField = { ...base, id: "fld_testshop", name: "Test shop name", type: "text", place: "suppliers" };
+    const BLOOD: OwnField = { ...base, id: "fld_testblood", name: "Test blood group", type: "text", place: "employees" };
+    await purgeFinanceTables();
+    await getFinanceContext();
+    const supplier = (await owner.post("/api/v1/purchasing/suppliers", { legalName: "Own Fields Supplier" })).body as { id: string };
+    const employee = (await owner.post("/api/v1/finance/payroll/employees", { name: "Own Fields Employee", joinDate: "2026-06-01", basicSalary: 15000 })).body as { id: string };
+    expect([supplier.id, employee.id], JSON.stringify([supplier, employee])).toEqual([expect.any(String), expect.any(String)]);
+    try {
+      const now = (await owner.get("/api/own-fields")).body as OwnFieldList;
+      expect((await owner.put("/api/own-fields", { version: now.version, fields: [...now.fields, SHOP, BLOOD] })).status).toBe(200);
+
+      const shop = `/api/own-fields/suppliers/${supplier.id}`;
+      const blood = `/api/own-fields/employees/${employee.id}`;
+      expect((await owner.put(shop, { values: { [SHOP.id]: "Rupali Fabrics" } })).body.ownFields).toEqual([{ id: SHOP.id, name: SHOP.name, value: "Rupali Fabrics", text: "Rupali Fabrics" }]);
+      expect((await owner.put(blood, { values: { [BLOOD.id]: "B+" } })).body.ownFields).toHaveLength(1);
+      expect((await owner.get(shop)).body.ownFields[0].text).toBe("Rupali Fabrics");
+      expect((await owner.get(blood)).body.ownFields[0].text).toBe("B+");
+      // A field belongs to one place, and a record has to be there.
+      expect((await owner.put(shop, { values: { [BLOOD.id]: "B+" } })).status).toBe(400);
+      expect((await owner.get("/api/own-fields/suppliers/gone")).status).toBe(404);
+      // Staff buy from suppliers, so they see and fill in theirs. An employee opens only with payroll.
+      expect((await staff.get(shop)).status).toBe(200);
+      expect((await staff.put(shop, { values: { [SHOP.id]: "Rupali Traders" } })).status).toBe(200);
+      expect((await staff.get(blood)).status).toBe(403);
+      expect((await staff.put(blood, { values: { [BLOOD.id]: "O+" } })).status).toBe(403);
+      expect((await owner.get(blood)).body.ownFields[0].text).toBe("B+");
+      expect((await owner.put(shop, { values: { [SHOP.id]: "" } })).body.ownFields).toEqual([]);
+    } finally {
+      await prisma.ownField.deleteMany({ where: { id: { in: [SHOP.id, BLOOD.id] } } });
+      await purgeFinanceTables();
+    }
   });
 });

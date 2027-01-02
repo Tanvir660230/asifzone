@@ -11,9 +11,16 @@ import { toast } from "@/components/ui/toast";
 import { useOwnFields } from "@/hooks/use-own-fields";
 import { describeApiError } from "@/lib/api-client";
 import { saveOwnFieldValues } from "@/lib/api/own-fields";
+import { cn } from "@/lib/utils";
 import { OwnFieldInput } from "./own-field-input";
 
-const REFRESH: Record<OwnFieldPlace, string[]> = { orders: ["admin-orders", "admin-order"], customers: ["admin-customers", "admin-customer"] };
+/** What one supplier or employee holds (own-fields-section.tsx). */
+export const OWN_FIELD_VALUES_KEY = "own-field-values";
+const REFRESH: Record<OwnFieldPlace, string[]> = { orders: ["admin-orders", "admin-order"], customers: ["admin-customers", "admin-customer"], suppliers: [OWN_FIELD_VALUES_KEY], employees: [OWN_FIELD_VALUES_KEY] };
+
+/** The fields a record's form offers: its place's own, and one switched off since where it is still filled in, to empty it. */
+export const fieldsToFill = (all: readonly OwnField[], place: OwnFieldPlace, held: readonly OwnFieldShown[]) =>
+  all.filter((f) => offeredOwnFields([f], place).length > 0 || held.some((h) => h.id === f.id));
 
 /** The store's own fields on an order or a customer (docs/OWN_FIELDS.md): what is filled in, and a form to change it. Nothing
  * at all in a store without fields. */
@@ -21,8 +28,7 @@ export function OwnFieldsCard({ place, recordId, held, canEdit }: { place: OwnFi
   const all = useOwnFields();
   const [editing, setEditing] = useState(false);
   const shown = held ?? [];
-  // A field switched off since can still be emptied where it is filled in.
-  const fields = all.filter((f) => offeredOwnFields([f], place).length > 0 || shown.some((h) => h.id === f.id));
+  const fields = fieldsToFill(all, place, shown);
   const open = canEdit && fields.length > 0;
   if (!shown.length && !open) return null;
   return (
@@ -53,7 +59,7 @@ export function OwnFieldsCard({ place, recordId, held, canEdit }: { place: OwnFi
   );
 }
 
-function OwnFieldsForm({ place, recordId, fields, held, onDone }: { place: OwnFieldPlace; recordId: string; fields: OwnField[]; held: readonly OwnFieldShown[]; onDone: () => void }) {
+export function OwnFieldsForm({ place, recordId, fields, held, wide, onDone }: { place: OwnFieldPlace; recordId: string; fields: OwnField[]; held: readonly OwnFieldShown[]; /** Two columns on a computer: the page's main column, not a side card. */ wide?: boolean; onDone: () => void }) {
   const queryClient = useQueryClient();
   const uid = useId();
   const now = (id: string) => held.find((h) => h.id === id)?.value ?? "";
@@ -88,7 +94,7 @@ function OwnFieldsForm({ place, recordId, fields, held, onDone }: { place: OwnFi
         else onDone();
       }}
     >
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
+      <div className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2", !wide && "lg:grid-cols-1")}>
         {fields.map((f) => (
           <Field key={f.id} htmlFor={`${uid}-${f.id}`} label={f.name} hint={f.hidden ? "Switched off in Settings: it can only be emptied." : undefined} error={tried ? problemOf(f) : undefined}>
             <OwnFieldInput id={`${uid}-${f.id}`} field={f} value={typed[f.id] ?? now(f.id)} onChange={(v) => setTyped((t) => ({ ...t, [f.id]: v }))} />

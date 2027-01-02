@@ -181,6 +181,9 @@ const OWNER_ONLY_ROUTES = [
   "PUT /api/own-fields/",
   "GET /api/own-fields/history",
   "POST /api/own-fields/history/:id/restore",
+  // An employee's own fields open with payroll (finance.sensitive), like the employee.
+  "GET /api/own-fields/employees/:id",
+  "PUT /api/own-fields/employees/:id",
   "POST /api/settings/integrations/webpush/generate-keys",
   "POST /api/settings/integrations/whatsapp/connect",
   "POST /api/settings/integrations/meta/import-history",

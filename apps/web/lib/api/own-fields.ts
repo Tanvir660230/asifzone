@@ -2,13 +2,18 @@ import type { OwnFieldList, OwnFieldPlace, OwnFieldShown, UpdateOwnFieldsInput }
 import { apiFetch } from "../api-client";
 import type { ConfigRevision } from "./settings";
 
-/** Settings › Your fields: the store's own fields on orders and customers (api modules/own-fields). */
+/** Settings › Your fields: the store's own fields on orders, customers, suppliers and employees (api modules/own-fields). */
 export function getOwnFields() {
   return apiFetch<OwnFieldList>("/api/own-fields");
 }
 
 export function saveOwnFields(input: UpdateOwnFieldsInput) {
   return apiFetch<OwnFieldList>("/api/own-fields", { method: "PUT", body: input });
+}
+
+/** What one supplier or employee holds. An order and a customer bring theirs along. */
+export function getOwnFieldValues(place: OwnFieldPlace, recordId: string) {
+  return apiFetch<{ ownFields: OwnFieldShown[] }>(`/api/own-fields/${place}/${recordId}`);
 }
 
 /** Fields left out are not touched; "" empties one. */

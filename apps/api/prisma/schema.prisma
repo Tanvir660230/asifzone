@@ -587,7 +587,7 @@ model OwnField {
   name      String             @db.VarChar(40)
   /// text | number | date | choice | yesno. Fixed once made.
   type      String             @db.VarChar(10)
-  /// orders | customers. Fixed once made.
+  /// orders | customers | suppliers | employees. Fixed once made.
   place     String             @db.VarChar(10)
   /// For a choice: OwnFieldChoice[] (packages/shared own-fields.ts).
   choices   Json               @default("[]")
@@ -602,6 +602,8 @@ model OwnField {
   position  Int
   orders    OrderOwnField[]
   customers CustomerOwnField[]
+  suppliers SupplierOwnField[]
+  employees EmployeeOwnField[]
   createdAt DateTime           @default(now())
   updatedAt DateTime           @updatedAt
 }
@@ -616,6 +618,33 @@ model OrderOwnField {
   updatedAt DateTime @updatedAt
 
   @@id([orderId, fieldId])
+  @@index([fieldId, value])
+}
+
+model SupplierOwnField {
+  supplierId String
+  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  fieldId    String   @db.VarChar(40)
+  field      OwnField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  value      String   @db.VarChar(300)
+  setById    String?
+  updatedAt  DateTime @updatedAt
+
+  @@id([supplierId, fieldId])
+  @@index([fieldId, value])
+}
+
+/// Read and written only with finance.sensitive, like the employee it belongs to.
+model EmployeeOwnField {
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  fieldId    String   @db.VarChar(40)
+  field      OwnField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  value      String   @db.VarChar(300)
+  setById    String?
+  updatedAt  DateTime @updatedAt
+
+  @@id([employeeId, fieldId])
   @@index([fieldId, value])
 }
 
@@ -5742,6 +5771,7 @@ model Supplier {
   allocations             SupplierAllocation[]
   recurringCommitments    RecurringCommitment[]
   stockItemSettings       StockItemSetting[]
+  ownFields               SupplierOwnField[]
 
   @@unique([businessId, code])
   @@index([businessId, status])
@@ -7138,6 +7168,7 @@ model Employee {
   payAdjustments        PayAdjustment[]
   advances              EmployeeAdvance[]
   attendance            AttendanceDay[]
+  ownFields             EmployeeOwnField[]
 
   @@unique([businessId, number])
   @@index([phone])

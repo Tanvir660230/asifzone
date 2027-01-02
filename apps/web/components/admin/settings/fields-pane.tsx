@@ -11,6 +11,7 @@ import {
   OWN_FIELD_PLACES,
   OWN_FIELD_TYPES,
   mergeOwnFields,
+  ownFieldListed,
   type OwnField,
   type OwnFieldList,
   type OwnFieldNewOrder,
@@ -37,11 +38,13 @@ const NEW_ORDER_LABEL: Record<OwnFieldNewOrder, string> = { no: "Don't ask", ask
 const PLACE: Record<OwnFieldPlace, { title: string; empty: string; example: string }> = {
   orders: { title: "On orders", empty: "Nothing yet. For example: gift note, wrapping, who packed it.", example: "Such as Gift note" },
   customers: { title: "On customers", empty: "Nothing yet. For example: birthday, usual size, shop name.", example: "Such as Birthday" },
+  suppliers: { title: "On suppliers", empty: "Nothing yet. For example: shop name, market, holiday.", example: "Such as Market" },
+  employees: { title: "On staff", empty: "Nothing yet. For example: blood group, shirt size. Only people who may see payroll see them.", example: "Such as Blood group" },
 };
 const newId = (prefix: string) => `${prefix}_${Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, "0")).join("")}`;
 const newChoice = () => ({ id: newId("opt"), label: "", hidden: false });
 
-/** Settings › Your fields (docs/OWN_FIELDS.md): the store's own fields on orders and customers. */
+/** Settings › Your fields (docs/OWN_FIELDS.md): the store's own fields on orders, customers, suppliers and staff. */
 export function FieldsPane() {
   const query = useQuery({ queryKey: OWN_FIELDS_KEY, queryFn: getOwnFields });
   if (query.isLoading) return <Skeleton className="h-64 w-full rounded-2xl" aria-busy="true" aria-label="Loading" />;
@@ -96,7 +99,7 @@ function FieldsCard({ saved }: { saved: OwnFieldList }) {
       queryClient.setQueryData(OWN_FIELDS_KEY, data);
       void queryClient.invalidateQueries({ queryKey: [...OWN_FIELDS_KEY, "history"] });
       // Names and choices also show where they are filled in.
-      for (const key of ["admin-orders", "admin-order", "admin-customers", "admin-customer", "my-order"]) void queryClient.invalidateQueries({ queryKey: [key] });
+      for (const key of ["admin-orders", "admin-order", "admin-customers", "admin-customer", "my-order", "own-field-values"]) void queryClient.invalidateQueries({ queryKey: [key] });
       setDraft(null);
       toast.success("Fields saved");
     },
@@ -106,7 +109,7 @@ function FieldsCard({ saved }: { saved: OwnFieldList }) {
   return (
     <section className="ui-settings-card" aria-labelledby="own-fields-title">
       <h2 id="own-fields-title" className="ui-settings-card-title">Your fields</h2>
-      <p className="ui-settings-card-desc">Things you want to note on every order or customer. Staff fill them in, and you can filter by them. Customers see only the ones you put on the invoice.</p>
+      <p className="ui-settings-card-desc">Things you want to note on every order, customer, supplier or employee. Staff fill them in. You can filter orders and customers by them. Customers see only the ones you put on the invoice.</p>
 
       {OWN_FIELD_PLACES.map((place) => {
         const rows = fields.filter((f) => f.place === place);
@@ -156,9 +159,13 @@ function FieldsCard({ saved }: { saved: OwnFieldList }) {
                             </Select>
                           )}
                         </div>
-                        <label className="flex min-h-10 items-center gap-2 text-sm text-fg max-lg:order-4">
-                          <Checkbox checked={f.inList} disabled={f.hidden} onChange={(e) => set(f.id, { inList: e.target.checked })} /> On the list
-                        </label>
+                        {ownFieldListed(place) ? (
+                          <label className="flex min-h-10 items-center gap-2 text-sm text-fg max-lg:order-4">
+                            <Checkbox checked={f.inList} disabled={f.hidden} onChange={(e) => set(f.id, { inList: e.target.checked })} /> On the list
+                          </label>
+                        ) : (
+                          <span aria-hidden="true" className="max-lg:hidden" />
+                        )}
                         <div className="flex min-w-11 justify-end max-lg:order-5 max-lg:ml-auto">
                           {old ? (
                             <Switch checked={!f.hidden} disabled={save.isPending} onChange={(on) => set(f.id, { hidden: !on })} aria-label={`Use ${name}`} />
