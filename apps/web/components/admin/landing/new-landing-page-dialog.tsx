@@ -13,6 +13,7 @@ import { ProductPicker } from "@/components/admin/product-picker";
 import * as api from "@/lib/api/admin-landing-pages";
 import { ApiError } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 /** New campaign page: a name, its address, the product it sells and a template to start from. The template is copied
  * into the page, so editing the page never changes the template. */
@@ -83,11 +84,11 @@ export function NewLandingPageDialog({ open, onClose, initialProduct }: { open: 
           />
         </Field>
         <div>
-          <p className="mb-1.5 text-sm font-medium text-fg">Product</p>
+          <p className="mb-1.5 text-sm font-medium text-fg"><UiText>Product</UiText></p>
           <ProductPicker selected={product ? [product] : []} onChange={(list) => setProduct(list.at(-1) ?? null)} />
         </div>
         <fieldset>
-          <legend className="mb-2 text-sm font-medium text-fg">Start from</legend>
+          <legend className="mb-2 text-sm font-medium text-fg"><UiText>Start from</UiText></legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {LANDING_TEMPLATE_KEYS.map((key) => {
               const t = LANDING_TEMPLATES[key];
@@ -101,8 +102,8 @@ export function NewLandingPageDialog({ open, onClose, initialProduct }: { open: 
                   )}
                 >
                   <input type="radio" name="lp-template" value={key} checked={on} onChange={() => setTemplate(key)} className="sr-only" />
-                  <span className="text-sm font-semibold text-fg">{t.name}</span>
-                  <span className="text-xs leading-relaxed text-fg-muted">{t.description}</span>
+                  <span className="text-sm font-semibold text-fg"><UiText>{t.name}</UiText></span>
+                  <span className="text-xs leading-relaxed text-fg-muted"><UiText>{t.description}</UiText></span>
                 </label>
               );
             })}

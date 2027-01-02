@@ -32,7 +32,7 @@ import { toast } from "@/components/ui/toast";
 import { useCapability } from "@/hooks/use-capability";
 import { cn } from "@/lib/utils";
 import { checkFit, imageSpec, ratioLabel, shapeName, type ImageSpec } from "@/lib/image-specs";
-import { UiText } from "@/components/ui/ui-text";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 const ACCEPTED_TYPES = "image/jpeg,image/png,image/webp";
 
@@ -467,7 +467,8 @@ function SortableThumb({ id, aspect, isMain, onSetMain, children }: SortableThum
 
 /** Under a saved photo: its size, and whether it fits the store's product photo frame (or what gets cut off). */
 function PhotoFit({ spec, width, height }: { spec: ImageSpec; width: number; height: number }) {
-  const verdict = checkFit(spec, width, height);
+  const t = useUiWords();
+  const verdict = checkFit(spec, width, height, t);
   if (verdict.kind === "ok") {
     return (
       <p className="flex items-center gap-1 text-xs tabular-nums text-fg-subtle" data-testid="photo-fit" data-fit="ok">

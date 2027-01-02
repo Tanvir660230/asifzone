@@ -68,7 +68,7 @@ export function ImageUploadField({ label, value, onChange, upload, spec: specKey
     };
   }, [value, specKey]);
 
-  const verdict = spec && size ? checkFit(spec, size.w, size.h) : null;
+  const verdict = spec && size ? checkFit(spec, size.w, size.h, t) : null;
   // With a spec, the preview and the empty drop zone take the frame's own shape: wide frames span the column, square
   // and portrait ones stay a thumbnail's width.
   const specFrame = spec ? { style: { aspectRatio: `${spec.ratio[0]} / ${spec.ratio[1]}` } as CSSProperties, className: spec.ratio[0] / spec.ratio[1] >= 1.3 ? "w-full max-w-md" : "w-32" } : null;
@@ -148,7 +148,7 @@ export function ImageUploadField({ label, value, onChange, upload, spec: specKey
           <span><UiText>{verdict.kind === "ok" ? `${size!.w} × ${size!.h} px — fits the frame.` : verdict.message}</UiText></span>
         </p>
       )}
-      {spec && <p className="mt-1 text-xs text-fg-subtle"><UiText>Shown on {spec.usedIn}.</UiText></p>}
+      {spec && <p className="mt-1 text-xs text-fg-subtle">{fill(t("Shown on {place}."), { place: t(spec.usedIn) })}</p>}
       {hint && <p className="mt-1 text-xs text-fg-subtle">{hint}</p>}
     </div>
   );

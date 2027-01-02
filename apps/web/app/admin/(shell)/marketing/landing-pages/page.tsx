@@ -26,7 +26,8 @@ import * as landingApi from "@/lib/api/admin-landing-pages";
 import { listProducts } from "@/lib/api/products";
 import { formatPrice, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { UiText } from "@/components/ui/ui-text";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 type Row = Product & ProductListExtras;
 const PAGE_SIZE = 25;
@@ -47,6 +48,7 @@ async function copyLink(slug: string) {
  * Both list the link to put in an ad and the ad campaigns already pointing at it.
  */
 export default function LandingPagesPage() {
+  const say = useUiWords();
   const { can, ready } = useCapabilities();
   const allowed = can("promotions.manage");
   const [tab, setTab] = useState<"campaign" | "product">("campaign");
@@ -70,7 +72,7 @@ export default function LandingPagesPage() {
       className="space-y-6 max-sm:space-y-4"
     >
       <SegmentedControl
-        aria-label="Which landing pages"
+        aria-label={say("Which landing pages")}
         value={tab}
         onChange={setTab}
         options={[
@@ -89,28 +91,30 @@ const count = (n: number) => n.toLocaleString("en-IN");
 
 /** "1,240 visits · 41 orders · 3.3%" — or "Not live yet" for a draft (ChatGPT consultation 8: results lead the row). */
 function Results({ live, stat }: { live: boolean; stat?: { visits: number; orders: number } }) {
-  if (!live) return <span className="text-sm text-warning-fg">Not live yet</span>;
+  if (!live) return <span className="text-sm text-warning-fg"><UiText>Not live yet</UiText></span>;
   if (!stat) return <span className="text-sm text-fg-subtle">—</span>;
   return (
     <span className="text-sm tabular-nums text-fg-muted">
-      <span className="font-semibold text-fg">{count(stat.visits)}</span> visits · <span className="font-semibold text-fg">{count(stat.orders)}</span> orders ·{" "}
+      <UiText><span className="font-semibold text-fg">{count(stat.visits)}</span> visits</UiText> · <UiText><span className="font-semibold text-fg">{count(stat.orders)}</span> orders</UiText> ·{" "}
       <span className={cn("font-semibold", stat.orders > 0 ? "text-success-fg" : "text-fg")}>{pct(stat.orders, stat.visits)}</span>
     </span>
   );
 }
 
 function AdsCell({ names }: { names: string[] }) {
-  return names.length ? <span className="text-sm text-fg">{names.join(", ")}</span> : <span className="text-sm text-fg-subtle" title="No ad campaign has this page set as its landing page in Ads">—</span>;
+  const t = useUiWords();
+  return names.length ? <span className="text-sm text-fg">{names.join(", ")}</span> : <span className="text-sm text-fg-subtle" title={t("No ad campaign has this page set as its landing page in Ads")}>—</span>;
 }
 
 function LinkActions({ slug, name, live }: { slug: string; name: string; live: boolean }) {
+  const t = useUiWords();
   return (
     <>
       {/* an icon, not an outline button on every row (ChatGPT consultation 8) */}
-      <Button size="sm" variant="ghost" onClick={() => void copyLink(slug)} disabled={!live} aria-label={`Copy the landing page link for ${name}`} title="Copy link">
+      <Button size="sm" variant="ghost" onClick={() => void copyLink(slug)} disabled={!live} aria-label={fill(t("Copy the landing page link for {name}"), { name })} title={t("Copy link")}>
         <Copy className="h-4 w-4" aria-hidden />
       </Button>
-      <Link href={lpPath(slug)} target="_blank" rel="noreferrer" prefetch={false} className="inline-flex h-9 w-9 items-center justify-center rounded-full text-fg-muted hover:bg-accent/[0.06] hover:text-fg" aria-label={`Open the landing page for ${name} (new tab)`}>
+      <Link href={lpPath(slug)} target="_blank" rel="noreferrer" prefetch={false} className="inline-flex h-9 w-9 items-center justify-center rounded-full text-fg-muted hover:bg-accent/[0.06] hover:text-fg" aria-label={fill(t("Open the landing page for {name} (new tab)"), { name })}>
         <ExternalLink className="h-4 w-4" aria-hidden />
       </Link>
     </>
@@ -118,17 +122,18 @@ function LinkActions({ slug, name, live }: { slug: string; name: string; live: b
 }
 
 function CampaignPages({ byPath, onNew }: { byPath: Map<string, string[]>; onNew: () => void }) {
+  const say = useUiWords();
   const pages = useQuery({ queryKey: ["admin", "landing-pages", "campaign"], queryFn: () => landingApi.listLandingPages() });
   const [days, setDays] = useState(7);
   const stats = useQuery({ queryKey: ["admin", "landing-pages", "stats", days], queryFn: () => landingApi.getLandingPageStats(days), staleTime: 60_000 });
   const statusChips = (p: LandingPageSummary) =>
     p.status === "PUBLISHED" ? (
       <span className="flex flex-wrap gap-1">
-        <Badge variant="success" dot>Live</Badge>
-        {p.hasUnpublishedChanges && <Badge variant="warning">Unpublished changes</Badge>}
+        <Badge variant="success" dot><UiText>Live</UiText></Badge>
+        {p.hasUnpublishedChanges && <Badge variant="warning"><UiText>Unpublished changes</UiText></Badge>}
       </span>
     ) : (
-      <Badge variant="neutral" dot>Draft</Badge>
+      <Badge variant="neutral" dot><UiText>Draft</UiText></Badge>
     );
   const columns: DataTableColumn<LandingPageSummary>[] = [
     {
@@ -146,7 +151,7 @@ function CampaignPages({ byPath, onNew }: { byPath: Map<string, string[]>; onNew
             </div>
             <span className="block truncate font-mono text-xs text-fg-muted">{lpPath(p.slug)}</span>
             <span className="mt-1.5 block md:hidden" data-testid="lp-results-card"><Results live={p.status === "PUBLISHED"} stat={stats.data?.pages[p.slug]} /></span>
-            <span className="mt-1 block truncate text-xs text-fg-muted md:hidden">{p.productName}{ads.length ? ` · ${ads.length} ad${ads.length === 1 ? "" : "s"}` : ""}</span>
+            <span className="mt-1 block truncate text-xs text-fg-muted md:hidden"><UiText>{p.productName}{ads.length ? ` · ${ads.length} ad${ads.length === 1 ? "" : "s"}` : ""}</UiText></span>
           </div>
         );
       },
@@ -160,18 +165,18 @@ function CampaignPages({ byPath, onNew }: { byPath: Map<string, string[]>; onNew
       cell: (p) =>
         p.status === "PUBLISHED" ? (
           <span className="flex flex-wrap gap-1">
-            <Badge variant="success" dot>Live</Badge>
-            {p.hasUnpublishedChanges && <Badge variant="warning">Unpublished changes</Badge>}
+            <Badge variant="success" dot><UiText>Live</UiText></Badge>
+            {p.hasUnpublishedChanges && <Badge variant="warning"><UiText>Unpublished changes</UiText></Badge>}
           </span>
         ) : (
-          <Badge variant="neutral" dot>Draft</Badge>
+          <Badge variant="neutral" dot><UiText>Draft</UiText></Badge>
         ),
     },
     { id: "campaigns", header: "Ads sending people here", label: "Ads", card: "hidden", cell: (p) => <AdsCell names={byPath.get(lpPath(p.slug)) ?? []} /> },
     { id: "updated", header: "Edited", card: "hidden", cell: (p) => <span className="text-sm text-fg-muted"><UiText>{timeAgo(p.updatedAt)}</UiText></span> },
     {
       id: "actions",
-      header: <span className="sr-only">Actions</span>,
+      header: <span className="sr-only"><UiText>Actions</UiText></span>,
       label: "Actions",
       hideable: false,
       align: "right",
@@ -179,7 +184,7 @@ function CampaignPages({ byPath, onNew }: { byPath: Map<string, string[]>; onNew
       cell: (p) => (
         <span className="flex flex-wrap justify-end gap-1">
           <Link href={`/admin/marketing/landing-pages/${p.id}`} className={buttonVariants({ size: "sm", variant: "ghost" })}>
-            Edit
+            <UiText>Edit</UiText>
           </Link>
           <LinkActions slug={p.slug} name={p.name} live={p.status === "PUBLISHED"} />
         </span>
@@ -191,12 +196,12 @@ function CampaignPages({ byPath, onNew }: { byPath: Map<string, string[]>; onNew
     <div className="space-y-4">
       {/* Which page sells, over one period (ChatGPT consultation 8). */}
       <div className="flex flex-wrap items-center gap-3">
-        <Select aria-label="Results period" className="w-auto" value={String(days)} onChange={(e) => setDays(Number(e.target.value))} data-testid="lp-period">
-          <option value="7">Last 7 days</option>
-          <option value="30">Last 30 days</option>
-          <option value="90">Last 90 days</option>
+        <Select aria-label={say("Results period")} className="w-auto" value={String(days)} onChange={(e) => setDays(Number(e.target.value))} data-testid="lp-period">
+          <option value="7"><UiText>Last 7 days</UiText></option>
+          <option value="30"><UiText>Last 30 days</UiText></option>
+          <option value="90"><UiText>Last 90 days</UiText></option>
         </Select>
-        {stats.isError && <span className="text-sm text-fg-muted"><ErrorPanelMark />Couldn&apos;t load the results. <button type="button" className="text-accent underline" onClick={() => void stats.refetch()}>Retry</button></span>}
+        {stats.isError && <span className="text-sm text-fg-muted"><ErrorPanelMark /><UiText>Couldn&apos;t load the results.</UiText> <button type="button" className="text-accent underline" onClick={() => void stats.refetch()}><UiText>Retry</UiText></button></span>}
       </div>
       <SummaryStrip
         loading={stats.isLoading}
@@ -208,7 +213,7 @@ function CampaignPages({ byPath, onNew }: { byPath: Map<string, string[]>; onNew
         ]}
       />
     <DataTable
-      caption="Campaign landing pages"
+      caption={say("Campaign landing pages")}
       columns={columns}
       rows={pages.data?.pages}
       getRowId={(p) => p.id}
@@ -230,6 +235,7 @@ function CampaignPages({ byPath, onNew }: { byPath: Map<string, string[]>; onNew
 }
 
 function ProductPages({ byPath }: { byPath: Map<string, string[]> }) {
+  const t = useUiWords();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const products = useQuery({
@@ -253,7 +259,7 @@ function ProductPages({ byPath }: { byPath: Map<string, string[]> }) {
     { id: "campaigns", header: "Ads sending people here", label: "Ads", cell: (p) => <AdsCell names={byPath.get(lpPath(p.slug)) ?? []} /> },
     {
       id: "actions",
-      header: <span className="sr-only">Actions</span>,
+      header: <span className="sr-only"><UiText>Actions</UiText></span>,
       label: "Actions",
       hideable: false,
       align: "right",
@@ -268,7 +274,7 @@ function ProductPages({ byPath }: { byPath: Map<string, string[]> }) {
 
   return (
     <DataTable
-      caption="Product landing pages"
+      caption={t("Product landing pages")}
       columns={columns}
       rows={products.data?.items}
       getRowId={(p) => p.id}
@@ -284,9 +290,9 @@ function ProductPages({ byPath }: { byPath: Map<string, string[]> }) {
       empty={
         <EmptyState
           icon={Megaphone}
-          title={search ? `No published product matches “${search}”` : "No published products yet"}
+          title={search ? fill(t("No published product matches “{search}”"), { search }) : "No published products yet"}
           description={search ? undefined : "A product gets its landing page the moment it is published."}
-          action={search ? undefined : <Link href="/admin/products" className={buttonVariants({ size: "sm", variant: "outline" })}>Go to products</Link>}
+          action={search ? undefined : <Link href="/admin/products" className={buttonVariants({ size: "sm", variant: "outline" })}><UiText>Go to products</UiText></Link>}
         />
       }
     />

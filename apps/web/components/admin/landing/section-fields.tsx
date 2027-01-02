@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
 import { uploadLandingImage } from "@/lib/api/admin-landing-pages";
 import { toDatetimeLocalValue } from "@/lib/datetime-local";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 /* The fields of one landing page section, by type. Each control maps to a validated option (packages/shared
    schemas/landing-page.ts) — copy, a photo, a few switches, a background from the theme — never free CSS or HTML. */
@@ -44,29 +45,31 @@ function TextField({ id, label, value, onChange, max, multiline, placeholder, hi
       ) : (
         <Input id={id} value={value ?? ""} maxLength={max} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} lang="bn" />
       )}
-      {hint && <p className="mt-1 text-xs text-fg-muted">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-fg-muted"><UiText>{hint}</UiText></p>}
     </div>
   );
 }
 
 function SwitchRow({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  const t = useUiWords();
   return (
     <div className="flex items-center justify-between gap-4 py-1">
-      <span className="text-sm text-fg">{label}</span>
-      <Switch checked={checked} onChange={onChange} aria-label={label} />
+      <span className="text-sm text-fg"><UiText>{label}</UiText></span>
+      <Switch checked={checked} onChange={onChange} aria-label={t(label)} />
     </div>
   );
 }
 
 /** An editable list (features, trust badges, specs, FAQs): add, edit, remove, within the type's limit. */
 function ItemList<T>({ items, min = 1, max, onChange, blank, render, addLabel }: { items: T[]; min?: number; max: number; onChange: (items: T[]) => void; blank: T; render: (item: T, set: (item: T) => void, i: number) => ReactNode; addLabel: string }) {
+  const t = useUiWords();
   return (
     <div className="space-y-3">
       {items.map((item, i) => (
         <div key={i} className="relative rounded-lg border border-line-subtle bg-canvas p-3 pr-11">
           {render(item, (next) => onChange(items.map((x, j) => (j === i ? next : x))), i)}
           <IconButton
-            aria-label="Remove"
+            aria-label={t("Remove")}
             size="md"
             variant="ghost"
             className="absolute right-1.5 top-1.5"
@@ -87,12 +90,13 @@ function ItemList<T>({ items, min = 1, max, onChange, blank, render, addLabel }:
 }
 
 function IconSelect({ id, value, onChange }: { id: string; value: LandingIcon | undefined; onChange: (v: LandingIcon | undefined) => void }) {
+  const t = useUiWords();
   return (
-    <Select id={id} aria-label="Icon" value={value ?? ""} onChange={(e) => onChange((e.target.value || undefined) as LandingIcon | undefined)} className="h-9 text-sm">
-      <option value="">No icon</option>
+    <Select id={id} aria-label={t("Icon")} value={value ?? ""} onChange={(e) => onChange((e.target.value || undefined) as LandingIcon | undefined)} className="h-9 text-sm">
+      <option value=""><UiText>No icon</UiText></option>
       {LANDING_ICONS.map((icon) => (
         <option key={icon} value={icon}>
-          {ICON_LABELS[icon]}
+          {t(ICON_LABELS[icon])}
         </option>
       ))}
     </Select>
@@ -101,11 +105,12 @@ function IconSelect({ id, value, onChange }: { id: string; value: LandingIcon | 
 
 type Item = { icon?: LandingIcon; title: string; text?: string; imageUrl?: string };
 function ItemFields({ id, item, set, photo = false }: { id: string; item: Item; set: (i: Item) => void; /** Offer a photo of the detail (features only). */ photo?: boolean }) {
+  const t = useUiWords();
   return (
     <div className="space-y-2">
       <IconSelect id={id} value={item.icon} onChange={(icon) => set({ ...item, icon })} />
-      <Input aria-label="Title" placeholder="Title" value={item.title} maxLength={80} onChange={(e) => set({ ...item, title: e.target.value })} lang="bn" />
-      <Input aria-label="Text" placeholder="Short line (optional)" value={item.text ?? ""} maxLength={240} onChange={(e) => set({ ...item, text: e.target.value })} lang="bn" />
+      <Input aria-label={t("Title")} placeholder="Title" value={item.title} maxLength={80} onChange={(e) => set({ ...item, title: e.target.value })} lang="bn" />
+      <Input aria-label={t("Text")} placeholder="Short line (optional)" value={item.text ?? ""} maxLength={240} onChange={(e) => set({ ...item, text: e.target.value })} lang="bn" />
       {photo && (
         <ImageUploadField
           label="Photo (optional)"
@@ -120,6 +125,7 @@ function ItemFields({ id, item, set, photo = false }: { id: string; item: Item; 
 }
 
 export function SectionFields({ section: s, onChange }: { section: LandingSection; onChange: Patch }) {
+  const t = useUiWords();
   const id = (f: string) => `${s.id}-${f}`;
   const fields = (() => {
     switch (s.type) {
@@ -132,8 +138,8 @@ export function SectionFields({ section: s, onChange }: { section: LandingSectio
             <TextField id={id("cta")} label="Button text" value={s.ctaText} max={40} placeholder="এখনই অর্ডার করুন" onChange={(ctaText) => onChange({ ...s, ctaText })} />
             <ImageUploadField label="Photo" value={s.imageUrl} onChange={(url) => onChange({ ...s, imageUrl: url || undefined })} upload={uploadLandingImage} hint="Leave empty to use the product's first photo." />
             <div>
-              <p className="mb-1.5 text-xs font-medium text-fg">Text alignment on phones</p>
-              <SegmentedControl aria-label="Text alignment" value={s.align} onChange={(align) => onChange({ ...s, align })} options={[{ value: "start", label: "Left" }, { value: "center", label: "Centre" }]} />
+              <p className="mb-1.5 text-xs font-medium text-fg"><UiText>Text alignment on phones</UiText></p>
+              <SegmentedControl aria-label={t("Text alignment")} value={s.align} onChange={(align) => onChange({ ...s, align })} options={[{ value: "start", label: "On the left" }, { value: "center", label: "In the centre" }]} />
             </div>
           </>
         );
@@ -185,8 +191,8 @@ export function SectionFields({ section: s, onChange }: { section: LandingSectio
               onChange={(rows) => onChange({ ...s, rows })}
               render={(row, set) => (
                 <div className="grid gap-2 sm:grid-cols-2">
-                  <Input aria-label="Label" placeholder="e.g. কাপড়" value={row.label} maxLength={60} onChange={(e) => set({ ...row, label: e.target.value })} lang="bn" />
-                  <Input aria-label="Value" placeholder="e.g. ১০০% কটন" value={row.value} maxLength={200} onChange={(e) => set({ ...row, value: e.target.value })} lang="bn" />
+                  <Input aria-label={t("Label")} placeholder="e.g. কাপড়" value={row.label} maxLength={60} onChange={(e) => set({ ...row, label: e.target.value })} lang="bn" />
+                  <Input aria-label={t("Detail")} placeholder="e.g. ১০০% কটন" value={row.value} maxLength={200} onChange={(e) => set({ ...row, value: e.target.value })} lang="bn" />
                 </div>
               )}
             />
@@ -208,7 +214,7 @@ export function SectionFields({ section: s, onChange }: { section: LandingSectio
                 value={toDatetimeLocalValue(s.endsAt)}
                 onChange={(e) => onChange({ ...s, endsAt: e.target.value ? new Date(e.target.value).toISOString() : undefined })}
               />
-              <p className="mt-1 text-xs text-fg-muted">The section hides itself when the time passes. It never changes the price — set prices on the product or with a flash sale.</p>
+              <p className="mt-1 text-xs text-fg-muted"><UiText>The section hides itself when the time passes. It never changes the price — set prices on the product or with a flash sale.</UiText></p>
             </div>
           </>
         );
@@ -229,8 +235,8 @@ export function SectionFields({ section: s, onChange }: { section: LandingSectio
               onChange={(items) => onChange({ ...s, items })}
               render={(item, set) => (
                 <div className="space-y-2">
-                  <Input aria-label="Question" placeholder="Question" value={item.q} maxLength={200} onChange={(e) => set({ ...item, q: e.target.value })} lang="bn" />
-                  <Textarea aria-label="Answer" placeholder="Answer" rows={2} value={item.a} maxLength={1000} onChange={(e) => set({ ...item, a: e.target.value })} lang="bn" />
+                  <Input aria-label={t("Question")} placeholder="Question" value={item.q} maxLength={200} onChange={(e) => set({ ...item, q: e.target.value })} lang="bn" />
+                  <Textarea aria-label={t("Answer")} placeholder="Answer" rows={2} value={item.a} maxLength={1000} onChange={(e) => set({ ...item, a: e.target.value })} lang="bn" />
                 </div>
               )}
             />
@@ -245,9 +251,9 @@ export function SectionFields({ section: s, onChange }: { section: LandingSectio
           </>
         );
       case "reviews":
-        return <p className="text-sm text-fg-muted">Shows the product&apos;s approved reviews. Hidden while there are none.</p>;
+        return <p className="text-sm text-fg-muted"><UiText>Shows the product&apos;s approved reviews. Hidden while there are none.</UiText></p>;
       case "moreProducts":
-        return <p className="text-sm text-fg-muted">Shows other products from the same category.</p>;
+        return <p className="text-sm text-fg-muted"><UiText>Shows other products from the same category.</UiText></p>;
       case "video": {
         const linkOk = !s.url || toVideoEmbed(s.url) !== null;
         return (
@@ -274,15 +280,15 @@ export function SectionFields({ section: s, onChange }: { section: LandingSectio
                 }}
               />
               <p id={id("url-hint")} className={linkOk ? "mt-1 text-xs text-fg-muted" : "ui-field-error"}>
-                {linkOk ? "Paste a YouTube or YouTube Shorts link (Vimeo and .mp4 work too). On YouTube: Share → Copy link." : "This link can't be played here. Use a YouTube, Shorts or Vimeo link."}
+                <UiText>{linkOk ? "Paste a YouTube or YouTube Shorts link (Vimeo and .mp4 work too). On YouTube: Share → Copy link." : "This link can't be played here. Use a YouTube, Shorts or Vimeo link."}</UiText>
               </p>
             </div>
             <TextField id={id("title")} label="Title (optional)" value={s.title} max={80} onChange={(title) => onChange({ ...s, title })} />
             <TextField id={id("caption")} label="Text under the video (optional)" value={s.caption} max={240} multiline onChange={(caption) => onChange({ ...s, caption })} />
             <div>
-              <p className="mb-1.5 text-xs font-medium text-fg">Shape</p>
+              <p className="mb-1.5 text-xs font-medium text-fg"><UiText>Shape</UiText></p>
               <SegmentedControl
-                aria-label="Video shape"
+                aria-label={t("Video shape")}
                 value={s.orientation}
                 onChange={(orientation) => onChange({ ...s, orientation })}
                 options={[
@@ -291,7 +297,7 @@ export function SectionFields({ section: s, onChange }: { section: LandingSectio
                   { value: "landscape", label: "Wide" },
                 ]}
               />
-              <p className="mt-1 text-xs text-fg-muted">Automatic plays Shorts tall and other videos wide.</p>
+              <p className="mt-1 text-xs text-fg-muted"><UiText>Automatic plays Shorts tall and other videos wide.</UiText></p>
             </div>
           </>
         );
@@ -307,9 +313,9 @@ export function SectionFields({ section: s, onChange }: { section: LandingSectio
           Background
         </Label>
         <Select id={id("bg")} value={s.background} onChange={(e) => onChange({ ...s, background: e.target.value as LandingBackground })} className="h-9 text-sm">
-          <option value="canvas">Page</option>
-          <option value="surface">Raised</option>
-          <option value="muted">Soft tint</option>
+          <option value="canvas"><UiText>Page</UiText></option>
+          <option value="surface"><UiText>Raised</UiText></option>
+          <option value="muted"><UiText>Soft tint</UiText></option>
         </Select>
       </div>
     </div>

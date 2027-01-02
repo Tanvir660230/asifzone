@@ -20,8 +20,11 @@ import { useCapability } from "@/hooks/use-capability";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import { SegmentedControl } from "@/components/ui/tabs";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 export default function CategoriesPage() {
+  const t = useUiWords();
   const queryClient = useQueryClient();
   const canPurge = useCapability("catalog.purge"); // PD-10.1: permanent delete is OWNER-only
   const canSeeStock = useCapability("inventory.view");
@@ -175,7 +178,7 @@ export default function CategoriesPage() {
   }
 
   async function handleDelete(category: Category) {
-    if (!(await confirm(`Move "${category.name}" to Trash?`))) return;
+    if (!(await confirm(fill(t("Move {name} to Trash?"), { name: category.name })))) return;
     try {
       await deleteMutation.mutateAsync(category.id);
     } catch (err) {
@@ -184,7 +187,7 @@ export default function CategoriesPage() {
   }
 
   async function handlePermanentDelete(category: Category) {
-    if (!(await confirm(`Permanently delete "${category.name}"? This cannot be undone.`))) return;
+    if (!(await confirm(fill(t("Permanently delete {name}? This cannot be undone."), { name: category.name })))) return;
     try {
       await permanentDeleteMutation.mutateAsync(category.id);
     } catch (err) {
@@ -233,7 +236,7 @@ export default function CategoriesPage() {
       tabs={false}
       filters={
         <SegmentedControl
-          aria-label="Categories or Trash"
+          aria-label={t("Categories or Trash")}
           value={tab}
           onChange={setTab}
           options={[
@@ -253,7 +256,7 @@ export default function CategoriesPage() {
         <ErrorState variant="bordered" title="The categories couldn't load" onRetry={() => void refetch()} />
       ) : tab === "trash" ? (
         <TableContainer>
-          <Table aria-label="Categories in trash">
+          <Table aria-label={t("Categories in trash")}>
             <TableHead>
               <tr>
                 <TableHeaderCell>Name</TableHeaderCell>
@@ -276,8 +279,8 @@ export default function CategoriesPage() {
                       <button
                         onClick={() => restoreMutation.mutate(c.id)}
                         className="text-fg-muted hover:text-fg"
-                        aria-label="Restore"
-                        title="Restore"
+                        aria-label={t("Restore")}
+                        title={t("Restore")}
                       >
                         <RotateCcw size={16} />
                       </button>
@@ -285,8 +288,8 @@ export default function CategoriesPage() {
                         <button
                           onClick={() => handlePermanentDelete(c)}
                           className="text-fg-muted hover:text-danger-fg"
-                          aria-label="Delete permanently"
-                          title="Delete permanently"
+                          aria-label={t("Delete permanently")}
+                          title={t("Delete permanently")}
                         >
                           <Trash2 size={16} />
                         </button>
@@ -314,11 +317,11 @@ export default function CategoriesPage() {
           selectedId={wide && editing && editing !== "new" ? editing.id : null}
         />
         {wide && (
-          <aside aria-label="Category details" className="sticky top-chrome rounded-2xl border border-line bg-surface p-5 shadow-xs">
+          <aside aria-label={t("Category details")} className="sticky top-chrome rounded-2xl border border-line bg-surface p-5 shadow-xs">
             {editing === null ? (
               <div className="py-12 text-center">
-                <p className="text-base font-medium text-fg">Select a category</p>
-                <p className="mt-1 text-sm text-fg-muted">Its details open here. Drag in the list to reorder or move it under another.</p>
+                <p className="text-base font-medium text-fg"><UiText>Select a category</UiText></p>
+                <p className="mt-1 text-sm text-fg-muted"><UiText>Its details open here. Drag in the list to reorder or move it under another.</UiText></p>
                 <Button variant="outline" size="sm" className="mt-4" onClick={() => openNew(null)}>
                   <Plus size={14} aria-hidden="true" /> Add category
                 </Button>
@@ -328,18 +331,18 @@ export default function CategoriesPage() {
                 <div className="mb-4 flex items-start justify-between gap-3 border-b border-line-subtle pb-4">
                   <div className="min-w-0">
                     <h2 className="ui-heading truncate">
-                      {editing === "new" ? "New category" : editing.name}
+                      {editing === "new" ? t("New category") : editing.name}
                     </h2>
                     {editingCategory && (
                       <p className="mt-0.5 text-sm text-fg-muted">
-                        /{editingCategory.slug} · {childCount} subcategor{childCount === 1 ? "y" : "ies"}
+                        /{editingCategory.slug} · {t(`${childCount} ${childCount === 1 ? "subcategory" : "subcategories"}`)}
                         {stockData?.stock?.[editingCategory.id] && (
-                          <> · {stockData.stock[editingCategory.id]!.inStockProducts} of {stockData.stock[editingCategory.id]!.totalProducts} products in stock</>
+                          <> · <UiText>{stockData.stock[editingCategory.id]!.inStockProducts} of {stockData.stock[editingCategory.id]!.totalProducts} products in stock</UiText></>
                         )}
                       </p>
                     )}
                   </div>
-                  <button type="button" onClick={closeModal} className="rounded-full p-1.5 text-fg-subtle hover:bg-accent/[0.05] hover:text-fg" aria-label="Close details">
+                  <button type="button" onClick={closeModal} className="rounded-full p-1.5 text-fg-subtle hover:bg-accent/[0.05] hover:text-fg" aria-label={t("Close details")}>
                     <X size={16} aria-hidden="true" />
                   </button>
                 </div>
@@ -354,7 +357,7 @@ export default function CategoriesPage() {
       <Modal
         open={!wide && editing !== null}
         onClose={closeModal}
-        title={editing === "new" ? "Add category" : `Edit ${editing ? editing.name : ""}`}
+        title={editing === "new" ? "Add category" : fill(t("Edit {name}"), { name: editing ? editing.name : "" })}
       >
         {!wide && form}
       </Modal>

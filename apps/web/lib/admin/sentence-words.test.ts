@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canTransitionOrder, describeOrderTransitionConsequences, describeRefusedTransition, orderStatusEnum, orderTransitionContext } from "@clothing-brand/shared";
+import { canTransitionOrder, describeOrderTransitionConsequences, describeRefusedTransition, orderStatusEnum, orderTransitionContext, LANDING_SECTION_LABELS, LANDING_TEMPLATES } from "@clothing-brand/shared";
 import { fill, wordFor } from "@/lib/ui-words";
 import { BN } from "./bn";
 import { adSignalReason, anomalyName, briefLine, channelName, courierReason, orderMoveText, productActionTitle } from "./sentence-words";
@@ -95,6 +95,11 @@ describe("sentences with names in them", () => {
           expect(orderMoveText(same, text)).toBe(text);
         }
       }
+  });
+
+  it("names every landing page section and layout", () => {
+    const english = [...Object.values(LANDING_SECTION_LABELS).flatMap((s) => [s.label, s.hint]), ...Object.values(LANDING_TEMPLATES).flatMap((x) => [x.name, x.description])];
+    expect(english.filter((phrase) => t(phrase) === phrase)).toEqual([]);
   });
 
   it("puts a name in after the sentence is looked up", () => {
