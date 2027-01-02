@@ -113,3 +113,27 @@ test("a rule that waits for a payment, counts pieces and puts on one of the stor
   expect(overflow).toBeLessThanOrEqual(0);
   expect(crashes).toEqual([]);
 });
+
+test("a rule can text the customer: fill-ins, how it reads and how many SMS it is", async ({ page }) => {
+  test.setTimeout(180_000);
+  await login(page);
+  await page.goto("/admin/settings/rules", NAV);
+  await page.getByRole("button", { name: /Parcel out 5 days/ }).click({ timeout: 60_000 });
+  const step = page.getByLabel("Action 1", { exact: true });
+  await expect(step.locator("option", { hasText: "Send the customer an SMS" })).toHaveCount(1, { timeout: 20_000 });
+  await step.selectOption("sms");
+  await expect(page.getByRole("button", { name: "Add rule" })).toBeDisabled();
+  await page.getByLabel("SMS text").fill("Order");
+  await page.getByRole("button", { name: "Order number" }).click();
+  await expect(page.getByLabel("SMS text")).toHaveValue("Order {orderNumber}");
+  await expect(page.getByTestId("rule-sms-example")).toHaveText("Order AB12CD");
+  await expect(page.getByTestId("rule-sms-length")).toContainText("12 letters, 1 SMS each");
+  await page.getByLabel("SMS text").fill("আপনার পার্সেল পথে আছে। ".repeat(4));
+  await expect(page.getByTestId("rule-sms-length")).toContainText("2 SMS each");
+  // One SMS a rule: a second step doesn't offer it.
+  await page.getByRole("button", { name: "Add a step" }).click();
+  await expect(page.getByLabel("Action 2", { exact: true }).locator("option", { hasText: "Send the customer an SMS" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Add rule" })).toBeDisabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  if (process.env.SHOT) { await page.getByLabel("SMS text").scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOT}/sms-${page.viewportSize()!.width}.png` }); }
+});

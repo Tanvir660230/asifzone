@@ -20,6 +20,7 @@ import { importPastChats } from "../../modules/social-inbox/history-import";
 import { learnFromReply } from "../../modules/social-inbox/answers/saved-answers.service";
 import { processFinancialEvent } from "../finance/events.service";
 import { runRulesForEvent } from "../../modules/automation/automation.service";
+import { deliverRuleSms } from "../../modules/automation/rule-sms.service";
 
 export type ConsumerResult = "sent" | "disabled" | "skipped";
 
@@ -231,6 +232,16 @@ export const OUTBOX_CONSUMERS = {
       return runRulesForEvent(job);
     },
   } satisfies OutboxConsumer<{ orderId: string; trigger: "PLACED" | "STATUS" | "PAID" | "RETURN_ASKED"; statusTo: string | null; eventKey: string }>,
+
+  // An SMS an owner's rule sends to the order's phone (modules/automation/rule-sms.service.ts).
+  "rule-sms": {
+    eventTypes: ["automation.sms_requested.v1"],
+    payload: z.object({ orderId: z.string().min(1), text: z.string().min(1), statusThen: z.string().min(1) }),
+    idempotency: "One intent per rule and event (eventKey), then the outbox row claim, as customer-order-sms.",
+    async handle(job) {
+      return deliverRuleSms(job);
+    },
+  } satisfies OutboxConsumer<{ orderId: string; text: string; statusThen: string }>,
 } as const;
 
 export type OutboxConsumerName = keyof typeof OUTBOX_CONSUMERS;

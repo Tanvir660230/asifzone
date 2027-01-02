@@ -3,7 +3,7 @@
  * and whether an order meets it. No database here; automation.service.ts gathers the order's facts and acts.
  *
  * A rule is "when <trigger>, if <every condition given>, then <actions>". The actions are the safe ones only: a My work
- * task, who makes the confirmation calls, a follow-up hold, a note on the order, one of the store's own tags, a bell alert. A rule never books a
+ * task, who makes the confirmation calls, a follow-up hold, a note on the order, one of the store's own tags, an SMS to the customer, a bell alert. A rule never books a
  * courier, never changes a price and never cancels (owner rules) — there is simply no such action to choose.
  */
 import { z } from "zod";
@@ -103,10 +103,21 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("hold"), hours: z.number().int().min(1).max(72), note: z.string().trim().max(200).optional() }).strict(),
   z.object({ type: z.literal("note"), text: z.string().trim().min(1).max(300) }).strict(),
   z.object({ type: z.literal("tag"), on: z.enum(["order", "customer"]), tagId: z.string().min(1).max(40) }).strict(),
+  /** To the order's phone. {customerName}, {orderNumber}, {total} and {storeName} are filled in when it is sent. */
+  z.object({ type: z.literal("sms"), text: z.string().trim().min(1).max(320) }).strict(),
   z.object({ type: z.literal("alert"), title: z.string().trim().min(1).max(120) }).strict(),
 ]);
 export type RuleAction = z.infer<typeof actionSchema>;
-export const actionsSchema = z.array(actionSchema).min(1).max(5);
+export const actionsSchema = z
+  .array(actionSchema)
+  .min(1)
+  .max(5)
+  .refine((list) => list.filter((a) => a.type === "sms").length <= 1, { message: "A rule can send one SMS" });
+
+/** A rule's SMS goes out between these hours, store time; one that comes up at night waits for the morning. */
+export const SMS_HOURS = [9, 21] as const;
+/** The most SMS all rules together send one phone in 24 hours. The store's own order SMS don't count. */
+export const SMS_PER_PHONE_PER_DAY = 2;
 
 /** What a rule looks at, gathered once per order event. */
 export interface OrderFacts {

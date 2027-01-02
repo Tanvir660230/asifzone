@@ -31,6 +31,7 @@ export type RuleAction =
   | { type: "hold"; hours: number; note?: string }
   | { type: "note"; text: string }
   | { type: "tag"; on: "order" | "customer"; tagId: string }
+  | { type: "sms"; text: string }
   | { type: "alert"; title: string };
 
 export interface Rule {

@@ -63,6 +63,7 @@ export * from "./schemas/push";
 export * from "./search-synonyms";
 export * from "./country/bd";
 export * from "./sms-templates";
+export * from "./sms-length";
 export * from "./customer-sms-templates";
 export * from "./payment-link-messages";
 export * from "./config/product-types";

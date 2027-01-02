@@ -4,7 +4,7 @@ import { formatPrice } from "@/lib/format";
 const TRIGGERS: Record<string, string> = { PLACED: "A new order", WAITING: "An order waits too long", PAID: "A customer pays", RETURN_ASKED: "A customer asks for a return" };
 export const RULE_FIELD_LABELS: Record<string, string> = { name: "Name", enabled: "On", trigger: "When", statusTo: "Status", afterHours: "Wait", conditions: "If", actions: "Then" };
 
-const ACTIONS: Record<string, string> = { task: "Task", assign_calls: "Who calls", hold: "Hold", note: "Note", tag: "Tag", alert: "Bell" };
+const ACTIONS: Record<string, string> = { task: "Task", assign_calls: "Who calls", hold: "Hold", note: "Note", tag: "Tag", sms: "SMS", alert: "Bell" };
 const WORDS: Record<string, string> = { COD: "cash on delivery", PREPAID: "paid online", website: "the website", chat: "a chat", told: "phone or shop" };
 
 /** One condition as the editor names it. */

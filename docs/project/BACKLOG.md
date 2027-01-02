@@ -46,7 +46,7 @@ Size: S is about one sitting, M a few, L should be split into several PRs.
 | A6 | **My home and pinned pages** | Each person hides and orders the Home cards and pins the pages they use. Saved to their login, not the device. Managers set a starting layout per role | M | **Part 1 in review** (Home cards). Pinned pages need the owner's yes, as they change the menu |
 | A7 | **Own roles** | Copy a role, tick what it may do, in plain words grouped by job. Owner-only powers stay owner-only | L | **In review** |
 | A8 | **Document design** | One layout for invoice, voucher, payslip, receipt and statement: logo, footer note, which parts show, paper size, live preview. Switches, not code | L | **In review**. Left: own fields on the invoice, a payment receipt |
-| A9 | **Rules that do more** | New triggers (stock low, return asked, lead left, payment received), new actions (add a tag, send an SMS, move to a person), and ready-made rules to start from | L | **Part 1 in review** (payment received, return asked, pieces, tags). Left: stock low, lead left, send an SMS |
+| A9 | **Rules that do more** | New triggers (stock low, return asked, lead left, payment received), new actions (add a tag, send an SMS, move to a person), and ready-made rules to start from | L | **In review** (payment received, return asked, pieces, tags, SMS). Left: stock low, lead left |
 | A10 | **New order form, your way** | Hide, require or reorder the optional parts of New order, per store | M | After A5 |
 | A11 | **Bangla admin** | A Bangla / English switch per person, starting with the pages staff use daily. Own words for a few terms, such as what each order status is called | L | |
 | A12 | **Settings you can find** | One page listing every rule, its value now, what it was originally, who changed it, and "put it back" | M | After A1, A4 |
@@ -213,6 +213,9 @@ Suggested order: A1, B1, A2, A3, B2, A4, A6, B4, A5, B3, A8, A7, A9, B5, A11, A1
   The change history showed the program's own words ("minTotal 3000").
 - Chosen for part 1: what still concerns one order. Two starts (a customer pays, a customer asks for a return), two conditions
   (pieces, a tag on the order), one step (put a tag on the order or the customer), three ready-made rules, history in plain words.
+- Chosen for part 2: an SMS to the customer. Klaviyo advises [quiet hours for order updates too](https://help.klaviyo.com/hc/en-us/articles/4408737146651-Guide-to-SMS-and-MMS-Quiet-Hours-in-Flows),
+  so it goes out by day only, with a daily limit per phone, and shows its cost in SMS before saving.
+- Left for later: stock low and lead left. They are not about an order, so the log and the steps need another shape first.
 - Left out: calling other programs, and rules that change a status, a price or a courier booking.
 - Details: [RULES.md](../RULES.md).
 

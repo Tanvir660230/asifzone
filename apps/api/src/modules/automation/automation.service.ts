@@ -16,6 +16,7 @@ import { captureError } from "../../lib/observability/error-capture";
 import { getOrderRisk } from "../analytics/order-risk.service";
 import { orderSourcesFor } from "../orders/order-source";
 import { decideConfirmation } from "../orders/confirmation.service";
+import { requestRuleSms } from "./rule-sms.service";
 import { applyOwnTags, getOwnTags } from "../own-tags/own-tags.service";
 import { createTask, dueFor } from "../tasks/tasks.service";
 import { offeredOwnTags, permissionsForAdmin } from "@clothing-brand/shared";
@@ -429,7 +430,7 @@ export async function runRulesForEvent(event: { orderId: string; trigger: RuleTr
     let failed = 0;
     for (const action of actions) {
       try {
-        detail.push(await perform(action, rule, order));
+        detail.push(await perform(action, rule, order, event.eventKey));
       } catch (err) {
         failed++;
         detail.push(`${actionName(action)} skipped: ${err instanceof AppError ? err.message : "it didn't save"}`);
@@ -493,10 +494,10 @@ export async function sweepWaitingRules(now = new Date()): Promise<{ rules: numb
 }
 
 function actionName(a: RuleAction): string {
-  return { task: "Task", assign_calls: "Who calls", hold: "Hold", note: "Note", tag: "Tag", alert: "Alert" }[a.type];
+  return { task: "Task", assign_calls: "Who calls", hold: "Hold", note: "Note", tag: "Tag", sms: "SMS", alert: "Alert" }[a.type];
 }
 
-async function perform(action: RuleAction, rule: { id: string; name: string; createdById: string }, order: FactRow): Promise<string> {
+async function perform(action: RuleAction, rule: { id: string; name: string; createdById: string }, order: FactRow, eventKey: string): Promise<string> {
   const by = `Rule: ${rule.name}`;
   switch (action.type) {
     case "task": {
@@ -555,6 +556,8 @@ async function perform(action: RuleAction, rule: { id: string; name: string; cre
       await applyOwnTags("customers", { ids: [customerId], add: [action.tagId], remove: [] }, rule.createdById);
       return `Tagged the customer ${tag?.name ?? ""}`.trim();
     }
+    case "sms":
+      return requestRuleSms({ order, text: action.text, key: `${rule.id}:${eventKey}` });
     case "alert": {
       await prisma.notification.create({
         data: { type: "automation", title: `${action.title} · ${order.orderNumber}`, body: by, link: `/admin/orders/${order.id}` },

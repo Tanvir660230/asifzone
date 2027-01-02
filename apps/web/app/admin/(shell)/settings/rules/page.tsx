@@ -19,7 +19,10 @@ import { useOwnTags } from "@/hooks/use-own-tags";
 import { describeApiError } from "@/lib/api-client";
 import * as api from "@/lib/api/automation";
 import { CHANGE_STATUSES, triggerNamesStatus, WAIT_STATUSES, type Rule, type RuleAction, type RuleConditions, type RuleInput, type RuleStatus, type RuleTrigger } from "@/lib/api/automation";
+import { getSettings } from "@/lib/api/settings";
 import { getTaskPeople } from "@/lib/api/tasks";
+import { RuleSmsStep } from "@/components/admin/settings/rule-sms-step";
+import { useProviderCapabilities } from "@/hooks/use-provider-capabilities";
 import { RuleHistory } from "@/components/admin/settings/rule-history";
 import { formatStoreDateTime, storeCurrencySymbol } from "@/lib/format";
 
@@ -44,6 +47,7 @@ const ACTION_LABEL: Record<RuleAction["type"], string> = {
   hold: "Hold for a follow-up",
   note: "Write a note on the order",
   tag: "Put a tag on",
+  sms: "Send the customer an SMS",
   alert: "Ring the bell",
 };
 
@@ -96,6 +100,8 @@ function actionText(a: RuleAction, people: Map<string, string>, tags: Map<string
       return `note "${a.text}"`;
     case "tag":
       return `tag the ${a.on} ${tags.get(a.tagId) ?? "(tag gone)"}`;
+    case "sms":
+      return "SMS to the customer";
     case "alert":
       return `bell "${a.title}"`;
   }
@@ -211,16 +217,21 @@ const blankAction = (type: RuleAction["type"]): RuleAction =>
           ? { type, text: "" }
           : type === "tag"
             ? { type, on: "order", tagId: "" }
+            : type === "sms"
+              ? { type, text: "" }
           : { type, title: "" };
 
 function actionReady(a: RuleAction) {
   if (a.type === "task") return a.title.trim().length > 0;
   if (a.type === "assign_calls") return a.adminId.length > 0;
   if (a.type === "tag") return a.tagId.length > 0;
-  if (a.type === "note") return a.text.trim().length > 0;
+  if (a.type === "note" || a.type === "sms") return a.text.trim().length > 0;
   if (a.type === "alert") return a.title.trim().length > 0;
   return a.hours >= 1 && a.hours <= 72;
 }
+
+/** The store's own order SMS go out on these (SMS messages). */
+const STORE_SMS_STATUSES: RuleStatus[] = ["CONFIRMED", "SHIPPED", "DELIVERED", "CANCELLED"];
 
 const ADDED: Record<RuleTrigger, string> = {
   PLACED: "Rule added — it runs on the next order",
@@ -247,6 +258,9 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
     });
   const setAction = (i: number, a: RuleAction) => set({ actions: d.actions.map((x, j) => (j === i ? a : x)) });
   const people = useQuery({ queryKey: ["task-people"], queryFn: getTaskPeople, staleTime: 5 * 60_000 });
+  const settings = useQuery({ queryKey: ["settings"], queryFn: getSettings, staleTime: 5 * 60 * 1000 });
+  const storeName = settings.data?.settings.storeName ?? "";
+  const { sms: smsWorks, loaded } = useProviderCapabilities();
   const ownTags = useOwnTags();
   const tagsFor = (on: "order" | "customer") => offeredOwnTags(ownTags, on === "order" ? "orders" : "customers");
 
@@ -296,6 +310,8 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
   const waiting = d.trigger === "WAITING";
   const callSteps = forUnconfirmed(d);
   const actionTypes = (Object.keys(ACTION_LABEL) as RuleAction["type"][]).filter((t) => callSteps || (t !== "assign_calls" && t !== "hold"));
+  /** One SMS a rule. */
+  const offered = (t: RuleAction["type"], i: number) => t !== "sms" || d.actions[i]?.type === "sms" || !d.actions.some((a) => a.type === "sms");
   const ready =
     d.name.trim().length > 0 && d.actions.length > 0 && d.actions.every(actionReady) && (!namesStatus || Boolean(d.statusTo)) && (!waiting || Boolean(d.afterHours));
   const waitChoices = d.afterHours && !WAIT_CHOICES.includes(d.afterHours) ? [...WAIT_CHOICES, d.afterHours].sort((a, b) => a - b) : WAIT_CHOICES;
@@ -461,7 +477,7 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
                   value={a.type}
                   onChange={(e) => setAction(i, blankAction(e.target.value as RuleAction["type"]))}
                 >
-                  {actionTypes.map((t) => (
+                  {actionTypes.filter((t) => offered(t, i)).map((t) => (
                     <option key={t} value={t}>
                       {ACTION_LABEL[t]}
                     </option>
@@ -556,6 +572,16 @@ function RuleEditor({ draft, onClose }: { draft: Draft; onClose: () => void }) {
                     </p>
                   )}
                 </div>
+              )}
+              {a.type === "sms" && (
+                <RuleSmsStep
+                  text={a.text}
+                  onChange={(text) => setAction(i, { ...a, text })}
+                  storeName={storeName}
+                  works={!loaded || smsWorks}
+                  matched={preview.data?.matched ?? null}
+                  alsoSends={d.trigger === "PLACED" || (d.trigger === "STATUS" && STORE_SMS_STATUSES.includes(d.statusTo ?? "PENDING"))}
+                />
               )}
               {a.type === "note" && <Input aria-label="Note" value={a.text} onChange={(e) => setAction(i, { ...a, text: e.target.value })} maxLength={300} placeholder="e.g. Gift — no price slip" />}
               {a.type === "alert" && <Input aria-label="Bell message" value={a.title} onChange={(e) => setAction(i, { ...a, title: e.target.value })} maxLength={120} placeholder="e.g. Big order in" />}
