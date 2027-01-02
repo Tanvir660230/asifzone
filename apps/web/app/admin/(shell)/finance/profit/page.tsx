@@ -24,6 +24,7 @@ import { GRAINS, presetRange, PROFIT_PRESETS } from "@/lib/profit-period";
 import { urlParam } from "@/lib/url-state";
 import { cn } from "@/lib/utils";
 import { PermissionState } from "@/components/admin/permission-state";
+import { UiText } from "@/components/ui/ui-text";
 
 const today = () => new Date().toLocaleDateString("en-CA");
 const PERIOD_URL = { view: urlParam.enum(PROFIT_PRESETS, "30d"), from: urlParam.date(), to: urlParam.date(), gran: urlParam.optionalEnum(GRAINS) };
@@ -60,7 +61,7 @@ export default function ProfitPage() {
     <ListPage title="Profit" description="What the business kept — today, this week, this month or any days you pick — and the sales, ads and costs behind it." className="space-y-6 max-sm:space-y-4">
       {ready && <ProfitDashboard period={period} onChange={onPeriod} />}
       {r?.ladder && <ProfitLadder report={r} />}
-      <h2 className="pt-4 text-xl font-semibold tracking-tight text-fg">By product and order</h2>
+      <h2 className="pt-4 text-xl font-semibold tracking-tight text-fg"><UiText>By product and order</UiText></h2>
       {report.isLoading && <Skeleton className="h-48 w-full" />}
       {report.isError && <Alert variant="danger" loadFailed title="Profit couldn't be worked out" action={<Button size="sm" variant="outline" onClick={() => report.refetch()}>Retry</Button>}>{getErrorMessage(report.error, "")}</Alert>}
       {r && (
@@ -68,12 +69,12 @@ export default function ProfitPage() {
           {(r.products.length > 0 || r.orders.length > 0) && <WinnersAndAlerts report={r} />}
           {r.totals.outsideSales > 0 && r.totals.outsideSaleCostPct === null && (
             <Alert variant="warning" title="Sales outside the website have no cost of goods">
-              Parcels sent straight through Steadfast took goods with them, but no order says which. Set their cost as a share of the cash in <Link href="/admin/finance/center" className="text-accent hover:underline">Finance Center › Settings</Link> — until then profit is too high by their cost.
+              Parcels sent straight through Steadfast took goods with them, but no order says which. Set their cost as a share of the cash in <Link href="/admin/finance/center" className="text-accent hover:underline"><UiText>Finance Center › Settings</UiText></Link> — until then profit is too high by their cost.
             </Alert>
           )}
           <SegmentedControl aria-label="Show profit by" value={view} onChange={setView} options={[{ value: "products", label: "By product" }, { value: "orders", label: "By order" }] as const} />
           {view === "products" ? (
-            r.products.length === 0 ? <p className="text-sm text-fg-muted">No sales in this period.</p> : (
+            r.products.length === 0 ? <p className="text-sm text-fg-muted"><UiText>No sales in this period.</UiText></p> : (
               <Card className="overflow-hidden p-0">
                 <Table>
                   <TableHead><tr><TableHeaderCell>Product</TableHeaderCell><TableHeaderCell align="right">Sold</TableHeaderCell><TableHeaderCell align="right">Sales</TableHeaderCell><TableHeaderCell align="right">Costs</TableHeaderCell><TableHeaderCell align="right">Earned</TableHeaderCell></tr></TableHead>
@@ -91,7 +92,7 @@ export default function ProfitPage() {
                 </Table>
               </Card>
             )
-          ) : r.orders.length === 0 ? <p className="text-sm text-fg-muted">No sales in this period.</p> : (
+          ) : r.orders.length === 0 ? <p className="text-sm text-fg-muted"><UiText>No sales in this period.</UiText></p> : (
             <Card className="overflow-hidden p-0">
               <Table>
                 <TableHead><tr><TableHeaderCell>Order</TableHeaderCell><TableHeaderCell align="right">Sales</TableHeaderCell><TableHeaderCell align="right">Goods</TableHeaderCell><TableHeaderCell align="right">Courier</TableHeaderCell><TableHeaderCell align="right">Ads</TableHeaderCell><TableHeaderCell align="right">Earned</TableHeaderCell></tr></TableHead>
@@ -108,7 +109,7 @@ export default function ProfitPage() {
                   ))}
                 </tbody>
               </Table>
-              <p className="px-4 py-2 text-xs text-fg-subtle">Losing orders first. A missing cost shows as zero goods — fix it in Finance exceptions.</p>
+              <p className="px-4 py-2 text-xs text-fg-subtle"><UiText>Losing orders first. A missing cost shows as zero goods — fix it in Finance exceptions.</UiText></p>
             </Card>
           )}
         </>
@@ -116,8 +117,8 @@ export default function ProfitPage() {
       {opening && launch.data?.period && (
         <Card className="space-y-3 p-5 sm:p-6" data-testid="launch-report">
           <div>
-            <h2 className="ui-heading">Before the books started</h2>
-            <p className="text-sm text-fg-muted">{formatBookDate(launch.data.period.from)} – {formatBookDate(launch.data.period.to)} · an estimate from the orders, today’s cost prices, the courier rate card and recorded ad spend. Not in the books.</p>
+            <h2 className="ui-heading"><UiText>Before the books started</UiText></h2>
+            <p className="text-sm text-fg-muted"><UiText>{formatBookDate(launch.data.period.from)} – {formatBookDate(launch.data.period.to)} · an estimate from the orders, today’s cost prices, the courier rate card and recorded ad spend. Not in the books.</UiText></p>
           </div>
           <dl className="divide-y divide-line-subtle text-sm">
             <Line label={`Delivered sales · ${launch.data.orders.delivered} orders`} value={launch.data.sales} strong />
@@ -128,7 +129,7 @@ export default function ProfitPage() {
           </dl>
           {launch.data.missingCost.length > 0 && (
             <Alert variant="warning" title="Some products have no cost price">
-              {launch.data.missingCost.map((m) => `${m.name} (${m.units})`).join(", ")} — counted at zero cost. Add their cost price in Products.
+              <UiText>{launch.data.missingCost.map((m) => `${m.name} (${m.units})`).join(", ")} — counted at zero cost. Add their cost price in Products.</UiText>
             </Alert>
           )}
         </Card>
@@ -150,23 +151,23 @@ function WinnersAndAlerts({ report }: { report: booksApi.ProfitReport }) {
         <div className="flex items-center justify-between gap-2">
           <h3 className="ui-subheading flex items-center gap-1.5">
             <TrendingUp size={15} className="text-success-fg" aria-hidden="true" />
-            Top earners
+            <UiText>Top earners</UiText>
           </h3>
-          <span className="text-xs text-fg-subtle">Net earned</span>
+          <span className="text-xs text-fg-subtle"><UiText>Net earned</UiText></span>
         </div>
         {winners.length === 0 ? (
-          <p className="mt-3 text-sm text-fg-muted">No profitable product sales recorded in this period yet.</p>
+          <p className="mt-3 text-sm text-fg-muted"><UiText>No profitable product sales recorded in this period yet.</UiText></p>
         ) : (
           <ul className="mt-2.5 divide-y divide-line-subtle">
             {winners.map((p) => (
               <li key={p.name} className="flex items-center justify-between gap-3 py-2 text-sm">
                 <div className="min-w-0">
                   <p className="truncate font-medium text-fg">{p.name}</p>
-                  <p className="text-xs text-fg-muted">{p.units} sold · {formatPrice(p.sales)} sales</p>
+                  <p className="text-xs text-fg-muted"><UiText>{p.units} sold · {formatPrice(p.sales)} sales</UiText></p>
                 </div>
                 <div className="shrink-0 text-right tabular-nums">
                   <p className="font-semibold text-success-fg">{formatPrice(p.contribution)}</p>
-                  {p.marginPct !== null && <p className="text-xs text-fg-subtle">{p.marginPct}% margin</p>}
+                  {p.marginPct !== null && <p className="text-xs text-fg-subtle"><UiText>{p.marginPct}% margin</UiText></p>}
                 </div>
               </li>
             ))}
@@ -182,19 +183,19 @@ function WinnersAndAlerts({ report }: { report: booksApi.ProfitReport }) {
             ) : (
               <CheckCircle2 size={15} className="text-success-fg" aria-hidden="true" />
             )}
-            Needs attention
+            <UiText>Needs attention</UiText>
           </h3>
           {losingOrders.length > 0 && (
-            <Badge variant="danger">{losingOrders.length} losing order{losingOrders.length === 1 ? "" : "s"}</Badge>
+            <Badge variant="danger"><UiText>{losingOrders.length} losing order{losingOrders.length === 1 ? "" : "s"}</UiText></Badge>
           )}
         </div>
         {losingProducts.length === 0 && losingOrders.length === 0 ? (
-          <p className="mt-3 text-sm text-fg-muted">Every product and order earned a positive margin in this period.</p>
+          <p className="mt-3 text-sm text-fg-muted"><UiText>Every product and order earned a positive margin in this period.</UiText></p>
         ) : (
           <div className="mt-2.5 space-y-2.5">
             {losingOrders.length > 0 && (
               <p className="rounded-lg bg-danger-soft px-3 py-2 text-xs font-medium text-danger-fg">
-                {losingOrders.length} order{losingOrders.length === 1 ? "" : "s"} lost a combined {formatPrice(Math.abs(losingTotal))} (goods, courier &amp; ads exceeded sales).
+                <UiText>{losingOrders.length} order{losingOrders.length === 1 ? "" : "s"} lost a combined {formatPrice(Math.abs(losingTotal))} (goods, courier &amp; ads exceeded sales).</UiText>
               </p>
             )}
             <ul className="divide-y divide-line-subtle">
@@ -202,7 +203,7 @@ function WinnersAndAlerts({ report }: { report: booksApi.ProfitReport }) {
                 <li key={p.name} className="flex items-center justify-between gap-3 py-2 text-sm">
                   <div className="min-w-0">
                     <p className="truncate font-medium text-fg">{p.name}</p>
-                    <p className="text-xs text-fg-muted">{p.units} sold · costs {formatPrice(p.costs)}</p>
+                    <p className="text-xs text-fg-muted"><UiText>{p.units} sold · costs {formatPrice(p.costs)}</UiText></p>
                   </div>
                   <span className="shrink-0 font-semibold tabular-nums text-danger-fg">{formatPrice(p.contribution)}</span>
                 </li>
@@ -214,7 +215,7 @@ function WinnersAndAlerts({ report }: { report: booksApi.ProfitReport }) {
                       <Link href={`/admin/orders/${o.orderId}`} className="font-medium text-accent hover:underline">
                         {o.orderNumber}
                       </Link>
-                      <p className="text-xs text-fg-muted">{formatBookDate(o.date)} · sales {formatPrice(o.sales)}</p>
+                      <p className="text-xs text-fg-muted"><UiText>{formatBookDate(o.date)} · sales {formatPrice(o.sales)}</UiText></p>
                     </div>
                     <span className="shrink-0 font-semibold tabular-nums text-danger-fg">{formatPrice(o.contribution)}</span>
                   </li>
@@ -237,14 +238,14 @@ function ProfitLadder({ report }: { report: booksApi.ProfitReport }) {
     <Card className="space-y-3 p-5 sm:p-6" data-testid="profit-ladder">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="ui-heading">Books profit</h2>
-          <p className="text-sm text-fg-muted">{formatBookDate(report.period.from)} – {formatBookDate(report.period.to)} · from the books, ending at the income statement&rsquo;s net profit.</p>
+          <h2 className="ui-heading"><UiText>Books profit</UiText></h2>
+          <p className="text-sm text-fg-muted"><UiText>{formatBookDate(report.period.from)} – {formatBookDate(report.period.to)} · from the books, ending at the income statement&rsquo;s net profit.</UiText></p>
         </div>
         {c && (
           <div className="flex flex-wrap gap-1.5" aria-label="How complete these figures are">
-            {c.monthStatus && <Badge variant={c.monthStatus === "CLOSED" ? "success" : "neutral"}>{c.monthStatus === "CLOSED" ? "Month closed" : "Month open"}</Badge>}
-            {c.missingCostLines > 0 ? <Link href="/admin/finance/exceptions" className="rounded-full"><Badge variant="warning">{c.missingCostLines} sale{c.missingCostLines === 1 ? "" : "s"} without a cost</Badge></Link> : <Badge variant="success">Every sale costed</Badge>}
-            {c.estimatedCostLines > 0 && <Badge variant="neutral" title="Booked at an estimated cost (labelled ESTIMATED)">{c.estimatedCostLines} estimated cost{c.estimatedCostLines === 1 ? "" : "s"}</Badge>}
+            {c.monthStatus && <Badge variant={c.monthStatus === "CLOSED" ? "success" : "neutral"}><UiText>{c.monthStatus === "CLOSED" ? "Month closed" : "Month open"}</UiText></Badge>}
+            {c.missingCostLines > 0 ? <Link href="/admin/finance/exceptions" className="rounded-full"><Badge variant="warning"><UiText>{c.missingCostLines} sale{c.missingCostLines === 1 ? "" : "s"} without a cost</UiText></Badge></Link> : <Badge variant="success"><UiText>Every sale costed</UiText></Badge>}
+            {c.estimatedCostLines > 0 && <Badge variant="neutral" title="Booked at an estimated cost (labelled ESTIMATED)"><UiText>{c.estimatedCostLines} estimated cost{c.estimatedCostLines === 1 ? "" : "s"}</UiText></Badge>}
           </div>
         )}
       </div>
@@ -265,7 +266,7 @@ function Line({ label, value: raw, strong, href, of }: { label: string; value: n
   const pct = of && of > 0 && value !== of ? (Math.abs(value) / of) * 100 : null;
   return (
     <div className="flex items-center gap-3 py-2.5">
-      <dt className={cn("min-w-0 flex-1", strong ? "font-medium text-fg" : "text-fg-muted")}>{href ? <Link href={href} className="hover:text-accent hover:underline">{label}</Link> : label}</dt>
+      <dt className={cn("min-w-0 flex-1", strong ? "font-medium text-fg" : "text-fg-muted")}>{href ? <Link href={href} className="hover:text-accent hover:underline"><UiText>{label}</UiText></Link> : <UiText>{label}</UiText>}</dt>
       {of !== undefined && (
         <dd className="flex w-12 shrink-0 items-center justify-end gap-2 text-xs tabular-nums text-fg-subtle sm:w-40" aria-label={pct === null ? undefined : `${pct.toFixed(1)}% of sales`}>
           <span className={cn("hidden h-1 flex-1 overflow-hidden rounded-full bg-surface-hover", pct !== null && "sm:block")} aria-hidden>

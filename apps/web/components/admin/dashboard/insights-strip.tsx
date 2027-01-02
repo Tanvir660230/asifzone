@@ -38,7 +38,7 @@ export function InsightsStrip({ enabled = true }: { enabled?: boolean }) {
           href="/admin/analytics/overview?view=insights"
           className="ui-hit flex shrink-0 items-center gap-1 text-sm font-medium text-fg-muted transition-colors duration-150 ease-smooth hover:text-fg"
         >
-          {insights.length > SHOWN ? `All ${insights.length}` : "Business Intelligence"} <ArrowUpRight size={14} />
+          <UiText>{insights.length > SHOWN ? `All ${insights.length}` : "Business Intelligence"}</UiText> <ArrowUpRight size={14} />
         </Link>
       </div>
       <ul className="grid grid-cols-1 gap-px bg-line-subtle md:grid-cols-3">
@@ -52,7 +52,7 @@ export function InsightsStrip({ enabled = true }: { enabled?: boolean }) {
               </span>
               <div className="min-w-0">
                 <p className="text-sm font-medium text-fg"><UiText>{insight.title}</UiText></p>
-                <p className="mt-0.5 line-clamp-2 text-xs text-fg-muted">{insight.detail}</p>
+                <p className="mt-0.5 line-clamp-2 text-xs text-fg-muted"><UiText>{insight.detail}</UiText></p>
               </div>
             </li>
           );

@@ -16,6 +16,7 @@ import type { FinancialAccount, MovementKind } from "@/lib/api/finance";
 import { formatPrice } from "@/lib/format";
 import { idempotencyKeyFor, settleIdempotencyKey } from "@/lib/idempotency";
 import { todayLocal } from "@/lib/datetime-local";
+import { UiText } from "@/components/ui/ui-text";
 
 export type MovementDialogKind = Exclude<MovementKind, "OPENING_FUNDING" | "SUPPLIER_PAYMENT" | "SUPPLIER_REFUND">;
 
@@ -86,7 +87,7 @@ export function MoneyMovementDialog({ kind, accounts, accountId, onClose }: { ki
 
   const accountOptions = (exclude?: string) => [
     <option key="" value="">
-      Choose an account…
+      <UiText>Choose an account…</UiText>
     </option>,
     ...active.filter((a) => a.id !== exclude).map((a) => (
       <option key={a.id} value={a.id}>
@@ -137,8 +138,8 @@ export function MoneyMovementDialog({ kind, accounts, accountId, onClose }: { ki
             </Field>
             <Field htmlFor="mv-direction" label="Direction" required>
               <Select id="mv-direction" value={direction} onChange={(e) => setDirection(e.target.value as "IN" | "OUT")}>
-                <option value="IN">Money in (increase)</option>
-                <option value="OUT">Money out (decrease)</option>
+                <option value="IN"><UiText>Money in (increase)</UiText></option>
+                <option value="OUT"><UiText>Money out (decrease)</UiText></option>
               </Select>
             </Field>
           </>
@@ -146,7 +147,7 @@ export function MoneyMovementDialog({ kind, accounts, accountId, onClose }: { ki
         {kind !== "TRANSFER" && (
           <Field htmlFor="mv-counter" label="Other side" required hint="Capital, drawings, a loan, an expense, other income…" className="sm:col-span-2">
             <Select id="mv-counter" value={counter} onChange={(e) => setCounter(e.target.value)}>
-              <option value="">{ledger.isLoading ? "Loading accounts…" : "Choose an account…"}</option>
+              <option value=""><UiText>{ledger.isLoading ? "Loading accounts…" : "Choose an account…"}</UiText></option>
               {counters.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.code} {a.name}
@@ -175,7 +176,7 @@ export function MoneyMovementDialog({ kind, accounts, accountId, onClose }: { ki
       </div>
       {kind === "TRANSFER" && from && to && accounts.find((a) => a.id === from)?.brandId !== accounts.find((a) => a.id === to)?.brandId && (
         <Alert variant="warning" title="Different brands" className="mt-4">
-          These accounts belong to different brands; moving money between brands isn&apos;t supported yet.
+          <UiText>These accounts belong to different brands; moving money between brands isn&apos;t supported yet.</UiText>
         </Alert>
       )}
     </Modal>

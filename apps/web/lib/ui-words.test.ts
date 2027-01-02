@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { wordFor } from "./ui-words";
+import { sentenceFor, wordFor } from "./ui-words";
 
 const W = { Save: "সেভ করুন", "Don't approve": "অনুমোদন নয়" };
 
@@ -16,12 +16,13 @@ describe("wordFor", () => {
 });
 
 describe("wordFor with numbers in the sentence", () => {
-  const N = { "{n} on orders": "অর্ডারে {n}টা", "Selling {n} a day over {n2} days": "{n2} দিনে গড়ে দিনে {n}টা বিক্রি", "Last counted {n}": "শেষ গোনা {n}", "{n} at cost": "কেনা দামে {n}", "24 hours": "পুরো একদিন", "Nothing to pay": "দেওয়ার কিছু নেই" };
+  const N = { "{n} on orders": "অর্ডারে {n}টা", "Selling {n} a day over {n2} days": "{n2} দিনে গড়ে দিনে {n}টা বিক্রি", "Last counted {n}": "শেষ গোনা {n}", "{n} at cost": "কেনা দামে {n}", "{n} so far": "{n}, এ পর্যন্ত", "24 hours": "পুরো একদিন", "Nothing to pay": "দেওয়ার কিছু নেই" };
   it("puts the sentence's own numbers, money and dates where the other language wants them", () => {
     expect(wordFor(N, "1,204 on orders")).toBe("অর্ডারে 1,204টা");
     expect(wordFor(N, "Selling 3.5 a day over 30 days")).toBe("30 দিনে গড়ে দিনে 3.5টা বিক্রি");
     expect(wordFor(N, "Last counted 2 Jan 2027")).toBe("শেষ গোনা 2 Jan 2027");
     expect(wordFor(N, " ৳12,500 at cost ")).toBe(" কেনা দামে ৳12,500 ");
+    expect(wordFor(N, "January 2027 so far")).toBe("January 2027, এ পর্যন্ত");
   });
   it("prefers the exact sentence, and leaves one it doesn't know as it was", () => {
     expect(wordFor(N, "24 hours")).toBe("পুরো একদিন");
@@ -29,6 +30,22 @@ describe("wordFor with numbers in the sentence", () => {
   });
   it("reads a line of separate facts one by one", () => {
     expect(wordFor(N, "Last counted 2 Jan · 5 on orders · YG Fashion")).toBe("শেষ গোনা 2 Jan · অর্ডারে 5টা · YG Fashion");
+    expect(wordFor(N, "Nothing to pay › YG Fashion")).toBe("দেওয়ার কিছু নেই › YG Fashion");
     expect(wordFor(N, "Black · M")).toBe("Black · M");
+  });
+});
+
+describe("sentenceFor", () => {
+  const S = { "loss from {a} in sales": "{a} বিক্রি থেকে লোকসান", "{n} spent, see {a} and {b}": "খরচ {n}, দেখুন {b} আর {a}" };
+  const bold = { bold: 1 };
+  const link = { link: 1 };
+  it("puts a bold figure or a link where the other language wants it", () => {
+    expect(sentenceFor(S, ["loss", " from ", bold, " in sales"])).toEqual([bold, " বিক্রি থেকে লোকসান"]);
+    expect(sentenceFor(S, ["৳500 spent, see ", link, " and ", bold])).toEqual(["খরচ ৳500, দেখুন ", bold, " আর ", link]);
+  });
+  it("keeps the spaces at the ends, and knows nothing about other sentences", () => {
+    expect(sentenceFor(S, [" loss from ", bold, " in sales "])).toEqual([" ", bold, " বিক্রি থেকে লোকসান "]);
+    expect(sentenceFor(S, ["profit from ", bold])).toBeNull();
+    expect(sentenceFor(null, ["loss from ", bold, " in sales"])).toBeNull();
   });
 });

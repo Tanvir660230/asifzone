@@ -22,6 +22,7 @@ import * as booksApi from "@/lib/api/finance-books";
 import type { Movement } from "@/lib/api/finance";
 import { formatBookDate, formatPrice } from "@/lib/format";
 import { idempotencyKeyFor, settleIdempotencyKey } from "@/lib/idempotency";
+import { UiText } from "@/components/ui/ui-text";
 
 const today = () => new Date().toLocaleDateString("en-CA");
 const STATUS: Record<Movement["status"], { label: string; variant: "success" | "warning" | "danger" | "neutral" }> = {
@@ -67,8 +68,8 @@ export default function MyCashPage() {
         <>
           {d.incoming.length > 0 && (
             <Card className="space-y-3 border-warning-line bg-warning-soft/40 p-4 sm:p-5" data-testid="incoming-handovers">
-              <h2 className="ui-heading">Waiting for you to confirm</h2>
-              <p className="text-sm text-fg-muted">Confirm only once the cash is in your hand — until then it still counts as the sender’s.</p>
+              <h2 className="ui-heading"><UiText>Waiting for you to confirm</UiText></h2>
+              <p className="text-sm text-fg-muted"><UiText>Confirm only once the cash is in your hand — until then it still counts as the sender’s.</UiText></p>
               <ul className="divide-y divide-line-subtle">
                 {d.incoming.map((m) => <IncomingRow key={m.id} m={m} onDone={refresh} />)}
               </ul>
@@ -80,7 +81,7 @@ export default function MyCashPage() {
           ) : (
             <Card className="p-5 sm:p-6">
               <div className="flex items-baseline justify-between gap-3 border-b border-line-subtle pb-3">
-                <h2 className="ui-heading">With you now</h2>
+                <h2 className="ui-heading"><UiText>With you now</UiText></h2>
                 <span className="text-xl font-semibold tabular-nums text-fg" data-testid="cash-total">{formatPrice(d.total)}</span>
               </div>
               <ul className="divide-y divide-line-subtle">
@@ -96,13 +97,13 @@ export default function MyCashPage() {
 
           {d.outgoing.length > 0 && (
             <section className="space-y-2">
-              <h2 className="ui-heading">You sent, waiting</h2>
+              <h2 className="ui-heading"><UiText>You sent, waiting</UiText></h2>
               <Card className="divide-y divide-line p-0 text-sm">
                 {d.outgoing.map((m) => (
                   <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
                     <span className="min-w-0">
                       <span className="text-fg">{m.description}</span>
-                      <span className="block text-xs text-fg-muted">{formatBookDate(m.movementDate)} · {m.fromAccount?.name ?? "—"} → {m.toAccount?.name ?? m.counterAccount?.name ?? "—"}{m.receiverAdminId ? " · waiting for the receiver" : " · waiting for the owner"}</span>
+                      <span className="block text-xs text-fg-muted"><UiText>{formatBookDate(m.movementDate)} · {m.fromAccount?.name ?? "—"} → {m.toAccount?.name ?? m.counterAccount?.name ?? "—"}{m.receiverAdminId ? " · waiting for the receiver" : " · waiting for the owner"}</UiText></span>
                     </span>
                     <span className="tabular-nums text-fg">{formatPrice(m.amount)}</span>
                   </div>
@@ -113,19 +114,19 @@ export default function MyCashPage() {
 
           {hasCash && (
             <section className="space-y-2">
-              <h2 className="ui-heading">Your counts</h2>
+              <h2 className="ui-heading"><UiText>Your counts</UiText></h2>
               {d.counts.length === 0 ? (
-                <p className="text-sm text-fg-muted">No counts yet. Count the cash at the end of each day — a shortage or extra is recorded with its reason.</p>
+                <p className="text-sm text-fg-muted"><UiText>No counts yet. Count the cash at the end of each day — a shortage or extra is recorded with its reason.</UiText></p>
               ) : (
                 <Card className="divide-y divide-line p-0 text-sm">
                   {d.counts.map((c) => (
                     <div key={c.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5" data-testid="count-row">
                       <span className="min-w-0">
                         <span className="text-fg">{formatBookDate(c.countDate)} · {c.financialAccount.name}</span>
-                        <span className="block text-xs text-fg-muted">Counted {formatPrice(c.counted)} · books said {formatPrice(c.expected)}{c.note ? ` · ${c.note}` : ""}</span>
+                        <span className="block text-xs text-fg-muted"><UiText>Counted {formatPrice(c.counted)} · books said {formatPrice(c.expected)}{c.note ? ` · ${c.note}` : ""}</UiText></span>
                       </span>
                       <span className="flex items-center gap-2">
-                        {c.difference === 0 ? <Badge variant="success">matched</Badge> : <Badge variant={c.difference < 0 ? "danger" : "warning"}>{c.difference < 0 ? "short" : "over"} {formatPrice(Math.abs(c.difference))}</Badge>}
+                        {c.difference === 0 ? <Badge variant="success"><UiText>matched</UiText></Badge> : <Badge variant={c.difference < 0 ? "danger" : "warning"}><UiText>{c.difference < 0 ? "short" : "over"} {formatPrice(Math.abs(c.difference))}</UiText></Badge>}
                         {c.adjustment && c.adjustment.status !== "POSTED" && <Badge variant={STATUS[c.adjustment.status].variant}>{STATUS[c.adjustment.status].label}</Badge>}
                       </span>
                     </div>
@@ -152,7 +153,7 @@ function IncomingRow({ m, onDone }: { m: Movement; onDone: () => void }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 py-3" data-testid="incoming-row">
       <span className="min-w-0">
-        <span className="block text-sm font-medium text-fg">{formatPrice(m.amount)} from {m.fromAccount?.name ?? "—"}</span>
+        <span className="block text-sm font-medium text-fg"><UiText>{formatPrice(m.amount)} from {m.fromAccount?.name ?? "—"}</UiText></span>
         <span className="block text-xs text-fg-muted">{formatBookDate(m.movementDate)} · {m.description}</span>
       </span>
       {rejecting ? (
@@ -195,7 +196,7 @@ function HandoverModal({ me, onClose, onDone }: { me: booksApi.MyCustody; onClos
         </Field>
         <Field htmlFor="ho-to" label="To" required hint={to ? (to.custodian ? `${to.custodian.name} confirms receiving it` : "The owner approves it") : undefined}>
           <Select id="ho-to" value={toId} onChange={(e) => setToId(e.target.value)}>
-            <option value="">Choose…</option>
+            <option value=""><UiText>Choose…</UiText></option>
             {me.destinations.map((a) => <option key={a.id} value={a.id}>{a.name}{a.custodian ? ` — ${a.custodian.name}` : ""}</option>)}
           </Select>
         </Field>
@@ -231,7 +232,7 @@ function CountModal({ me, onClose, onDone }: { me: booksApi.MyCustody; onClose: 
         <Field htmlFor="cc-counted" label="Counted" required><Input id="cc-counted" inputMode="decimal" value={counted} onChange={(e) => setCounted(e.target.value)} autoFocus /></Field>
         {account && diff !== null && Number.isFinite(diff) && (
           <p className={diff === 0 ? "text-sm text-success-fg" : "text-sm text-warning-fg"} data-testid="count-difference">
-            {diff === 0 ? `Matches the books (${formatPrice(account.balance)}).` : `${diff < 0 ? "Short" : "Over"} by ${formatPrice(Math.abs(diff))} — the books say ${formatPrice(account.balance)}.`}
+            <UiText>{diff === 0 ? `Matches the books (${formatPrice(account.balance)}).` : `${diff < 0 ? "Short" : "Over"} by ${formatPrice(Math.abs(diff))} — the books say ${formatPrice(account.balance)}.`}</UiText>
           </p>
         )}
         <Field htmlFor="cc-note" label="Note" hint={diff ? "Say what happened — required when it doesn't match" : undefined}><Input id="cc-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></Field>
@@ -258,7 +259,7 @@ function ExpenseModal({ me, onClose, onDone }: { me: booksApi.MyCustody; onClose
       <div className="grid gap-3 sm:grid-cols-2">
         <Field htmlFor="ce-acc" label="What for" required className="sm:col-span-2">
           <Select id="ce-acc" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-            <option value="">Choose…</option>
+            <option value=""><UiText>Choose…</UiText></option>
             {me.expenseAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </Select>
         </Field>

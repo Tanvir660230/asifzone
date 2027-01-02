@@ -42,7 +42,7 @@ export function ProfitGlance() {
           <Figure label="Last 7 days" value={weekProfit} />
           <p className="col-span-2 text-xs text-fg-muted">
             {money(sum(week, "sales"))} sales · {money(sum(week, "ads"))} on ads this week
-            {Math.round(weekCorrections) !== 0 && <> · stock corrections {money(-weekCorrections)} apart</>}
+            {Math.round(weekCorrections) !== 0 && <> <UiText>· stock corrections {money(-weekCorrections)} apart</UiText></>}
           </p>
         </div>
         <div className="flex flex-col">
@@ -73,9 +73,9 @@ function Figure({ label, value }: { label: string; value: number }) {
   const loss = value < 0;
   return (
     <div className="min-w-0">
-      <p className="text-sm font-medium text-fg-muted">{label}</p>
+      <p className="text-sm font-medium text-fg-muted"><UiText>{label}</UiText></p>
       <p className={cn("mt-1 truncate text-xl font-semibold leading-tight tracking-tight tabular-nums sm:text-2xl", loss ? "text-danger-fg" : "text-fg")}>
-        {loss ? `${money(-value)} loss` : money(value)}
+        <UiText>{loss ? `${money(-value)} loss` : money(value)}</UiText>
       </p>
     </div>
   );

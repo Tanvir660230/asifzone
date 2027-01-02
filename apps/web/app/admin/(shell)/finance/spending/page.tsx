@@ -21,6 +21,7 @@ import * as booksApi from "@/lib/api/finance-books";
 import type { SpendingDay, SpendingKind, SpendingReport, SpendingRow } from "@/lib/api/finance-books";
 import { formatPrice as formatExact } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 const KIND_LABEL: Record<SpendingKind, string> = {
   GOODS: "Goods and materials",
@@ -140,9 +141,9 @@ export default function SpendingPage() {
                 variant="warning"
                 title={`Ads are recorded up to ${dayName(q.data.adsMissingAfter, { day: "numeric", month: "long" })}`}
               >
-                Ads after that day are not in this total.
+                <UiText>Ads after that day are not in this total.</UiText>
                 <Link href="/admin/finance/ads" className={`${buttonVariants({ variant: "outline", size: "sm" })} mt-3 flex w-fit`}>
-                  Add ad spend
+                  <UiText>Add ad spend</UiText>
                 </Link>
               </Alert>
             )}
@@ -197,7 +198,7 @@ function Summary({ report, label, kind, onKind }: { report: SpendingReport; labe
   const max = Math.max(1, ...kinds.map((k) => k.total));
   return (
     <section className="liquid-pass p-5 sm:p-6" aria-label={`${label}: spent`} data-testid="spending-summary">
-      <p className="text-base text-fg-muted">{label}, you spent</p>
+      <p className="text-base text-fg-muted"><UiText>{label}, you spent</UiText></p>
       <p className="mt-1 text-figure-md font-semibold leading-none tracking-[-0.03em] tabular-nums text-fg sm:text-figure-lg" data-testid="spending-total">
         {money(report.total)}
       </p>
@@ -226,8 +227,8 @@ function Summary({ report, label, kind, onKind }: { report: SpendingReport; labe
         </ul>
       )}
       <p className="mt-4 text-xs text-fg-muted">
-        This is money spent. Profit counts the cost of what was sold —{" "}
-        <Link href="/admin/finance/profit" className="font-medium text-fg underline-offset-2 hover:underline">see profit</Link>.
+        <UiText>This is money spent. Profit counts the cost of what was sold —{" "}
+        <Link href="/admin/finance/profit" className="font-medium text-fg underline-offset-2 hover:underline"><UiText>see profit</UiText></Link>.</UiText>
       </p>
     </section>
   );
@@ -248,7 +249,7 @@ function Days({ report, kind, onClear }: { report: SpendingReport; kind: Spendin
   return (
     <section aria-label="By day">
       <div className="mb-2 flex min-h-9 items-center justify-between gap-3">
-        <h2 className="ui-heading">{kind ? KIND_LABEL[kind] : "Day by day"}</h2>
+        <h2 className="ui-heading"><UiText>{kind ? KIND_LABEL[kind] : "Day by day"}</UiText></h2>
         {kind && (
           <Button variant="ghost" size="sm" onClick={onClear}>
             Show everything
@@ -279,8 +280,8 @@ function Row({ row, date }: { row: SpendingRow; date: string }) {
   const body = (
     <>
       <span className="min-w-0 flex-1">
-        <span className="block break-words text-sm text-fg">{row.title}</span>
-        {row.detail && <span className="block text-xs text-fg-muted">{row.detail}</span>}
+        <span className="block break-words text-sm text-fg"><UiText>{row.title}</UiText></span>
+        {row.detail && <span className="block text-xs text-fg-muted"><UiText>{row.detail}</UiText></span>}
       </span>
       <span className="shrink-0 text-sm tabular-nums text-fg">{money(row.amount)}</span>
     </>
@@ -298,7 +299,7 @@ function Row({ row, date }: { row: SpendingRow; date: string }) {
             {row.lines.map((l) => (
               <li key={l.name} className="flex justify-between gap-3 text-fg-muted">
                 <span className="min-w-0 break-words">
-                  {l.name}, <span className="whitespace-nowrap tabular-nums">{l.quantity.toLocaleString("en-US")} {l.unit ?? "pcs"}</span>
+                  {l.name}, <span className="whitespace-nowrap tabular-nums"><UiText>{l.quantity.toLocaleString("en-US")} {l.unit ?? "pcs"}</UiText></span>
                 </span>
                 <span className="shrink-0 tabular-nums">{money(l.amount)}</span>
               </li>
@@ -376,7 +377,7 @@ function CostDetail({ row, date, onClose }: { row: SpendingRow; date: string; on
             <Field htmlFor="cost-undo-reason" label="Why take it out?" hint="Kept with it in the history.">
               <Input id="cost-undo-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} placeholder="Entered twice" autoFocus />
             </Field>
-            <p className="text-xs text-fg-muted">The cost leaves the books{row.paidFrom?.endsWith("own money") ? ", and so does the owner’s money that came in for it" : ""}.</p>
+            <p className="text-xs text-fg-muted"><UiText>{row.paidFrom?.endsWith("own money") ? "The cost leaves the books, and so does the owner’s money that came in for it." : "The cost leaves the books."}</UiText></p>
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button type="button" variant="outline" onClick={() => setRemoving(false)}>Keep it</Button>
               <Button type="submit" variant="destructive" loading={undo.isPending} disabled={reason.trim().length < 3} data-testid="cost-undo-confirm">Take it out</Button>
@@ -390,7 +391,7 @@ function CostDetail({ row, date, onClose }: { row: SpendingRow; date: string; on
                 <Button variant="outline" onClick={() => setRemoving(true)} data-testid="cost-undo">Take it out</Button>
               </div>
             )}
-            {row.href && <Link href={row.href} className={buttonVariants({ variant: "ghost", className: "w-full" })}>Open the full record</Link>}
+            {row.href && <Link href={row.href} className={buttonVariants({ variant: "ghost", className: "w-full" })}><UiText>Open the full record</UiText></Link>}
           </div>
         )}
       </div>

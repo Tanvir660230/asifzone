@@ -51,7 +51,7 @@ export function RecentOrdersCard({ enabled = true }: { enabled?: boolean }) {
       ) : !data || data.items.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-10 text-center max-sm:px-4">
           <ShoppingBag size={22} className="text-line-strong" />
-          <p className="text-sm text-fg-muted">No orders yet — they&apos;ll show up here as they come in.</p>
+          <p className="text-sm text-fg-muted"><UiText>No orders yet — they&apos;ll show up here as they come in.</UiText></p>
         </div>
       ) : (
         <ul className="divide-y divide-line-subtle">
@@ -70,7 +70,7 @@ export function RecentOrdersCard({ enabled = true }: { enabled?: boolean }) {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-fg">{order.customerName}</span>
                     <span className="block truncate text-xs text-fg-muted">
-                      {first ? `${first.name}${more > 0 ? ` +${more} more` : ""}` : "—"} · {timeAgo(order.createdAt)}
+                      <UiText>{first ? `${first.name}${more > 0 ? ` +${more} more` : ""}` : "—"} · {timeAgo(order.createdAt)}</UiText>
                     </span>
                     <span className="block truncate font-mono text-xs text-fg-subtle">#{order.orderNumber}</span>
                   </span>

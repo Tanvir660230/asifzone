@@ -180,7 +180,7 @@ export default function DashboardPage() {
   // the to-do list for the owner.
   const workSection = canOrders && workStages.length > 0 && (
     <section aria-label="Your work">
-      <SectionHeader title={focus === "calls" ? "Calls" : focus === "packing" ? "Packing and parcels" : "Today's work"} action={<SectionLink href="/admin/orders/today">Today&rsquo;s work</SectionLink>} />
+      <SectionHeader title={focus === "calls" ? "Calls" : focus === "packing" ? "Packing and parcels" : "Today's work"} action={<SectionLink href="/admin/orders/today"><UiText>Today&rsquo;s work</UiText></SectionLink>} />
       {workCounts.failed ? (
         <ErrorState description="The work counts didn't load. The orders list still works." onRetry={workCounts.refetch} />
       ) : (
@@ -230,7 +230,7 @@ export default function DashboardPage() {
     work: everything && workSection,
     today: everything && (
       <section aria-label="Today">
-        <SectionHeader title="Today" action={canOrders ? <SectionLink href="/admin/orders">All orders</SectionLink> : undefined} />
+        <SectionHeader title="Today" action={canOrders ? <SectionLink href="/admin/orders"><UiText>All orders</UiText></SectionLink> : undefined} />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {orderStats && (revenue || !canAnalytics) ? (
             <MetricCard
@@ -302,13 +302,13 @@ export default function DashboardPage() {
     stock: everything && canInventory && <StockLine />,
     targets: everything && canAnalytics && (
       <section aria-label="This month's targets">
-        <SectionHeader title="This month" action={<SectionLink href="/admin/analytics/overview">Reports</SectionLink>} />
+        <SectionHeader title="This month" action={<SectionLink href="/admin/analytics/overview"><UiText>Reports</UiText></SectionLink>} />
         <MonthTargets />
       </section>
     ),
     profit: showMoney && canBooks && (
       <section aria-label="Profit">
-        <SectionHeader title="Profit" action={<SectionLink href="/admin/finance/profit">Any period</SectionLink>} />
+        <SectionHeader title="Profit" action={<SectionLink href="/admin/finance/profit"><UiText>Any period</UiText></SectionLink>} />
         <ProfitGlance />
       </section>
     ),
@@ -332,12 +332,12 @@ export default function DashboardPage() {
         <Card className="min-w-0">
           <CardHeader className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <CardTitle>Low stock</CardTitle>
+              <CardTitle><UiText>Low stock</UiText></CardTitle>
               {lowStock && lowStock.variants.length > 0 && (
                 <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning-fg">{lowStock.variants.length}</span>
               )}
             </div>
-            {canInventory && <SectionLink href="/admin/inventory">Inventory</SectionLink>}
+            {canInventory && <SectionLink href="/admin/inventory"><UiText>Inventory</UiText></SectionLink>}
           </CardHeader>
           <CardContent>
             {lowStock ? (
@@ -348,7 +348,7 @@ export default function DashboardPage() {
                     href={canInventory ? "/admin/inventory" : "/admin/analytics/products?view=inventory"}
                     className="mt-3 flex items-center justify-center gap-1 rounded-lg py-2 text-sm font-medium text-accent hover:bg-accent/[0.06]"
                   >
-                    Show {lowStock.variants.length - LOW_STOCK_SHOWN} more
+                    <UiText>Show {lowStock.variants.length - LOW_STOCK_SHOWN} more</UiText>
                   </Link>
                 )}
               </>
@@ -359,8 +359,8 @@ export default function DashboardPage() {
         </Card>
         <Card className="min-w-0">
           <CardHeader className="flex items-center justify-between gap-3">
-            <CardTitle>Likely to sell out in 14 days</CardTitle>
-            <SectionLink href="/admin/analytics/products?view=inventory">Forecast</SectionLink>
+            <CardTitle><UiText>Likely to sell out in 14 days</UiText></CardTitle>
+            <SectionLink href="/admin/analytics/products?view=inventory"><UiText>Forecast</UiText></SectionLink>
           </CardHeader>
           <CardContent>
             {demandForecast ? <DemandForecastTable variants={demandForecast.variants} /> : <div className="h-40 rounded-xl ui-skeleton" />}
@@ -370,7 +370,7 @@ export default function DashboardPage() {
     ),
     last30: everything && canAnalytics && (
       <section aria-label="Last 30 days">
-        <SectionHeader title="Last 30 days" action={<SectionLink href="/admin/analytics/overview">Open Analytics</SectionLink>} />
+        <SectionHeader title="Last 30 days" action={<SectionLink href="/admin/analytics/overview"><UiText>Open Analytics</UiText></SectionLink>} />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <MetricCard
             label="Net sales"
@@ -460,9 +460,9 @@ export default function DashboardPage() {
         >
           <CheckSquare size={18} className="shrink-0 text-accent" aria-hidden="true" />
           <span className="min-w-0 flex-1 font-medium text-fg">
-            {attention.tasksDue === 1 ? "1 follow-up is due today or late" : `${attention.tasksDue} follow-ups are due today or late`}
+            <UiText>{attention.tasksDue === 1 ? "1 follow-up is due today or late" : `${attention.tasksDue} follow-ups are due today or late`}</UiText>
           </span>
-          <span className="shrink-0 text-fg-muted">My work &rarr;</span>
+          <span className="shrink-0 text-fg-muted"><UiText>My work &rarr;</UiText></span>
         </Link>
       )}
 

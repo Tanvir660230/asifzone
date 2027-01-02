@@ -28,6 +28,7 @@ import { AddCostSheet } from "@/components/admin/finance/add-cost-sheet";
 import { PermissionState } from "@/components/admin/permission-state";
 import { todayLocal } from "@/lib/datetime-local";
 import { AccountChips, AmountInput, ChoiceChips, EVERYDAY_COSTS } from "@/components/admin/finance/glass";
+import { UiText } from "@/components/ui/ui-text";
 
 const PERIOD_BADGE: Record<CommitmentPeriod["status"], { variant: "success" | "warning" | "danger" | "neutral"; label: string }> = {
   PAID: { variant: "success", label: "paid" }, AWAITING_APPROVAL: { variant: "warning", label: "awaiting approval" }, OVERDUE: { variant: "danger", label: "overdue" }, DUE: { variant: "neutral", label: "due" },
@@ -88,7 +89,7 @@ export default function ExpensesPage() {
       </dl>
 
       <section className="space-y-2">
-        <h2 className="ui-heading">Recurring costs</h2>
+        <h2 className="ui-heading"><UiText>Recurring costs</UiText></h2>
         {commitments.isLoading && <Skeleton className="h-24 w-full" />}
         {commitments.isError && <Alert variant="danger" loadFailed title="Recurring costs couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => commitments.refetch()}>Retry</Button>}>{getErrorMessage(commitments.error, "")}</Alert>}
         {commitments.data && (commitments.data.commitments.length ? (
@@ -98,7 +99,7 @@ export default function ExpensesPage() {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-medium text-fg">{c.name}</p>
-                    <p className="text-xs text-fg-muted">{formatPrice(c.amount)} {FREQ_LABEL[c.frequency]} on day {c.dayOfMonth} · {c.expenseAccount.code} {c.expenseAccount.name} · {c.costBehaviour === "FIXED" ? "fixed" : "variable"}{c.payee ? ` · ${c.payee}` : ""}</p>
+                    <p className="text-xs text-fg-muted"><UiText>{formatPrice(c.amount)} {FREQ_LABEL[c.frequency]} on day {c.dayOfMonth} · {c.expenseAccount.code} {c.expenseAccount.name} · {c.costBehaviour === "FIXED" ? "fixed" : "variable"}{c.payee ? ` · ${c.payee}` : ""}</UiText></p>
                   </div>
                 </div>
                 <ul className="space-y-1.5 text-sm">
@@ -117,13 +118,13 @@ export default function ExpensesPage() {
             ))}
           </div>
         ) : (
-          <p className="text-sm text-fg-muted">No recurring costs yet — add rent, salaries or subscriptions to see what is due each month.</p>
+          <p className="text-sm text-fg-muted"><UiText>No recurring costs yet — add rent, salaries or subscriptions to see what is due each month.</UiText></p>
         ))}
       </section>
 
       <section className="space-y-2">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="ui-heading">Expenses</h2>
+          <h2 className="ui-heading"><UiText>Expenses</UiText></h2>
           <div className="flex gap-3">
             <Field htmlFor="ex-from" label="From" className="w-40"><Input id="ex-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
             <Field htmlFor="ex-to" label="To" className="w-40" error={from && to && from > to ? "Before From" : undefined}><Input id="ex-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
@@ -137,11 +138,11 @@ export default function ExpensesPage() {
               <div key={e.id} className="flex items-start justify-between gap-3 px-4 py-3" data-testid="expense-row">
                 <span className="min-w-0 flex-1">
                   <span className="text-fg">{e.description}</span>
-                  <span className="block text-xs text-fg-muted">{e.number} · {formatBookDate(e.expenseDate)} · {e.expenseAccount.code} {e.expenseAccount.name}{e.paidFrom ? ` · from ${e.paidFrom.name}` : ""}{e.payee ? ` · ${e.payee}` : ""}</span>
+                  <span className="block text-xs text-fg-muted"><UiText>{e.number} · {formatBookDate(e.expenseDate)} · {e.expenseAccount.code} {e.expenseAccount.name}{e.paidFrom ? ` · from ${e.paidFrom.name}` : ""}{e.payee ? ` · ${e.payee}` : ""}</UiText></span>
                 </span>
                 <span className="shrink-0 text-right">
                   <span className={e.status === "POSTED" ? "font-medium tabular-nums text-fg" : "tabular-nums text-fg-muted line-through"}>{formatPrice(e.amount)}</span>
-                  <span className="block text-xs text-fg-muted">{e.costBehaviour === "FIXED" ? "fixed" : "variable"} · {STATUS_LABEL[e.status] ?? e.status}</span>
+                  <span className="block text-xs text-fg-muted"><UiText>{e.costBehaviour === "FIXED" ? "fixed" : "variable"} · {STATUS_LABEL[e.status] ?? e.status}</UiText></span>
                 </span>
               </div>
             ))}
@@ -261,24 +262,24 @@ function CommitmentModal({ onClose, onDone }: { onClose: () => void; onDone: () 
         <Field htmlFor="cm-name" label="Name" required className="sm:col-span-2"><Input id="cm-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Shop rent" maxLength={120} /></Field>
         <Field htmlFor="cm-acc" label="Expense" required className="sm:col-span-2">
           <Select id="cm-acc" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-            <option value="">Choose…</option>
+            <option value=""><UiText>Choose…</UiText></option>
             {expense.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}
           </Select>
         </Field>
         <Field htmlFor="cm-amount" label="Amount" required><Input id="cm-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
         <Field htmlFor="cm-freq" label="Every">
           <Select id="cm-freq" value={frequency} onChange={(e) => setFrequency(e.target.value as CommitmentFrequency)}>
-            <option value="MONTHLY">Month</option>
-            <option value="QUARTERLY">Quarter</option>
-            <option value="YEARLY">Year</option>
+            <option value="MONTHLY"><UiText>Month</UiText></option>
+            <option value="QUARTERLY"><UiText>Quarter</UiText></option>
+            <option value="YEARLY"><UiText>Year</UiText></option>
           </Select>
         </Field>
         <Field htmlFor="cm-day" label="Due on day" hint="1–28" error={day && !(d >= 1 && d <= 28) ? "1–28" : undefined}><Input id="cm-day" inputMode="numeric" value={day} onChange={(e) => setDay(e.target.value)} /></Field>
         <Field htmlFor="cm-start" label="From"><Input id="cm-start" type="date" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
         <Field htmlFor="cm-beh" label="Cost behaviour">
           <Select id="cm-beh" value={behaviour} onChange={(e) => setBehaviour(e.target.value as CostBehaviour)}>
-            <option value="FIXED">Fixed</option>
-            <option value="VARIABLE">Variable</option>
+            <option value="FIXED"><UiText>Fixed</UiText></option>
+            <option value="VARIABLE"><UiText>Variable</UiText></option>
           </Select>
         </Field>
         <Field htmlFor="cm-from" label="Usually paid from">
@@ -296,9 +297,9 @@ function CommitmentModal({ onClose, onDone }: { onClose: () => void; onDone: () 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="liquid p-4">
-      <dt className="text-sm text-fg-muted">{label}</dt>
+      <dt className="text-sm text-fg-muted"><UiText>{label}</UiText></dt>
       <dd className="text-xl font-semibold tabular-nums tracking-tight text-fg">{value}</dd>
-      {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
+      {hint && <dd className="text-xs text-fg-muted"><UiText>{hint}</UiText></dd>}
     </div>
   );
 }

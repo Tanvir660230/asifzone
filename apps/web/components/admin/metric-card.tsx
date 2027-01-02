@@ -46,7 +46,7 @@ export function MetricCard({ label, value, detail, trendPct, trendLabel, sparkli
     >
       <div className="flex items-start gap-1.5">
         {tone === "attention" && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-warning-solid" aria-hidden />}
-        <p className="line-clamp-2 text-sm font-medium text-fg-muted">{label}</p>
+        <p className="line-clamp-2 text-sm font-medium text-fg-muted"><UiText>{label}</UiText></p>
         {interactive && <ChevronRight size={14} className="ml-auto mt-0.5 shrink-0 text-line-strong transition-colors group-hover:text-fg-muted" aria-hidden />}
       </div>
       <div className="mt-2 flex items-end justify-between gap-3">
@@ -59,11 +59,11 @@ export function MetricCard({ label, value, detail, trendPct, trendLabel, sparkli
             <span className={cn("inline-flex items-center gap-0.5 font-semibold", up ? "text-success-fg" : "text-danger-fg")}>
               {up ? <TrendingUp size={13} aria-hidden /> : <TrendingDown size={13} aria-hidden />}
               {Math.abs(trendPct!).toFixed(0)}%
-              <span className="sr-only">{up ? "up" : "down"}</span>
+              <span className="sr-only"><UiText>{up ? "up" : "down"}</UiText></span>
             </span>
           )}
           {hasTrend && trendLabel && <span>{trendLabel}</span>}
-          {detail && <span className="line-clamp-2 min-w-0 sm:line-clamp-none sm:truncate">{detail}</span>}
+          {detail && <span className="line-clamp-2 min-w-0 sm:line-clamp-none sm:truncate"><UiText>{detail}</UiText></span>}
         </div>
       )}
     </div>

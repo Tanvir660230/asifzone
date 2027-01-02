@@ -40,11 +40,11 @@ describe("the console in Bangla", () => {
     const code = plain([join(WEB, "app", "admin"), join(WEB, "components"), join(WEB, "lib"), join(WEB, "..", "..", "packages", "shared", "src"), join(WEB, "..", "api", "src")].flatMap(files).map((f) => readFileSync(f, "utf8")).join("\n"));
     // A sentence with figures is put together in code (`${plural(n, "item")} waiting`), so only its words can be looked for.
     const has = (w: string) => code.includes(w) || (w.endsWith("s") && code.includes(w.slice(0, -1)));
-    const said = (k: string) => (/\{n\d*\}/.test(k) ? k.replace(/\{n\d*\}/g, " ").split(/[\s,:]+/).every(has) : code.includes(k));
+    const said = (k: string) => (/\{(?:n\d*|[a-z])\}/.test(k) ? k.replace(/\{(?:n\d*|[a-z])\}/g, " ").split(/[\s,:]+/).every(has) : code.includes(k));
     expect(Object.keys(BN).filter((k) => !said(k))).toEqual([]);
   });
   it("keeps every figure of a sentence", () => {
-    const figures = (x: string) => (x.match(/\{n\d*\}/g) ?? []).sort();
+    const figures = (x: string) => (x.match(/\{(?:n\d*|[a-z])\}/g) ?? []).sort();
     for (const [en, bn] of Object.entries(BN)) expect(figures(bn), en).toEqual(figures(en));
   });
 });
