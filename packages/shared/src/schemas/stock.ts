@@ -63,8 +63,9 @@ export const stockPurchaseSchema = z
     lines: z.array(stockPurchaseLineSchema).min(1).max(100).refine(onceEach, "Each item once — add the quantities together"),
     /** Total quantity on the supplier's invoice or receipt, in the units the bill uses (10 litre counts 10, not 10,000 ml),
      * typed from the document: the lines must add up to it, so a size typed into the wrong row or a missing size is caught
-     * before anything is written (inventory recovery F-c; docs/MATERIALS_PURCHASING.md §2). */
-    documentTotal: z.number().positive().max(100_000_000).refine(fourDecimals, "At most 4 decimals"),
+     * before anything is written (inventory recovery F-c; docs/MATERIALS_PURCHASING.md §2). Left out when the store doesn't
+     * ask for it (bill-check.ts; the services refuse a missing one it does ask for). */
+    documentTotal: z.number().positive().max(100_000_000).refine(fourDecimals, "At most 4 decimals").optional().nullable(),
     extras: z.array(z.object({ description: z.string().trim().min(1).max(120), amount: positive })).max(20).default([]),
     extrasMethod: z.enum(EXTRAS_METHODS).default("VALUE"),
     /** Who pays what is paid today (the part of the goods paid now, and the extras). Not needed when nothing is paid today. */
@@ -92,7 +93,7 @@ export const stockPurchaseSchema = z
   })
   .superRefine((p, ctx) => {
     const entered = p.lines.reduce((s, l) => s + tenThousandths(billQuantityOf(l)), 0);
-    if (entered !== tenThousandths(p.documentTotal)) {
+    if (p.documentTotal != null && entered !== tenThousandths(p.documentTotal)) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["documentTotal"], message: `The lines add up to ${entered / 10_000} units but the document says ${p.documentTotal} — check each size before saving` });
     }
   });
@@ -110,13 +111,13 @@ export const stockOrderSchema = z
     reference: optionalText(100),
     note: optionalText(500),
     lines: z.array(stockPurchaseLineSchema).min(1).max(100).refine(onceEach, "Each item once — add the quantities together"),
-    documentTotal: z.number().positive().max(100_000_000).refine(fourDecimals, "At most 4 decimals"),
+    documentTotal: z.number().positive().max(100_000_000).refine(fourDecimals, "At most 4 decimals").optional().nullable(),
   })
   .refine((o) => o.lines.every((l) => !l.damaged), { message: "Nothing has arrived yet — damaged units are entered with the delivery", path: ["lines"] })
   .refine((o) => !o.expectedDate || !o.date || o.expectedDate >= o.date, { message: "Expected after the order date", path: ["expectedDate"] })
   .superRefine((o, ctx) => {
     const entered = o.lines.reduce((s, l) => s + tenThousandths(billQuantityOf(l)), 0);
-    if (entered !== tenThousandths(o.documentTotal)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["documentTotal"], message: `The lines add up to ${entered / 10_000} but the order says ${o.documentTotal}` });
+    if (o.documentTotal != null && entered !== tenThousandths(o.documentTotal)) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["documentTotal"], message: `The lines add up to ${entered / 10_000} but the order says ${o.documentTotal}` });
   });
 export type StockOrderInput = z.input<typeof stockOrderSchema>;
 

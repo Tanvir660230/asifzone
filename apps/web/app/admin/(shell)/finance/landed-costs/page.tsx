@@ -48,7 +48,7 @@ export default function LandedCostsPage() {
       className="space-y-6 max-sm:space-y-4"
     >
       {list.isLoading && <Skeleton className="h-32 w-full" />}
-      {list.isError && <Alert variant="danger" title="Landed costs couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
+      {list.isError && <Alert variant="danger" loadFailed title="Landed costs couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
       {list.data && business.data && list.data.landedCosts.length === 0 && (
         <SetupChecklist
           title="Before the first landed cost"

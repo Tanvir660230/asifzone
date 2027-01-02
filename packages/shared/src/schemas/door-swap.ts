@@ -7,7 +7,8 @@ export const EXCHANGE_REASONS = ["CUSTOMER_SIZE", "CUSTOMER_COLOR", "WRONG_ITEM_
 export type ExchangeReasonValue = (typeof EXCHANGE_REASONS)[number];
 /** Our fault: the exchange is free and needs a note saying what proves it. */
 export const EXCHANGE_OUR_FAULT: readonly ExchangeReasonValue[] = ["WRONG_ITEM_SENT", "DEFECT"];
-/** Days after delivery an exchange is accepted without an override reason. */
+/** Days after delivery an exchange is accepted without an override reason, until the store sets its own
+ * (Settings › Orders & delivery › Exchanges: StoreSetting.exchangeDaysCustomer / exchangeDaysOurs). */
 export const EXCHANGE_WINDOW_DAYS = { customer: 3, ours: 7 } as const;
 export const EXCHANGE_REASON_LABEL: Record<ExchangeReasonValue, string> = {
   CUSTOMER_SIZE: "Customer's size change",

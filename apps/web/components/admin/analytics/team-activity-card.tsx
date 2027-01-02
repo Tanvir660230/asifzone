@@ -7,7 +7,7 @@ import { EmptyState, ErrorState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableCell, TableContainer, TableHead, TableHeaderCell, TableRow } from "@/components/ui/table";
 import * as analyticsApi from "@/lib/api/admin-analytics";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, orderStatusLabel } from "@/lib/format";
 
 function minutes(m: number | null) {
   if (m === null) return "—";
@@ -24,7 +24,7 @@ function minutes(m: number | null) {
 export function TeamActivityCard({ days }: { days?: number }) {
   const q = useQuery({ queryKey: ["bi-team-activity", days], queryFn: () => analyticsApi.getTeamActivity(days), staleTime: 60_000 });
   const cols = ["confirmed", "cancelled", "packed", "shipped", "delivered", "returned"] as const;
-  const LABEL: Record<(typeof cols)[number], string> = { confirmed: "Confirmed", cancelled: "Cancelled", packed: "Packed", shipped: "Shipped", delivered: "Delivered", returned: "Returned" };
+  const LABEL: Record<(typeof cols)[number], string> = { confirmed: orderStatusLabel("CONFIRMED"), cancelled: orderStatusLabel("CANCELLED"), packed: orderStatusLabel("PACKED"), shipped: orderStatusLabel("SHIPPED"), delivered: orderStatusLabel("DELIVERED"), returned: orderStatusLabel("RETURNED") };
 
   return (
     <Card data-testid="team-activity">

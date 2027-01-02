@@ -1,6 +1,6 @@
 import { DISPLAY_LOCALE, currencySymbol, formatDate as formatZonedDate, formatDateTime, formatMoney, formatTime } from "@clothing-brand/shared";
 import { getStoreConfig } from "./store-config";
-import { statusOf, TONE_BADGE_VARIANT, TONE_PILL_CLASS, TONE_TEXT_CLASS } from "./status";
+import { ownStatusName, statusOf, TONE_BADGE_VARIANT, TONE_PILL_CLASS, TONE_TEXT_CLASS } from "./status";
 
 /** A store amount in the store currency ("৳1,500" for BDT, "$1,500.25" for USD). `currency` overrides it for an amount that
  * carries its own (e.g. a product's server-resolved `pricing.currency` in a server component). */
@@ -169,14 +169,20 @@ export function orderStatusBadgeClass(status: string): string {
   return TONE_PILL_CLASS[statusOf("order", status).tone];
 }
 
+/** What the console calls an order status: the store's own name for it, or the built-in one. */
 export function orderStatusLabel(status: string): string {
+  return ownStatusName(status) ?? statusOf("order", status).label;
+}
+
+/** What a customer reads for it: always the built-in words, never a name staff gave it for themselves. */
+export function customerOrderStatusLabel(status: string): string {
   return statusOf("order", status).label;
 }
 
 /** Short label for fixed-size status pills (admin orders list), where the full label would wrap. */
 export function orderStatusShortLabel(status: string): string {
   const entry = statusOf("order", status);
-  return entry.short ?? entry.label;
+  return ownStatusName(status) ?? entry.short ?? entry.label;
 }
 
 /** A Steadfast `delivery_status` — colour, plain-language label and explanation — from the status registry

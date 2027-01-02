@@ -76,7 +76,7 @@ export default function FinanceCenterPage() {
 }
 
 function LoadError({ what, error, retry }: { what: string; error: unknown; retry: () => void }) {
-  return <Alert variant="danger" title={`${what} couldn't be loaded`} action={<Button size="sm" variant="outline" onClick={retry}>Retry</Button>}>{getErrorMessage(error, "")}</Alert>;
+  return <Alert variant="danger" loadFailed title={`${what} couldn't be loaded`} action={<Button size="sm" variant="outline" onClick={retry}>Retry</Button>}>{getErrorMessage(error, "")}</Alert>;
 }
 
 // ── summary ───────────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -14,6 +14,7 @@ import { publicRuntimeConfig } from "@/lib/runtime-config";
 import { formatDuration } from "@/lib/format";
 import { useBiDateRange } from "@/components/admin/bi-date-range-context";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
+import { UiText } from "@/components/ui/ui-text";
 
 function countryName(code: string): string {
   try {
@@ -314,7 +315,7 @@ export default function VisitorAnalyticsPage() {
                 <tbody>
                   {recentSessions.sessions.map((s) => (
                     <tr key={s.sessionId} className="border-b border-surface-muted last:border-0">
-                      <td className="py-2 pr-4 text-fg-muted">{timeAgo(s.startedAt)}</td>
+                      <td className="py-2 pr-4 text-fg-muted"><UiText>{timeAgo(s.startedAt)}</UiText></td>
                       <td className="py-2 pr-4 font-mono text-xs text-fg-muted">{s.visitorId ? s.visitorId.slice(0, 8) : "—"}</td>
                       <td className="max-w-[180px] truncate py-2 pr-4 text-fg">{s.entryPath}</td>
                       <td className="max-w-[180px] truncate py-2 pr-4 text-fg">{s.exitPath}</td>

@@ -1,7 +1,8 @@
 import { apiFetch } from "../api-client";
 
 /** My work (apps/api/src/modules/tasks): follow-ups with an owner and a due day, on a record or on nothing. */
-export type TaskSubjectType = "ORDER" | "CUSTOMER" | "SUPPLIER";
+/** PRODUCT and LEAD are put there by a rule (docs/RULES.md). */
+export type TaskSubjectType = "ORDER" | "CUSTOMER" | "SUPPLIER" | "PRODUCT" | "LEAD";
 export type TaskWhen = "today" | "tomorrow" | "next_week";
 
 export interface WorkTask {
@@ -72,9 +73,12 @@ export const reopenTask = (id: string) => apiFetch<WorkTask>(`/api/tasks/${id}/r
 export const deleteTask = (id: string) => apiFetch<void>(`/api/tasks/${id}`, { method: "DELETE" });
 
 /** Where a task's record lives in the admin. */
-export function taskSubjectHref(t: Pick<WorkTask, "subjectType" | "subjectId">): string | null {
+export function taskSubjectHref(t: Pick<WorkTask, "subjectType" | "subjectId" | "subjectLabel">): string | null {
   if (!t.subjectType || !t.subjectId) return null;
   if (t.subjectType === "ORDER") return `/admin/orders/${t.subjectId}`;
   if (t.subjectType === "CUSTOMER") return `/admin/customers/${t.subjectId}`;
+  // Stock is found by the product's name, as somebody would search it.
+  if (t.subjectType === "PRODUCT") return `/admin/stock?q=${encodeURIComponent(t.subjectLabel ?? "")}`;
+  if (t.subjectType === "LEAD") return `/admin/orders/incomplete?open=${t.subjectId}`;
   return `/admin/finance/payables/${t.subjectId}`;
 }

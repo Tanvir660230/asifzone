@@ -1,0 +1,71 @@
+import { test, expect, type Page } from "@playwright/test";
+
+// The console in Bangla (docs/ADMIN_LANGUAGE.md): one person picks it in their own menu, it is there from the first paint
+// on the next page, and English is one tap away again. Put back to English at the end.
+
+const adminEmail = process.env.SEED_ADMIN_EMAIL ?? "admin@example.com";
+const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "ChangeMe123!";
+const apiBase = process.env.E2E_API_URL ?? "http://localhost:4000";
+const NAV = { timeout: 90_000, waitUntil: "domcontentloaded" as const };
+
+async function login(page: Page) {
+  await page.goto("/admin/login", NAV);
+  await expect(async () => {
+    await page.getByLabel("Email").fill(adminEmail);
+    await page.getByLabel("Password").fill(adminPassword);
+    await page.waitForTimeout(500);
+    await expect(page.getByLabel("Email")).toHaveValue(adminEmail, { timeout: 500 });
+  }).toPass({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/dashboard/, NAV);
+}
+
+async function setLanguage(page: Page, language: "en" | "bn") {
+  const csrf = (await page.context().cookies()).find((c) => c.name === "csrf_token")?.value;
+  return page.request.put(`${apiBase}/api/v1/admin/language`, { data: { language }, headers: csrf ? { "X-CSRF-Token": csrf } : {} });
+}
+
+test("a person reads their own console in Bangla, and goes back to English", async ({ page }) => {
+  test.setTimeout(240_000);
+  await login(page);
+  await setLanguage(page, "en");
+  try {
+    await page.goto("/admin/orders", NAV);
+    const account = page.getByRole("button", { name: /^Account/ }).filter({ visible: true });
+    await expect(account).toBeVisible(NAV);
+    await expect(async () => {
+      await account.click();
+      await expect(page.getByRole("button", { name: "বাংলা" })).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 60_000 });
+    await page.getByRole("button", { name: "বাংলা" }).click();
+    await expect(page.getByRole("link", { name: "সব অর্ডার" }).first()).toBeVisible(NAV);
+
+    // The server already writes the next page in Bangla.
+    const html = await (await page.request.get("/admin/orders")).text();
+    expect(html).toContain("অর্ডার");
+    await page.goto("/admin/orders/new", NAV);
+    await expect(page.getByRole("heading", { name: "নতুন অর্ডার", level: 1 })).toBeVisible(NAV);
+    await expect(page.getByLabel("ফোন", { exact: true })).toBeVisible(NAV);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+
+    // What these two show whatever the store holds: a store with no customers or leads hides the rest.
+    await page.goto("/admin/orders/incomplete", NAV);
+    await expect(page.getByRole("heading", { name: "অসম্পূর্ণ অর্ডার" }).first()).toBeVisible(NAV);
+    await page.goto("/admin/customers", NAV);
+    await expect(page.getByPlaceholder("নাম, ফোন, ইমেইল বা অর্ডার")).toBeVisible(NAV);
+    // A sentence with a figure or a date in it: "Last counted 2 Jan 2027", "0 free to sell".
+    await page.goto("/admin/stock", NAV);
+    await expect(page.getByTestId("stock-summary")).toHaveText(/শেষ গোনা \d|এখনও গোনা হয়নি/, NAV);
+    await expect(page.getByTestId("stock-glance-pieces")).toContainText(/\dটা বিক্রি করা যাবে/, NAV);
+    await page.goto("/admin/orders/new", NAV);
+
+    await expect(async () => {
+      await account.click();
+      await expect(page.getByRole("button", { name: "English" })).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 60_000 });
+    await page.getByRole("button", { name: "English" }).click();
+    await expect(page.getByRole("heading", { name: "New order", level: 1 })).toBeVisible(NAV);
+  } finally {
+    expect((await setLanguage(page, "en")).ok()).toBe(true);
+  }
+});

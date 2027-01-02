@@ -1,6 +1,7 @@
 import { Alert } from "@/components/ui/alert";
 import type { StockProblem } from "@/lib/api/stock";
 import { formatPrice } from "@/lib/format";
+import { UiText } from "@/components/ui/ui-text";
 
 /** A refused or failed entry: what happened and what to do. Not enough money shows the balance against what is needed. */
 export function ProblemAlert({ problem }: { problem: StockProblem }) {
@@ -10,10 +11,10 @@ export function ProblemAlert({ problem }: { problem: StockProblem }) {
         {problem.funds ? (
           <>
             <dl className="mt-1 grid max-w-xs grid-cols-[auto_auto] gap-x-6 gap-y-0.5 tabular-nums">
-              <dt>In the account</dt><dd className="text-right">{formatPrice(problem.funds.balance)}</dd>
-              <dt>This needs</dt><dd className="text-right font-semibold">{formatPrice(problem.funds.needed)}</dd>
+              <dt><UiText>In the account</UiText></dt><dd className="text-right">{formatPrice(problem.funds.balance)}</dd>
+              <dt><UiText>This needs</UiText></dt><dd className="text-right font-semibold">{formatPrice(problem.funds.needed)}</dd>
             </dl>
-            <p className="mt-1.5">Top it up, or pay from another account.</p>
+            <p className="mt-1.5"><UiText>Top it up, or pay from another account.</UiText></p>
           </>
         ) : (
           <p>{problem.detail}</p>

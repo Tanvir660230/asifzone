@@ -55,7 +55,7 @@ function Forecast() {
   const [weeks, setWeeks] = useState(13);
   const q = useQuery({ queryKey: financeApi.budgetKeys.forecast(weeks), queryFn: () => financeApi.getCashForecast(weeks) });
   if (q.isLoading) return <Skeleton className="h-64 w-full" />;
-  if (q.isError || !q.data) return <Alert variant="danger" title="The forecast couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
+  if (q.isError || !q.data) return <Alert variant="danger" loadFailed title="The forecast couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
   const f = q.data;
   return (
     <div className="space-y-4">
@@ -128,7 +128,7 @@ function Budgets({ canEdit }: { canEdit: boolean }) {
   const [editing, setEditing] = useState<BudgetRow | "new" | null>(null);
   const refresh = () => void queryClient.invalidateQueries({ queryKey: financeApi.budgetKeys.list() });
   if (list.isLoading) return <Skeleton className="h-48 w-full" />;
-  if (list.isError) return <Alert variant="danger" title="Budgets couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>;
+  if (list.isError) return <Alert variant="danger" loadFailed title="Budgets couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>;
   const d = one.data;
   return (
     <div className="space-y-4">

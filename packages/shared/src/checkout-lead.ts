@@ -76,6 +76,8 @@ export const recordCheckoutLeadActionSchema = z
   .object({
     action: z.enum(CHECKOUT_LEAD_ACTIONS),
     reason: z.enum(CHECKOUT_LEAD_REASONS).optional(),
+    /** Which of the store's reasons was tapped (reason-lists.ts). */
+    reasonId: z.string().max(40).optional(),
     note: optionalText(500),
     callAt: z.coerce.date().optional(),
   })
@@ -115,6 +117,8 @@ export interface CheckoutLeadDto {
   status: CheckoutLeadStatus;
   outcome: CheckoutLeadOutcome | null;
   reason: CheckoutLeadReason | null;
+  /** The store's own words for it, as they were when it was picked. */
+  reasonLabel?: string | null;
   attempts: number;
   note: string | null;
   nextCallAt: string;
@@ -184,7 +188,8 @@ export interface CheckoutLeadSummary {
   notInterested: number;
   unreached: number;
   open: number;
-  reasons: Array<{ reason: CheckoutLeadReason; count: number }>;
+  /** By what each reason counts as; `own` names the store's own reasons inside it. */
+  reasons: Array<{ reason: CheckoutLeadReason; count: number; own?: Array<{ label: string; count: number }> }>;
   /** Where the leads came from — checkout, or each landing page — and how many of them ordered after all. */
   bySource: Array<{ source: CheckoutLeadSource; landingSlug: string | null; captured: number; ordered: number; orderedValue: number }>;
   /** The same leads by where the shopper came from (their visit's source, as an order's): Facebook, TikTok, Google…;

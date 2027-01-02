@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 interface RecordPageProps {
   /** Where the record's list lives ("Purchase orders"). The shell shows the way back (the top bar's breadcrumb on
@@ -57,8 +58,8 @@ export function RecordSection({ title, description, action, children, className,
     <section className={cn("space-y-2", className)} {...rest}>
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="ui-subheading">{title}</h2>
-          {description && <p className="mt-0.5 text-sm text-fg-muted">{description}</p>}
+          <h2 className="ui-subheading"><UiText>{title}</UiText></h2>
+          {description && <p className="mt-0.5 text-sm text-fg-muted"><UiText>{description}</UiText></p>}
         </div>
         {action}
       </div>

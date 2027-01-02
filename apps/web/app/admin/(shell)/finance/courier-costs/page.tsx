@@ -31,8 +31,10 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as api from "@/lib/api/courier-costs";
 import type { Shipment } from "@/lib/api/courier-costs";
 import { formatPrice, formatStoreDateTime, countLabel } from "@/lib/format";
+import { FilterChip } from "@/components/admin/filters";
 import { cn } from "@/lib/utils";
 import { PermissionState } from "@/components/admin/permission-state";
+import { UiText } from "@/components/ui/ui-text";
 
 type Filters = Partial<ShipmentReportQuery>;
 type Attention = NonNullable<ShipmentReportQuery["attention"]>;
@@ -51,9 +53,9 @@ const ATTENTION: Array<{ key: Attention; label: string; count: keyof api.Shipmen
 function Figure({ label, value, sub, tone }: { label: string; value: number; sub?: React.ReactNode; tone?: "attention" }) {
   return (
     <div className="min-w-0">
-      <p className="text-xs font-medium text-fg-subtle">{label}</p>
+      <p className="text-xs font-medium text-fg-subtle"><UiText>{label}</UiText></p>
       <p className={cn("mt-1 text-xl font-semibold tracking-tight tabular-nums text-fg", tone === "attention" && value > 0 && "text-warning-fg")}>{formatPrice(value)}</p>
-      {sub && <p className="mt-0.5 text-xs text-fg-muted">{sub}</p>}
+      {sub && <p className="mt-0.5 text-xs text-fg-muted"><UiText>{sub}</UiText></p>}
     </div>
   );
 }
@@ -109,23 +111,23 @@ export default function CourierCostsPage() {
           {/* Phones show dates and search; the rest behind "More filters". */}
           <div className={cn("contents", !moreFilters && "max-md:hidden")}>
           <Select aria-label="Leg" value={filters.type ?? ""} onChange={(e) => set({ type: (e.target.value || undefined) as Filters["type"] })}>
-            <option value="">All legs</option>
+            <option value=""><UiText>All legs</UiText></option>
             {SHIPMENT_TYPES.map((s) => <option key={s} value={s}>{SHIPMENT_TYPE_LABEL[s]}</option>)}
           </Select>
           <Select aria-label="Courier" value={filters.courier ?? ""} onChange={(e) => set({ courier: e.target.value || undefined })}>
-            <option value="">All couriers</option>
+            <option value=""><UiText>All couriers</UiText></option>
             {d?.options.couriers.map((c) => <option key={c} value={c}>{c}</option>)}
           </Select>
           <Select aria-label="Zone" value={filters.zone ?? ""} onChange={(e) => set({ zone: e.target.value || undefined })}>
-            <option value="">All zones</option>
+            <option value=""><UiText>All zones</UiText></option>
             {d?.options.zones.map((z) => <option key={z} value={z}>{z}</option>)}
           </Select>
           <Select aria-label="Parcel status" value={filters.operationalStatus ?? ""} onChange={(e) => set({ operationalStatus: (e.target.value || undefined) as Filters["operationalStatus"] })}>
-            <option value="">Parcel status</option>
+            <option value=""><UiText>Parcel status</UiText></option>
             {SHIPMENT_OPERATIONAL_STATUSES.map((s) => <option key={s} value={s}>{SHIPMENT_OPERATIONAL_STATUS_LABEL[s]}</option>)}
           </Select>
           <Select aria-label="Money status" value={filters.financialStatus ?? ""} onChange={(e) => set({ financialStatus: (e.target.value || undefined) as Filters["financialStatus"] })}>
-            <option value="">Money status</option>
+            <option value=""><UiText>Money status</UiText></option>
             {SHIPMENT_FINANCIAL_STATUSES.map((s) => <option key={s} value={s}>{SHIPMENT_FINANCIAL_STATUS_LABEL[s]}</option>)}
           </Select>
           </div>
@@ -134,60 +136,49 @@ export default function CourierCostsPage() {
           </form>
         </div>
         <button type="button" className="mt-2 mr-4 inline-flex items-center gap-1 text-xs font-medium text-fg-muted hover:text-fg md:hidden" aria-expanded={moreFilters} onClick={() => setMoreFilters((v) => !v)}>
-          {moreFilters ? "Fewer filters" : "More filters"}
+          <UiText>{moreFilters ? "Fewer filters" : "More filters"}</UiText>
         </button>
         {active && (
           <button type="button" className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-fg-muted hover:text-fg" onClick={() => { setSearch(""); setFilters({ page: 1, pageSize: 25 }); }}>
-            <X size={12} aria-hidden="true" /> Clear filters
+            <X size={12} aria-hidden="true" /> <UiText>Clear filters</UiText>
           </button>
         )}
       </Card>
 
       {q.isLoading && <Skeleton className="h-48 w-full" />}
-      {q.isError && <Alert variant="danger" title="Courier costs couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
+      {q.isError && <Alert variant="danger" loadFailed title="Courier costs couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
 
       {d && t && (
         <>
           <Card className="space-y-5 p-4 sm:p-5" aria-label="Summary">
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-              <Figure label="Confirmed courier expense" value={t.confirmedExpense} sub={<>Deliveries {formatPrice(t.deliveries)} · refusals & returns {formatPrice(t.returns)} · exchanges {formatPrice(t.exchanges)}</>} />
-              <Figure label="Customers paid riders (verified)" value={t.verifiedContribution} sub={<>Reported {formatPrice(t.reportedContribution)} — paid to the courier, not the shop</>} />
-              <Figure label="Uncovered courier cost" value={t.uncovered} tone="attention" sub={<>Business bears {formatPrice(t.absorbed)} · receivable {formatPrice(t.receivable)} · not decided {formatPrice(t.undecidedUncovered)}</>} />
+              <Figure label="Confirmed courier expense" value={t.confirmedExpense} sub={<><UiText>Deliveries {formatPrice(t.deliveries)} · refusals & returns {formatPrice(t.returns)} · exchanges {formatPrice(t.exchanges)}</UiText></>} />
+              <Figure label="Customers paid riders (verified)" value={t.verifiedContribution} sub={<><UiText>Reported {formatPrice(t.reportedContribution)} — paid to the courier, not the shop</UiText></>} />
+              <Figure label="Uncovered courier cost" value={t.uncovered} tone="attention" sub={<><UiText>Business bears {formatPrice(t.absorbed)} · receivable {formatPrice(t.receivable)} · not decided {formatPrice(t.undecidedUncovered)}</UiText></>} />
             </div>
             <div className="flex flex-wrap gap-x-6 gap-y-1 border-t border-line-subtle pt-3 text-xs text-fg-muted">
-              <span>Excess awaiting review <span className="font-medium tabular-nums text-fg">{formatPrice(t.excessAwaitingReview)}</span></span>
+              <span><UiText>Excess awaiting review</UiText> <span className="font-medium tabular-nums text-fg">{formatPrice(t.excessAwaitingReview)}</span></span>
               <span>Charges entered, not verified <span className="font-medium tabular-nums text-fg">{formatPrice(t.unconfirmedCharges)}</span> (not counted above)</span>
-              {t.provisionalUncovered > 0 && <span>Uncovered on unverified figures <span className="font-medium tabular-nums text-fg">{formatPrice(t.provisionalUncovered)}</span></span>}
-              <span>{d.counts.total} leg{d.counts.total === 1 ? "" : "s"}</span>
+              {t.provisionalUncovered > 0 && <span><UiText>Uncovered on unverified figures</UiText> <span className="font-medium tabular-nums text-fg">{formatPrice(t.provisionalUncovered)}</span></span>}
+              <span><UiText>{d.counts.total} leg{d.counts.total === 1 ? "" : "s"}</UiText></span>
             </div>
           </Card>
 
-          <section aria-label="Needs attention" className="flex flex-wrap gap-2">
+          <section aria-label="Needs attention" className="flex flex-wrap gap-1">
             {ATTENTION.map((a) => {
               const n = d.counts[a.count];
               const on = filters.attention === a.key;
               return (
-                <button
-                  key={a.key}
-                  type="button"
-                  aria-pressed={on}
-                  disabled={!n && !on}
-                  onClick={() => set({ attention: on ? undefined : a.key })}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-40",
-                    on ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-fg hover:border-line-strong",
-                  )}
-                >
+                <FilterChip key={a.key} on={on} count={n} disabled={!n && !on} onClick={() => set({ attention: on ? undefined : a.key })}>
                   {a.label}
-                  <span className={cn("tabular-nums", on ? "text-accent-fg/80" : "text-fg-subtle")}>{n}</span>
-                </button>
+                </FilterChip>
               );
             })}
           </section>
 
           {/* Phones: a list of cards. */}
           <ul className="space-y-2 sm:hidden" aria-label="Shipment legs">
-            {d.items.length === 0 && <li className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-fg-muted max-sm:px-4 max-sm:py-5">No legs match these filters.</li>}
+            {d.items.length === 0 && <li className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-fg-muted max-sm:px-4 max-sm:py-5"><UiText>No legs match these filters.</UiText></li>}
             {d.items.map((s) => (
               <li key={s.id}>
                 <button type="button" onClick={() => setOpen({ shipmentId: s.id, orderId: s.order.id })} className="ui-card w-full space-y-1.5 p-3 text-left">
@@ -197,8 +188,8 @@ export default function CourierCostsPage() {
                   </div>
                   <p className="text-xs text-fg-muted">{legTitle(s.type, s.operationalStatus)} · {s.courier}{s.consignmentId ? ` · ${s.consignmentId}` : ""}</p>
                   <p className="text-xs text-fg-muted">
-                    Charge <Amount value={s.actualCharge} provisional={s.figures.confirmedCharge === null} className="font-medium text-fg" />
-                    {s.figures.contributionApplies && <> · uncovered <Amount value={s.figures.uncovered} provisional={s.figures.provisional} className="font-medium text-fg" /></>}
+                    <UiText>Charge</UiText> <Amount value={s.actualCharge} provisional={s.figures.confirmedCharge === null} className="font-medium text-fg" />
+                    {s.figures.contributionApplies && <> <UiText>· uncovered</UiText> <Amount value={s.figures.uncovered} provisional={s.figures.provisional} className="font-medium text-fg" /></>}
                   </p>
                 </button>
               </li>
@@ -220,12 +211,12 @@ export default function CourierCostsPage() {
                 </tr>
               </TableHead>
               <tbody>
-                {d.items.length === 0 && <TableMessageRow colSpan={7}>No legs match these filters.</TableMessageRow>}
+                {d.items.length === 0 && <TableMessageRow colSpan={7}><UiText>No legs match these filters.</UiText></TableMessageRow>}
                 {d.items.map((s: Shipment) => (
                   <TableRow key={s.id} interactive onClick={() => setOpen({ shipmentId: s.id, orderId: s.order.id })}>
                     <TableCell>
                       <Link href={`/admin/orders/${s.order.id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-fg hover:underline">{s.order.orderNumber}</Link>
-                      <p className="text-xs text-fg-subtle">{s.completedAt ? formatStoreDateTime(s.completedAt) : "In progress"}</p>
+                      <p className="text-xs text-fg-subtle"><UiText>{s.completedAt ? formatStoreDateTime(s.completedAt) : "In progress"}</UiText></p>
                     </TableCell>
                     <TableCell>
                       <p className="text-sm text-fg">{legTitle(s.type, s.operationalStatus)}</p>
@@ -243,7 +234,7 @@ export default function CourierCostsPage() {
           </TableContainer>
           <Pagination page={d.page} totalPages={Math.ceil(d.total / d.pageSize)} onChange={(page) => setFilters((f) => ({ ...f, page }))} />
           <p className="text-xs text-fg-muted">
-            Grey amounts aren&apos;t verified yet and never count as confirmed expense. Customer contributions went to the courier&apos;s rider — they are not sales or cash received. Steadfast reports charges per payout only; &ldquo;Check Steadfast payouts&rdquo; confirms charges where a payout&apos;s total proves them.
+            <UiText>Grey amounts aren&apos;t verified yet and never count as confirmed expense. Customer contributions went to the courier&apos;s rider — they are not sales or cash received. Steadfast reports charges per payout only; &ldquo;Check Steadfast payouts&rdquo; confirms charges where a payout&apos;s total proves them.</UiText>
           </p>
         </>
       )}

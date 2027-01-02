@@ -215,6 +215,7 @@ export default function SmsNotificationsPage() {
               <p className="mt-0.5 text-xs text-fg-subtle">{t.helpText}</p>
               <Textarea
                 className="mt-2"
+                aria-label={`${t.label} SMS`}
                 rows={4}
                 maxLength={320}
                 placeholder={DEFAULT_CUSTOMER_SMS_TEMPLATES[t.touchpoint]}

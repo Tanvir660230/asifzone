@@ -2,6 +2,7 @@ import { ShoppingBag, TrendingDown, TrendingUp } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Sparkline } from "@/components/admin/sparkline";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 interface HeroRevenueCardProps {
   value: string;
@@ -35,7 +36,7 @@ export function HeroRevenueCard({
   return (
     <Card className={cn("flex flex-col justify-between p-6 sm:p-7 max-sm:px-4 max-sm:py-5", className)}>
       <div className="flex items-start justify-between gap-3">
-        <p className="text-sm font-medium text-fg-muted">{label}</p>
+        <p className="text-sm font-medium text-fg-muted"><UiText>{label}</UiText></p>
         {hasTrend && (
           <span className={cn("flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold", isUp ? "text-success-fg" : "text-danger-fg")}>
             {isUp ? <TrendingUp size={13} aria-hidden /> : <TrendingDown size={13} aria-hidden />}
