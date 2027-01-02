@@ -29,6 +29,7 @@ import { courierStatusBadgeClass, courierStatusDescription, courierStatusLabel, 
 import { idempotencyKeyFor, settleIdempotencyKey } from "@/lib/idempotency";
 import { cn } from "@/lib/utils";
 import { PermissionState } from "@/components/admin/permission-state";
+import { UiText } from "@/components/ui/ui-text";
 
 /** Owner's books §3.6: the courier's side of the books on one page — what the books expect from Steadfast next to its own
  * balance, payouts to bring in and post, and the parcels that need a look (unpaid, stuck, status mismatch, partial). */
@@ -52,8 +53,8 @@ function UnpaidReminder() {
   return (
     <Card className="flex flex-wrap items-end justify-between gap-3 p-4" data-testid="unpaid-reminder">
       <p className="min-w-0 max-w-prose text-sm text-fg-muted">
-        <span className="block font-medium text-fg">Home reminder: {snoozed ? `snoozed until ${formatBookDate(snoozed)}` : "on"}</span>
-        Parcels delivered and not yet paid out by Steadfast show on Home until they are. Snooze it while you chase them.
+        <span className="block font-medium text-fg"><UiText>{snoozed ? `Home reminder: snoozed until ${formatBookDate(snoozed)}` : "Home reminder: on"}</UiText></span>
+        <UiText>Parcels delivered and not yet paid out by Steadfast show on Home until they are. Snooze it while you chase them.</UiText>
       </p>
       {snoozed ? (
         <Button size="sm" variant="outline" loading={save.isPending} onClick={() => save.mutate(null)}>Show again</Button>
@@ -98,7 +99,7 @@ export default function CourierCheckPage() {
     <ListPage title="Steadfast check" description="What Steadfast should hold for you, next to what it says it holds — and every parcel that needs a look." className="space-y-6 max-sm:space-y-4">
       {can("finance.configure") && <UnpaidReminder />}
       {rec.isLoading && <Skeleton className="h-40 w-full" />}
-      {rec.isError && <Alert variant="danger" title="The courier check couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => rec.refetch()}>Retry</Button>}>{getErrorMessage(rec.error, "")}</Alert>}
+      {rec.isError && <Alert variant="danger" loadFailed title="The courier check couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => rec.refetch()}>Retry</Button>}>{getErrorMessage(rec.error, "")}</Alert>}
       {d && (
         <>
           {/* With Steadfast's balance unread, the tile and the note stack on a phone: the admin's two-tiles-a-row rule would
@@ -109,8 +110,8 @@ export default function CourierCheckPage() {
               <Card className="flex items-start gap-3 p-3.5 sm:col-span-2 sm:p-5" data-testid="courier-balance-unknown">
                 <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-fg-subtle" aria-hidden />
                 <div className="min-w-0 text-sm">
-                  <p className="font-medium text-fg">Steadfast&apos;s own balance couldn&apos;t be read right now</p>
-                  <p className="mt-0.5 text-fg-muted">Open the Steadfast panel and compare its balance with {formatPrice(Math.round(d.books.expectedFromCourier))}. This page tries again each time it opens.</p>
+                  <p className="font-medium text-fg"><UiText>Steadfast&apos;s own balance couldn&apos;t be read right now</UiText></p>
+                  <p className="mt-0.5 text-fg-muted"><UiText>Open the Steadfast panel and compare its balance with {formatPrice(Math.round(d.books.expectedFromCourier))}. This page tries again each time it opens.</UiText></p>
                 </div>
               </Card>
             ) : (
@@ -121,20 +122,20 @@ export default function CourierCheckPage() {
             )}
           </section>
           <p className="text-xs text-fg-muted">
-            Collected and not yet paid out {formatPrice(d.books.codClearing)}, less charges booked against it {formatPrice(d.books.chargesAccrued)}.
-            {d.courier.balance !== null && " A difference usually means a payout not posted yet, a partial delivery not settled, or a charge the rate card got wrong."}
+            <UiText>Collected and not yet paid out {formatPrice(d.books.codClearing)}, less charges booked against it {formatPrice(d.books.chargesAccrued)}.</UiText>
+            {d.courier.balance !== null && <> <UiText>A difference usually means a payout not posted yet, a partial delivery not settled, or a charge the rate card got wrong.</UiText></>}
           </p>
 
           <Card className="space-y-3 p-4 sm:p-5">
             <div>
-              <h2 className="ui-heading">Bring in Steadfast’s payouts</h2>
-              <p className="text-sm text-fg-muted">Each new payout becomes a draft, matched to its orders by consignment. Check the money reached the account, then post it.</p>
+              <h2 className="ui-heading"><UiText>Bring in Steadfast’s payouts</UiText></h2>
+              <p className="text-sm text-fg-muted"><UiText>Each new payout becomes a draft, matched to its orders by consignment. Check the money reached the account, then post it.</UiText></p>
             </div>
             {can("finance.transact") && (
               <div className="flex flex-wrap items-end gap-3">
                 <Field htmlFor="payout-dest" label="Steadfast pays into" className="w-full sm:w-72" hint={destination ? undefined : "Choose the account first — payouts are recorded into it"}>
                   <Select id="payout-dest" value={destination} onChange={(e) => setDest(e.target.value)}>
-                    <option value="">Choose…</option>
+                    <option value=""><UiText>Choose…</UiText></option>
                     {payInto.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                   </Select>
                 </Field>
@@ -146,12 +147,12 @@ export default function CourierCheckPage() {
                 {d.draftPayouts.map((p) => (
                   <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                     <span>{p.reference} · {formatBookDate(p.date)}</span>
-                    <span className="flex items-center gap-3"><span className="tabular-nums">{formatPrice(p.net)}</span><Link href="/admin/finance/settlements" className="text-sm font-medium text-accent hover:underline">Check & post</Link></span>
+                    <span className="flex items-center gap-3"><span className="tabular-nums">{formatPrice(p.net)}</span><Link href="/admin/finance/settlements" className="text-sm font-medium text-accent hover:underline"><UiText>Check & post</UiText></Link></span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="flex items-center gap-2 text-sm text-fg-muted"><CheckCircle2 className="h-4 w-4 text-success-fg" aria-hidden /> No draft payouts waiting.</p>
+              <p className="flex items-center gap-2 text-sm text-fg-muted"><CheckCircle2 className="h-4 w-4 text-success-fg" aria-hidden /> <UiText>No draft payouts waiting.</UiText></p>
             )}
           </Card>
 
@@ -160,20 +161,20 @@ export default function CourierCheckPage() {
           <OrderList title="Order status and Steadfast disagree" hint="Delivered here but not at Steadfast, or the other way round. Fix the order, or mark it delivered outside the courier." rows={d.statusMismatch} testId="mismatch" />
           <section className="space-y-2" data-testid="claims">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="ui-heading">Claims for lost parcels</h2>
-              {claims.data && <span className="text-sm tabular-nums text-fg-muted">{formatPrice(claims.data.totals.outstanding)} still to come</span>}
+              <h2 className="ui-heading"><UiText>Claims for lost parcels</UiText></h2>
+              {claims.data && <span className="text-sm tabular-nums text-fg-muted"><UiText>{formatPrice(claims.data.totals.outstanding)} still to come</UiText></span>}
             </div>
-            <p className="text-sm text-fg-muted">What Steadfast owes you for parcels it lost. Cancel the order and record the items as lost in Inventory; the claim is the money side.</p>
-            {claims.data && (claims.data.claims.length === 0 ? <p className="text-sm text-fg-muted">No claims.</p> : (
+            <p className="text-sm text-fg-muted"><UiText>What Steadfast owes you for parcels it lost. Cancel the order and record the items as lost in Inventory; the claim is the money side.</UiText></p>
+            {claims.data && (claims.data.claims.length === 0 ? <p className="text-sm text-fg-muted"><UiText>No claims.</UiText></p> : (
               <Card className="divide-y divide-line p-0 text-sm">
                 {claims.data.claims.map((c) => (
                   <div key={c.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5" data-testid="claim-row">
                     <span className="min-w-0">
                       <span className="block text-fg">{c.number} · <Link href={`/admin/orders/${c.orderId}`} className="text-accent hover:underline">{c.orderNumber}</Link></span>
-                      <span className="block text-xs text-fg-muted">{formatBookDate(c.claimDate)} · {c.reason} · received {formatPrice(c.received)} of {formatPrice(c.amount)}</span>
+                      <span className="block text-xs text-fg-muted"><UiText>{formatBookDate(c.claimDate)} · {c.reason} · received {formatPrice(c.received)} of {formatPrice(c.amount)}</UiText></span>
                     </span>
                     <span className="flex items-center gap-2">
-                      {c.status === "SETTLED" ? <Badge variant="success">settled</Badge> : <Badge variant="warning">{formatPrice(c.outstanding)} open</Badge>}
+                      {c.status === "SETTLED" ? <Badge variant="success"><UiText>settled</UiText></Badge> : <Badge variant="warning"><UiText>{formatPrice(c.outstanding)} open</UiText></Badge>}
                       {c.status === "OPEN" && can("finance.transact") && <Button size="sm" variant="outline" onClick={() => setSettling(c)}>Settle</Button>}
                     </span>
                   </div>
@@ -181,7 +182,7 @@ export default function CourierCheckPage() {
               </Card>
             ))}
           </section>
-          <OrderList title="Partly delivered" hint="Record which items came back on the order, so revenue, stock and the payout agree." rows={d.partialDeliveries} testId="partial" badge={(o) => ("reconciled" in o && o.reconciled ? <Badge variant="success">items reconciled</Badge> : <Badge variant="warning">to reconcile</Badge>)} />
+          <OrderList title="Partly delivered" hint="Record which items came back on the order, so revenue, stock and the payout agree." rows={d.partialDeliveries} testId="partial" badge={(o) => ("reconciled" in o && o.reconciled ? <Badge variant="success"><UiText>items reconciled</UiText></Badge> : <Badge variant="warning"><UiText>to reconcile</UiText></Badge>)} />
         </>
       )}
       {claimFor && <ClaimModal order={claimFor} onClose={() => setClaimFor(null)} onDone={() => { setClaimFor(null); refreshClaims(); }} />}
@@ -225,17 +226,17 @@ function SettleModal({ claim, accounts, onClose, onDone }: { claim: booksApi.Cou
       <div className="grid gap-3">
         <Field htmlFor="st-kind" label="What happened">
           <Select id="st-kind" value={kind} onChange={(e) => setKind(e.target.value as "MONEY" | "PAYOUT" | "WRITE_OFF")}>
-            <option value="MONEY">Steadfast paid it into an account</option>
-            <option value="PAYOUT">It came inside a COD payout</option>
-            <option value="WRITE_OFF">They won’t pay this part — write it off</option>
+            <option value="MONEY"><UiText>Steadfast paid it into an account</UiText></option>
+            <option value="PAYOUT"><UiText>It came inside a COD payout</UiText></option>
+            <option value="WRITE_OFF"><UiText>They won’t pay this part — write it off</UiText></option>
           </Select>
         </Field>
         {kind === "MONEY" && (
           <Field htmlFor="st-acc" label="Into" required>
-            <Select id="st-acc" value={accountId} onChange={(e) => setAccountId(e.target.value)}><option value="">Choose…</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>
+            <Select id="st-acc" value={accountId} onChange={(e) => setAccountId(e.target.value)}><option value=""><UiText>Choose…</UiText></option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>
           </Field>
         )}
-        {kind === "PAYOUT" && <p className="text-xs text-fg-muted">Post that payout with the extra as a settlement adjustment; this moves it onto the claim.</p>}
+        {kind === "PAYOUT" && <p className="text-xs text-fg-muted"><UiText>Post that payout with the extra as a settlement adjustment; this moves it onto the claim.</UiText></p>}
         <Field htmlFor="st-amount" label="Amount" required><Input id="st-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
       </div>
     </Modal>
@@ -247,10 +248,10 @@ function OrderList({ title, hint, rows, testId, badge, action }: { title: string
   return (
     <section className="space-y-2" data-testid={testId}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="ui-heading">{title}</h2>
-        <span className={cn("text-sm tabular-nums", rows.length ? "text-warning-fg" : "text-fg-muted")}>{rows.length ? `${rows.length} order${rows.length === 1 ? "" : "s"}` : "none"}</span>
+        <h2 className="ui-heading"><UiText>{title}</UiText></h2>
+        <span className={cn("text-sm tabular-nums", rows.length ? "text-warning-fg" : "text-fg-muted")}><UiText>{rows.length ? `${rows.length} order${rows.length === 1 ? "" : "s"}` : "none"}</UiText></span>
       </div>
-      <p className="text-sm text-fg-muted">{hint}</p>
+      <p className="text-sm text-fg-muted"><UiText>{hint}</UiText></p>
       {rows.length > 0 && (
         <Card className="overflow-hidden p-0">
           <Table>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Layers, Plus, Trash2 } from "lucide-react";
+import { ErrorPanelMark } from "@/components/ui/error-panel-mark";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -121,7 +122,7 @@ export default function MaterialsPage() {
             </TableHead>
             <tbody>
               {list.isLoading && <TableSkeleton rows={4} cols={cols} />}
-              {list.isError && <TableMessageRow colSpan={cols}>Materials couldn&apos;t be loaded. <Button size="sm" variant="ghost" onClick={() => list.refetch()}>Retry</Button></TableMessageRow>}
+              {list.isError && <TableMessageRow colSpan={cols}><ErrorPanelMark />Materials couldn&apos;t be loaded. <Button size="sm" variant="ghost" onClick={() => list.refetch()}>Retry</Button></TableMessageRow>}
               {materials.flatMap((m) =>
                 m.variants.map((v, i) => (
                   <TableRow key={v.id} data-testid="material-row" className={cn(m.archived && "opacity-60")}>

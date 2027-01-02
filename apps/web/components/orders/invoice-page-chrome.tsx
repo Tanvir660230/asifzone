@@ -12,9 +12,8 @@ interface InvoicePageChromeProps {
   store: StoreSettings | undefined;
 }
 
-/** Back/print chrome + loading skeleton around InvoiceDocument — was duplicated byte-for-byte
- * between the admin and account invoice routes, which otherwise only differ in which API they
- * fetch the order from. */
+/** Back, print and the loading skeleton around the customer's own invoice. The admin's opens in DocumentPage, which also
+ * offers a receipt-printer size. */
 export function InvoicePageChrome({ isLoading, order, store }: InvoicePageChromeProps) {
   const router = useRouter();
 

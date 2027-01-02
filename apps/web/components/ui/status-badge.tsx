@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { UiText } from "@/components/ui/ui-text";
 import { statusOf, TONE_BADGE_VARIANT, type StatusDomain } from "@/lib/status";
 
 /**
@@ -25,7 +26,7 @@ export function StatusBadge({
   return (
     <Badge variant={TONE_BADGE_VARIANT[entry.tone]} dot={dot} title={entry.meaning} className={className}>
       {Icon && <Icon size={12} className="shrink-0" aria-hidden />}
-      {short ? (entry.short ?? entry.label) : entry.label}
+      <UiText>{short ? (entry.short ?? entry.label) : entry.label}</UiText>
     </Badge>
   );
 }

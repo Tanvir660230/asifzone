@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { PiggyBank, Receipt, Truck, Undo2, Wallet } from "lucide-react";
 import { doorCollectionLooksRefused, manualPaymentBlocker, manualPaymentKindFor, RETURN_CHARGE_ORDER_STATUSES, type Order, type OrderPaymentSummary } from "@clothing-brand/shared";
@@ -11,6 +12,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { UiText } from "@/components/ui/ui-text";
 import { formatPrice, formatStoreDateTime, PAYMENT_PROVIDER_LABEL } from "@/lib/format";
 import type { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { OrderPermissions } from "../order-domain";
@@ -211,6 +213,11 @@ export function PaymentsSection({ order, detail, perms, confirm }: { order: Orde
                 {p.purpose === "RETURN_CHARGE" && <p className="text-xs text-fg-muted">Courier cost recovered — not owed back, not sales</p>}
                 {p.note && <p className="text-xs text-fg-muted">{p.note}</p>}
                 <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                  {p.amount > 0 && (
+                    <Link href={`/admin/orders/${order.id}/receipt/${p.id}`} target="_blank" className="text-xs font-medium text-info-fg underline-offset-2 hover:underline" data-testid="payment-receipt">
+                      <UiText>Receipt</UiText>
+                    </Link>
+                  )}
                   {canMarkReturnCharge(p) && (
                     <button type="button" className="text-xs font-medium text-info-fg underline-offset-2 hover:underline disabled:opacity-50" disabled={detail.remark.isPending} onClick={() => markReturnCharge(p)}>
                       This was the return charge

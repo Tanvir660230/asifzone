@@ -12,6 +12,7 @@ import { NumberPad } from "./number-pad";
 import type { CountField } from "./use-count-ops";
 import { useHoldRepeat } from "./use-hold-repeat";
 import { useCountWords } from "./count-words";
+import { UiText } from "@/components/ui/ui-text";
 
 export type FocusMode = "size" | "product";
 
@@ -147,8 +148,8 @@ export function CountProductFocus({
         {!grouped && product.lines.length > 1 && (
           <div className="mt-2 flex items-center gap-3 rounded-2xl bg-surface px-3.5 py-2.5 ring-1 ring-line-subtle">
             <label htmlFor={`pile-${product.productId}`} className="min-w-0 flex-1 text-sm text-fg">
-              Whole pile
-              <span className="block text-xs text-fg-muted">Optional — count all sizes together first</span>
+              <UiText>Whole pile</UiText>
+              <span className="block text-xs text-fg-muted"><UiText>Optional — count all sizes together first</UiText></span>
             </label>
             <PileInput id={`pile-${product.productId}`} value={pileOf(null).value} onChange={(v) => setPileOf(null, v)} />
           </div>
@@ -204,7 +205,7 @@ export function CountProductFocus({
             </button>
           )}
           <button type="button" onClick={() => onUnknownSize(first.productName)} className="h-10 rounded-full px-3 text-sm font-medium text-fg-muted underline-offset-2 hover:underline">
-            A size not listed?
+            <UiText>A size not listed?</UiText>
           </button>
         </div>
       </main>
@@ -266,7 +267,7 @@ function SizeRow({ line, label, f, seesExpected, onChange, onType }: { line: Cou
         <p className="truncate text-xs tabular-nums text-fg-muted">
           {seesExpected && line.expected !== null ? `${words.expected} ${line.expected}` : f.counted ? "Counted" : "Not counted"}
           {diff !== null && diff !== 0 && <span className={cn("ml-1.5 font-semibold", diff < 0 ? "text-danger-fg" : "text-success-fg")}>{diff > 0 ? `+${diff}` : diff}</span>}
-          {line.repeatShort && <span className="ml-1.5 text-warning-fg">· often short</span>}
+          {line.repeatShort && <span className="ml-1.5 text-warning-fg"><UiText>· often short</UiText></span>}
         </p>
       </div>
       <button type="button" {...minus} aria-label={`${label} minus ${line.step}`} className="flex h-12 w-12 shrink-0 touch-manipulation select-none items-center justify-center rounded-full border border-line-strong bg-surface text-fg active:scale-90 disabled:opacity-30">

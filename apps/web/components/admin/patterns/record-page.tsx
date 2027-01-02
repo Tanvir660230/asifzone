@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 interface RecordPageProps {
   /** Where the record's list lives ("Purchase orders"). The shell shows the way back (the top bar's breadcrumb on
@@ -31,10 +32,10 @@ export function RecordPage({ back, title, subtitle, status, actions, aside, chil
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h1 className="min-w-0 font-display text-display-sm text-fg sm:text-2xl sm:leading-10">{title}</h1>
+              <h1 className="min-w-0 font-display text-display-sm text-fg sm:text-2xl sm:leading-10"><UiText>{title}</UiText></h1>
               {status}
             </div>
-            {subtitle && <p className="mt-1 text-sm text-fg-muted">{subtitle}</p>}
+            {subtitle && <p className="mt-1 text-sm text-fg-muted"><UiText>{subtitle}</UiText></p>}
           </div>
           {actions && <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">{actions}</div>}
         </div>
@@ -57,8 +58,8 @@ export function RecordSection({ title, description, action, children, className,
     <section className={cn("space-y-2", className)} {...rest}>
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="ui-subheading">{title}</h2>
-          {description && <p className="mt-0.5 text-sm text-fg-muted">{description}</p>}
+          <h2 className="ui-subheading"><UiText>{title}</UiText></h2>
+          {description && <p className="mt-0.5 text-sm text-fg-muted"><UiText>{description}</UiText></p>}
         </div>
         {action}
       </div>

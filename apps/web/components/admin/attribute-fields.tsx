@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { FormSection } from "@/components/admin/form-section";
 import { uploadEditorImage } from "@/lib/api/uploads";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 // Tiptap is large and admin-only — only fetched once a rich-text attribute actually renders.
 const RichTextEditor = dynamic(() => import("@/components/admin/rich-text-editor").then((m) => m.RichTextEditor), { ssr: false });
@@ -39,13 +40,13 @@ function AttributeInput({ field, value, onChange }: { field: ResolvedAttributeFi
       return (
         <label className="flex items-center gap-2 pt-2 text-sm text-fg">
           <Checkbox id={id} checked={value === true} onChange={(e) => onChange(e.target.checked)} />
-          Yes
+          <UiText>Yes</UiText>
         </label>
       );
     case "SELECT":
       return (
         <Select id={id} value={text} onChange={(e) => onChange(e.target.value)}>
-          <option value="">Select {field.label}…</option>
+          <option value=""><UiText>Select {field.label}…</UiText></option>
           {field.options.map((opt) => (
             <option key={opt} value={opt}>
               {opt}

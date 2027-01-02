@@ -11,6 +11,7 @@ import * as analyticsApi from "@/lib/api/admin-analytics";
 import { codeLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 type RangeOption = 7 | 30 | 90 | "all";
 const RANGE_OPTIONS: RangeOption[] = [7, 30, 90, "all"];
@@ -20,6 +21,7 @@ function toBarItems<T>(rows: T[] | undefined, opts: { key: (r: T) => string; lab
 }
 
 export default function UserBehaviorPage() {
+  const t = useUiWords();
   const [range, setRange] = useState<RangeOption>(30);
   const apiDays = range === "all" ? undefined : range;
 
@@ -33,8 +35,8 @@ export default function UserBehaviorPage() {
     <div className="space-y-8 max-sm:space-y-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="ui-heading">User behaviour</h2>
-          <p className="mt-1 text-sm text-fg-muted">Wishlisting, reviewing, and reaching out — the signals customers leave beyond a purchase.</p>
+          <h2 className="ui-heading"><UiText>User behaviour</UiText></h2>
+          <p className="mt-1 text-sm text-fg-muted"><UiText>Wishlisting, reviewing, and reaching out — the signals customers leave beyond a purchase.</UiText></p>
         </div>
         <div className="inline-flex shrink-0 items-center gap-0.5 self-start rounded-full border border-line-subtle bg-surface-muted/60 p-1">
           {RANGE_OPTIONS.map((opt) => (
@@ -46,7 +48,7 @@ export default function UserBehaviorPage() {
                 range === opt ? "bg-accent text-accent-fg shadow-sm" : "text-fg-muted hover:text-fg",
               )}
             >
-              {opt === "all" ? "All" : `${opt}D`}
+              <UiText>{opt === "all" ? "All" : `${opt}D`}</UiText>
             </button>
           ))}
         </div>
@@ -56,7 +58,7 @@ export default function UserBehaviorPage() {
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
-            <CardTitle>Most wishlisted (lifetime)</CardTitle>
+            <CardTitle><UiText>Most wishlisted (lifetime)</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
@@ -67,7 +69,7 @@ export default function UserBehaviorPage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Wishlist → purchase conversion</CardTitle>
+            <CardTitle><UiText>Wishlist → purchase conversion</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             {!wishlistConv ? (
@@ -79,7 +81,7 @@ export default function UserBehaviorPage() {
                 <StatTile label="Conversion" value={`${wishlistConv.conversionRatePct.toFixed(1)}%`} icon={<Heart size={18} />} tone="accent" />
               </div>
             )}
-            <p className="mt-3 text-xs text-fg-subtle">Matched by product (not exact variant) — the customer may buy a different size or color than the one they wishlisted.</p>
+            <p className="mt-3 text-xs text-fg-subtle"><UiText>Matched by product (not exact variant) — the customer may buy a different size or color than the one they wishlisted.</UiText></p>
           </CardContent>
         </Card>
       </section>
@@ -89,36 +91,36 @@ export default function UserBehaviorPage() {
         <Card>
           <CardHeader>
             <CardTitle>
-              <Star size={16} className="mr-1.5 inline" /> Rating distribution {reviews ? `(avg ${reviews.avgRating.toFixed(1)})` : ""}
+              <Star size={16} className="mr-1.5 inline" /> <UiText>Rating distribution {reviews ? `(avg ${reviews.avgRating.toFixed(1)})` : ""}</UiText>
             </CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
-              items={toBarItems(reviews?.byRating, { key: (r) => String(r.rating), label: (r) => `${r.rating} star${r.rating === 1 ? "" : "s"}`, value: (r) => r.count, valueLabel: (r) => String(r.count) })}
+              items={toBarItems(reviews?.byRating, { key: (r) => String(r.rating), label: (r) => t(`${r.rating} star${r.rating === 1 ? "" : "s"}`), value: (r) => r.count, valueLabel: (r) => String(r.count) })}
               emptyLabel="No reviews submitted yet for this range."
             />
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Moderation status</CardTitle>
+            <CardTitle><UiText>Moderation status</UiText></CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!reviews || reviews.byStatus.length === 0 ? (
-              <p className="py-8 text-center text-sm text-fg-subtle">No reviews submitted yet for this range.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle"><UiText>No reviews submitted yet for this range.</UiText></p>
             ) : (
               <Table className="min-w-[320px]">
                 <thead>
                   <tr className="ui-card-table-head">
-                    <th className="pb-2 pr-4">Status</th>
-                    <th className="pb-2 pr-4">Count</th>
-                    <th className="pb-2">Verified purchase</th>
+                    <th className="pb-2 pr-4"><UiText>Status</UiText></th>
+                    <th className="pb-2 pr-4"><UiText>Count</UiText></th>
+                    <th className="pb-2"><UiText>Verified purchase</UiText></th>
                   </tr>
                 </thead>
                 <tbody>
                   {reviews.byStatus.map((s) => (
                     <tr key={s.status} className="border-b border-surface-muted last:border-0">
-                      <td className="py-2 pr-4 text-fg">{codeLabel(s.status)}</td>
+                      <td className="py-2 pr-4 text-fg"><UiText>{codeLabel(s.status)}</UiText></td>
                       <td className="py-2 pr-4 text-fg-muted">{s.count}</td>
                       <td className="py-2 text-fg-muted">{s.verified}</td>
                     </tr>
@@ -132,15 +134,15 @@ export default function UserBehaviorPage() {
 
       {/* Feedback */}
       <section>
-        <h2 className="ui-group-label mb-3">Contact-form feedback</h2>
+        <h2 className="ui-group-label mb-3"><UiText>Contact-form feedback</UiText></h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
           {!feedback ? (
             Array.from({ length: 3 }).map((_, i) => <StatTileSkeleton key={i} />)
           ) : (
             <>
               <StatTile label="Submissions" value={feedback.total.toLocaleString(DISPLAY_LOCALE)} icon={<MessageSquare size={18} />} />
-              <StatTile label="Read" value={feedback.read.toLocaleString(DISPLAY_LOCALE)} icon={<MessageSquare size={18} />} />
-              <StatTile label="Unread" value={feedback.unread.toLocaleString(DISPLAY_LOCALE)} icon={<MessageSquare size={18} />} tone={feedback.unread > 0 ? "warning" : "default"} />
+              <StatTile label="Messages read" value={feedback.read.toLocaleString(DISPLAY_LOCALE)} icon={<MessageSquare size={18} />} />
+              <StatTile label="Messages not read" value={feedback.unread.toLocaleString(DISPLAY_LOCALE)} icon={<MessageSquare size={18} />} tone={feedback.unread > 0 ? "warning" : "default"} />
             </>
           )}
         </div>
@@ -149,9 +151,9 @@ export default function UserBehaviorPage() {
       <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
         <Info size={18} className="mt-0.5 shrink-0 text-info-fg" />
         <p className="text-sm text-info-fg">
-          Session recordings and heatmaps aren&apos;t shown — no pointer/scroll trace is captured, only the aggregate scroll-depth and
+          <UiText>Session recordings and heatmaps aren&apos;t shown — no pointer/scroll trace is captured, only the aggregate scroll-depth and
           click-count already surfaced under Visitor Analytics&apos; engagement summary. General on-site engagement (time on page, scroll
-          depth) also lives there rather than being duplicated here.
+          depth) also lives there rather than being duplicated here.</UiText>
         </p>
       </Card>
     </div>

@@ -15,6 +15,7 @@ import { setPendingUploads } from "@/lib/wizard/pending-uploads";
 import { productEditHref } from "@/lib/admin-routes";
 import { stepForCheck, stepForField } from "./step-meta";
 import type { WizardActions, WizardState } from "./types";
+import { savedVariantIds } from "@/lib/wizard/saved-variants";
 
 /** Steps meaningful before the product exists: Basics/Media/Pricing — and, when the type has variant options,
  * Variants too: the server validates a type's declared size/colour dimensions on every save, including the very first
@@ -245,10 +246,29 @@ export function useProductBuilder({ categories, initial }: UseProductBuilderOpti
     return rest as CreateProductInput;
   }
 
-  async function persist(status?: ProductStatus) {
+  // One save at a time: a second one sent before the first answered would send a just added size as new once more.
+  const savingRef = useRef<Promise<unknown>>(Promise.resolve());
+  const learningIdsRef = useRef(false);
+  function persist(status?: ProductStatus) {
+    const run = savingRef.current.then(() => persistNow(status));
+    savingRef.current = run.catch(() => {});
+    return run;
+  }
+
+  /** The sizes this save created are on the server now: their rows get the ids, so the next save updates them. */
+  function learnNewIds(sent: CreateProductInput, product: Product): CreateProductInput {
+    const rows = form.getValues("variants") ?? [];
+    const created = savedVariantIds(rows, sent.variants ?? [], product.variants);
+    learningIdsRef.current = true; // not an edit: nothing to save for it
+    for (const { index, id } of created) form.setValue(`variants.${index}.id`, id);
+    learningIdsRef.current = false;
+    return { ...sent, variants: sent.variants?.map((v) => (v.id ? v : { ...v, id: product.variants.find((p) => p.sku === v.sku?.trim())?.id })) };
+  }
+
+  async function persistNow(status?: ProductStatus) {
     const payload = forSave(form.getValues());
     const { product } = await productsApi.updateProduct(initial!.id, { ...payload, ...(status ? { status } : {}) });
-    acknowledgeSavedStock(payload);
+    acknowledgeSavedStock(learnNewIds(payload, product));
     setSaveState("saved");
     setSaveError(null);
     setLastSavedAt(new Date());
@@ -270,6 +290,7 @@ export function useProductBuilder({ categories, initial }: UseProductBuilderOpti
   currentStepRef.current = currentStepId;
   useEffect(() => {
     const sub = form.watch((values) => {
+      if (learningIdsRef.current) return;
       if (debounceRef.current) clearTimeout(debounceRef.current);
       if (mode === "edit") setSaveState("pending");
       debounceRef.current = setTimeout(() => {

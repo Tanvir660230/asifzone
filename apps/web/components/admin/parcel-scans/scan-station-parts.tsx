@@ -10,6 +10,7 @@ import * as scansApi from "@/lib/api/parcel-scans";
 import { formatCount } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ParcelHeader, ParcelLinesList } from "./parcel-card";
+import { UiText } from "@/components/ui/ui-text";
 
 /** The parcel just scanned for dispatch: who it is for, what should be in it, where it stands — and, when switched on, a
  * content check (scan each item's SKU; the counts must reach what was ordered). The check writes nothing. */
@@ -45,7 +46,7 @@ export function DispatchParcel({
           </Button>
         </div>
       </div>
-      {checking && <p className="mt-1 text-xs text-fg-muted">Scan each item&apos;s SKU barcode. A code that isn&apos;t one of these items is taken as the next parcel.</p>}
+      {checking && <p className="mt-1 text-xs text-fg-muted"><UiText>Scan each item&apos;s SKU barcode. A code that isn&apos;t one of these items is taken as the next parcel.</UiText></p>}
       <ParcelLinesList parcel={parcel} checked={checking ? checked : undefined} />
     </section>
   );
@@ -144,7 +145,7 @@ export function DispatchProgress({
       {open && unscanned.length > 0 && (
         <div className="mt-3 space-y-2">
           <label className="relative block">
-            <span className="sr-only">Filter remaining parcels</span>
+            <span className="sr-only"><UiText>Filter remaining parcels</UiText></span>
             <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" aria-hidden="true" />
             <Input
               value={search}

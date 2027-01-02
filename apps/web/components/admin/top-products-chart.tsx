@@ -5,6 +5,7 @@ import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { productEditHref } from "@/lib/admin-routes";
 import { Thumbnail } from "@/components/admin/thumbnail";
+import { UiText } from "@/components/ui/ui-text";
 
 // First three get a graded dark-to-light badge so #1 reads unmistakably as #1; everything past
 // that is a neutral tie rather than an arbitrary shade.
@@ -15,7 +16,7 @@ export function TopProductsChart({ products }: { products: TopProduct[] }) {
     return (
       <div className="flex flex-col items-center gap-2 py-10 text-center">
         <PackageSearch size={22} className="text-line-strong" />
-        <p className="text-sm text-fg-muted">No sales in this period yet.</p>
+        <p className="text-sm text-fg-muted"><UiText>No sales in this period yet.</UiText></p>
       </div>
     );
   }
@@ -57,7 +58,7 @@ export function TopProductsChart({ products }: { products: TopProduct[] }) {
                   style={{ width: `${max > 0 ? (p.revenue / max) * 100 : 0}%` }}
                 />
               </div>
-              <p className="mt-1 text-xs text-fg-subtle">{p.quantitySold} sold</p>
+              <p className="mt-1 text-xs text-fg-subtle"><UiText>{p.quantitySold} sold</UiText></p>
             </div>
           </div>
         );

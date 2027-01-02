@@ -65,7 +65,7 @@ export default function LedgerPage() {
         </label>
       </div>
       {chart.isLoading && <Skeleton className="h-64 w-full" />}
-      {chart.isError && <Alert variant="danger" title="The chart of accounts couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => chart.refetch()}>Retry</Button>}>{getErrorMessage(chart.error, "")}</Alert>}
+      {chart.isError && <Alert variant="danger" loadFailed title="The chart of accounts couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => chart.refetch()}>Retry</Button>}>{getErrorMessage(chart.error, "")}</Alert>}
       {chart.data && (
         <div className="space-y-4">
           {TYPES.map((type) => {

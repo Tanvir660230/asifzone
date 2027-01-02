@@ -67,7 +67,7 @@ export default function BomsPage() {
       className="space-y-6 max-sm:space-y-4"
     >
       {list.isLoading && <Skeleton className="h-40 w-full" />}
-      {list.isError && <Alert variant="danger" title="Recipes couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
+      {list.isError && <Alert variant="danger" loadFailed title="Recipes couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
       {list.data?.boms.length === 0 && <EmptyState icon={ListTree} title="No recipes yet" description="Describe what a product is made of so it can be filled or produced." />}
       <div className="space-y-4">
         {[...byProduct.values()].map((versions) => (

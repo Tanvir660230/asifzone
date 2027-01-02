@@ -28,6 +28,7 @@ import {
   type WorkTask,
 } from "@/lib/api/tasks";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * My work's building blocks (ERP redesign 2026-12-17): a task row with a one-tap Done, a quick-add line, and the
@@ -214,8 +215,8 @@ export function QuickAddTask({
       <div className="flex flex-wrap items-center gap-2">
         <SegmentedControl options={WHEN_OPTIONS} value={when} onChange={setWhen} aria-label="When" />
         <Select value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)} aria-label="Whose task" className="h-8 w-auto min-w-[9rem] text-sm">
-          <option value="me">Me</option>
-          <option value="">Anyone on the team</option>
+          <option value="me"><UiText>Me</UiText></option>
+          <option value=""><UiText>Anyone on the team</UiText></option>
           {people.data?.filter((p) => p.id !== me.data?.admin.id).map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
