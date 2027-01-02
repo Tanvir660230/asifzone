@@ -9,6 +9,7 @@ import { ErrorState } from "@/components/ui/empty-state";
 import * as analyticsApi from "@/lib/api/admin-analytics";
 import type { ProductAction, ProductActionKind } from "@/lib/api/admin-analytics";
 import { productEditHref } from "@/lib/admin-routes";
+import { FilterChip } from "@/components/admin/filters";
 import { cn } from "@/lib/utils";
 
 const KINDS: Record<ProductActionKind, { label: string; icon: LucideIcon; tone: string }> = {
@@ -66,25 +67,14 @@ export default function ActionsView() {
 
   const shown = filter === "all" ? data.actions : data.actions.filter((a) => a.kind === filter);
   const chip = (value: ProductActionKind | "all", label: string, count: number) => (
-    <button
-      key={value}
-      type="button"
-      aria-pressed={filter === value}
-      onClick={() => setFilter(value)}
-      disabled={value !== "all" && count === 0}
-      className={cn(
-        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors duration-fast disabled:opacity-40",
-        filter === value ? "bg-accent text-accent-fg" : "bg-accent/[0.05] text-fg hover:bg-accent/[0.08]",
-      )}
-    >
+    <FilterChip key={value} on={filter === value} count={count} disabled={value !== "all" && count === 0} onClick={() => setFilter(value)}>
       {label}
-      <span className={cn("tabular-nums", filter === value ? "text-accent-fg/70" : "text-fg-muted")}>{count}</span>
-    </button>
+    </FilterChip>
   );
 
   return (
     <div className="space-y-5">
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Show actions of type">
+      <div className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1" role="group" aria-label="Show actions of type">
         {chip("all", "All", data.actions.length)}
         {ORDER.map((k) => chip(k, KINDS[k].label, data.counts[k]))}
       </div>

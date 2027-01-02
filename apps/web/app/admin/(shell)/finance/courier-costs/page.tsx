@@ -31,6 +31,7 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as api from "@/lib/api/courier-costs";
 import type { Shipment } from "@/lib/api/courier-costs";
 import { formatPrice, formatStoreDateTime, countLabel } from "@/lib/format";
+import { FilterChip } from "@/components/admin/filters";
 import { cn } from "@/lib/utils";
 import { PermissionState } from "@/components/admin/permission-state";
 
@@ -162,25 +163,14 @@ export default function CourierCostsPage() {
             </div>
           </Card>
 
-          <section aria-label="Needs attention" className="flex flex-wrap gap-2">
+          <section aria-label="Needs attention" className="flex flex-wrap gap-1">
             {ATTENTION.map((a) => {
               const n = d.counts[a.count];
               const on = filters.attention === a.key;
               return (
-                <button
-                  key={a.key}
-                  type="button"
-                  aria-pressed={on}
-                  disabled={!n && !on}
-                  onClick={() => set({ attention: on ? undefined : a.key })}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-40",
-                    on ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-fg hover:border-line-strong",
-                  )}
-                >
+                <FilterChip key={a.key} on={on} count={n} disabled={!n && !on} onClick={() => set({ attention: on ? undefined : a.key })}>
                   {a.label}
-                  <span className={cn("tabular-nums", on ? "text-accent-fg/80" : "text-fg-subtle")}>{n}</span>
-                </button>
+                </FilterChip>
               );
             })}
           </section>

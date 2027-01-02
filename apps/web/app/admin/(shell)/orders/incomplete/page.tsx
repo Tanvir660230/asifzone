@@ -27,7 +27,8 @@ import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { EmptyState, ErrorState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SavedViews } from "@/components/admin/filters";
+import { SegmentedControl } from "@/components/ui/tabs";
+import { FilterChip, SavedViews } from "@/components/admin/filters";
 import { ListPage } from "@/components/admin/patterns/list-page";
 import { useOrderPermissions } from "@/components/admin/orders/order-domain";
 import { useSearchInUrl } from "@/hooks/use-search-in-url";
@@ -72,20 +73,16 @@ export default function IncompleteOrdersPage() {
       description="People who typed their number and left without ordering. Call between 10:00 and 21:00 — three tries at most."
       action={perms.manage && view === "open" && due.length > 0 ? <StartCallingButton queue="leads" count={due.length} /> : undefined}
       filters={
-        <div role="tablist" aria-label="Show" className="inline-flex rounded-full bg-accent/[0.05] p-1">
-          {(["open", "closed"] as const).map((v) => (
-            <button
-              key={v}
-              role="tab"
-              type="button"
-              aria-selected={view === v}
-              onClick={() => setUrl({ view: v })}
-              className={cn("min-h-[36px] rounded-full px-4 text-sm font-medium", view === v ? "bg-surface text-fg shadow-sm" : "text-fg-muted hover:text-fg")}
-            >
-              {v === "open" ? `To call${list.data && view === "open" ? ` · ${formatCount(due.length)} now` : ""}` : "Closed"}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          aria-label="Which list"
+          size="md"
+          value={view}
+          onChange={(v) => setUrl({ view: v })}
+          options={[
+            { value: "open", label: `To call${list.data && view === "open" ? ` · ${formatCount(due.length)} now` : ""}` },
+            { value: "closed", label: "Closed" },
+          ]}
+        />
       }
     >
       {summary.data && <SummaryStrip summary={summary.data} />}
@@ -99,21 +96,11 @@ export default function IncompleteOrdersPage() {
             data-page-search=""
             wrapperClassName="min-w-0 flex-1 basis-48 sm:w-64 sm:flex-none sm:basis-auto"
           />
-          <div data-phone-row="" role="group" aria-label="Show" className="flex items-center gap-1.5">
+          <div data-phone-row="" role="group" aria-label="Show" className="flex items-center gap-1">
             {LEAD_FILTERS.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                aria-pressed={show === f.id}
-                onClick={() => setUrl({ "f.show": f.id })}
-                className={cn(
-                  "min-h-[36px] shrink-0 rounded-full border px-3.5 text-sm",
-                  show === f.id ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-fg hover:bg-accent/[0.04]",
-                )}
-              >
+              <FilterChip key={f.id} on={show === f.id} count={formatCount(counts[f.id])} onClick={() => setUrl({ "f.show": f.id })}>
                 {f.label}
-                <span className={cn("ml-1.5 tabular-nums", show === f.id ? "opacity-80" : "text-fg-muted")}>{formatCount(counts[f.id])}</span>
-              </button>
+              </FilterChip>
             ))}
           </div>
         </div>

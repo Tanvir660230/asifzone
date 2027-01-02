@@ -202,7 +202,7 @@
     "statusStep": 1
   },
   "components/admin/stock/stock-list.tsx": {
-    "statusStep": 4
+    "statusStep": 3
   },
   "components/admin/stock/today-list.tsx": {
     "statusStep": 1

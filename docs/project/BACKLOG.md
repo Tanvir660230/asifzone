@@ -63,7 +63,7 @@ Walk each page with its real task first, count the taps, then remove steps.
 | B3 | Inbox (**in review**) | Order, stock and saved answers beside the chat | M |
 | B4 | Stock and New purchase (**in review**) | One way in for goods. Asks for "Units on the bill" even when the lines already add up: is it needed? | M |
 | B5 | Money | Plain words instead of accounting words; one "what do I owe, what am I owed" view | L | **In review** |
-| B6 | Every page | Loading, empty and error states, 375 px, keyboard, one look for buttons and filters | M | **In review** (every page measured; failures, false "nothing here", field names and the sign-in button. One look for filters is left) |
+| B6 | Every page | Loading, empty and error states, 375 px, keyboard, one look for buttons and filters | M | **In review** (every page measured; failures, false "nothing here", field names, the sign-in button, one look for filters) |
 
 Suggested order: A1, B1, A2, A3, B2, A4, A6, B4, A5, B3, A8, A7, A9, B5, A11, A10, A12, A13, B6.
 

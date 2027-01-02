@@ -231,6 +231,10 @@ saved views, date range right) → body (table, record or form). Lists full widt
 | Queue item (Home) | Severity bar, title, one-line why, count or amount, next action link; it clears only when resolved | `QueueItem` (`components/admin/queue-item.tsx`, `data-testid="action-<key>"`) |
 | Money | `Money` / `CostAmount`; estimates carry the estimate token and label | `--data-estimate-*`, `--data-missing-*` |
 
+**Filters.** A button that narrows a list is `FilterChip` (`components/admin/filters`), with its count if it has one, in a named
+`role="group"`. Switching between two or three views in place is `SegmentedControl`; so is a two-way choice right under a row
+of section links, which a chip would be mistaken for. Dates and long lists are `Select`, `Input` or "More filters" (`FilterBar`). Guard: `tests/architecture/admin-filter-chip.test.ts`.
+
 **Words.** Sentence case; verbs on buttons ("Receive return", not "Submit"); the owner's nouns (bottles, parcel, bill,
 production run), not system words (GRN, BOM, settlement); one name per thing across menu, title, button and toast.
 

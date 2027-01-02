@@ -35,7 +35,7 @@ import { EmptyState } from "@/components/admin/empty-state";
 import { CustomerDetailPanel } from "@/components/admin/customer-detail-panel";
 import { SmsComposer } from "@/components/admin/sms-composer";
 import { useStickyToolbarHeight } from "@/components/admin/orders/use-sticky-toolbar";
-import { SavedViews } from "@/components/admin/filters";
+import { FilterChip, SavedViews } from "@/components/admin/filters";
 import { useSearchInUrl } from "@/hooks/use-search-in-url";
 import { useUrlState } from "@/hooks/use-url-state";
 import { urlParam } from "@/lib/url-state";
@@ -53,12 +53,7 @@ import { useOwnTags } from "@/hooks/use-own-tags";
 import { TAG_META, primaryTag } from "@/lib/customer-tags";
 import { useProviderCapabilities } from "@/hooks/use-provider-capabilities";
 import { CallLink } from "@/components/admin/softphone/call-link";
-import { chipBase, chipOff, chipOn } from "@/components/admin/filters/chip-styles";
 
-/** Segment tabs: the console's one filter chip (components/admin/filters/chip-styles.ts), as on Orders. */
-const SEGMENT_BASE = chipBase;
-const SEGMENT_ON = chipOn;
-const SEGMENT_OFF = chipOff;
 
 const TAG_OPTIONS: CustomerTag[] = [
   "NEW",
@@ -428,24 +423,13 @@ export default function CustomersPage() {
         <div className="space-y-3 max-sm:flex max-sm:items-center max-sm:gap-1.5 max-sm:space-y-0 max-sm:overflow-x-auto max-sm:[scrollbar-width:none]">
         {/* Segments: the customer tags as quiet tabs (the colour stays on each row's tag). */}
         <div role="group" aria-label="Filter by tag" className="flex flex-nowrap items-center gap-1 overflow-x-auto py-0.5 max-sm:shrink-0 max-sm:overflow-visible">
-          <button
-            type="button"
-            aria-pressed={!tag}
-            onClick={() => setUrl({ "f.tag": "" })}
-            className={cn(SEGMENT_BASE, !tag ? SEGMENT_ON : SEGMENT_OFF)}
-          >
+          <FilterChip on={!tag} onClick={() => setUrl({ "f.tag": "" })}>
             All
-          </button>
+          </FilterChip>
           {TAG_OPTIONS.map((t) => (
-            <button
-              key={t}
-              type="button"
-              aria-pressed={tag === t}
-              onClick={() => setUrl({ "f.tag": tag === t ? "" : t })}
-              className={cn(SEGMENT_BASE, tag === t ? SEGMENT_ON : SEGMENT_OFF)}
-            >
+            <FilterChip key={t} on={tag === t} onClick={() => setUrl({ "f.tag": tag === t ? "" : t })}>
               {TAG_META[t].label}
-            </button>
+            </FilterChip>
           ))}
         </div>
 
@@ -453,18 +437,9 @@ export default function CustomersPage() {
         <div role="group" aria-label="Quick filters" className="flex flex-nowrap items-center gap-1.5 overflow-x-auto py-0.5 max-sm:shrink-0 max-sm:overflow-visible max-sm:border-l max-sm:border-line max-sm:pl-2.5">
           <span className="mr-1 shrink-0 text-sm font-medium text-fg-muted max-sm:sr-only">Views</span>
           {QUICK_FILTERS.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              aria-pressed={quickFilter === f.id}
-              onClick={() => selectQuickFilter(f.id)}
-              className={cn(
-                "flex h-8 shrink-0 items-center rounded-full border px-3 text-sm font-medium transition-colors duration-fast ease-smooth",
-                quickFilter === f.id ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface text-fg hover:border-line-strong",
-              )}
-            >
+            <FilterChip key={f.id} on={quickFilter === f.id} onClick={() => selectQuickFilter(f.id)}>
               {f.label}
-            </button>
+            </FilterChip>
           ))}
           <SavedViews listKey="customers" />
         </div>
