@@ -56,7 +56,7 @@ export function useOrderCommands({ onOpenOrder, onPurged }: { onOpenOrder?: (id:
       succeeded: outcome.succeeded.map((id) => ({ orderId: id, orderNumber: numberOf.get(id) ?? id, detail: detailOk })),
       failed: outcome.failed.map((f) => ({ orderId: f.id, orderNumber: f.orderNumber ?? numberOf.get(f.id) ?? f.id, detail: f.reason })),
     };
-    if (result.failed.length === 0) toast.success(`${t(ordersWord(result.succeeded.length))}: ${t(succeededLabel).toLowerCase()}`);
+    if (result.failed.length === 0) toast.success(`${t(ordersWord(result.succeeded.length))} ${t(succeededLabel).toLowerCase()}`);
     else setBulkResult(result);
   }
 
