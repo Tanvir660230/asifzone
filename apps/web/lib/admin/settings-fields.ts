@@ -1,11 +1,12 @@
-import { FEATURE_FLAGS, type FeatureFlag } from "@clothing-brand/shared";
+import { FEATURE_FLAGS, PAPER_KINDS, paperDesignSchema, type FeatureFlag } from "@clothing-brand/shared";
+import { PAPER_NAMES, PAPER_PARTS } from "@/lib/admin/papers";
 import { formatPrice } from "@/lib/format";
 
 /**
  * How Settings › Change history names a stored setting and shows its value. One entry per field the store settings save
  * can change; a field missing here still shows, under its raw name, so a new setting never disappears from the history.
  */
-type Kind = "text" | "bool" | "money" | "number" | "days" | "hours" | "minutes" | "percent" | "image" | "features";
+type Kind = "text" | "bool" | "money" | "number" | "days" | "hours" | "minutes" | "percent" | "image" | "features" | "papers";
 
 const FIELDS: Record<string, { label: string; pane: string; kind?: Kind }> = {
   storeName: { label: "Store name", pane: "branding" },
@@ -21,6 +22,7 @@ const FIELDS: Record<string, { label: string; pane: string; kind?: Kind }> = {
   newsletterHeading: { label: "Newsletter heading", pane: "branding" },
   newsletterText: { label: "Newsletter text", pane: "branding" },
   timezone: { label: "Time zone", pane: "branding" },
+  paperDesign: { label: "Printed papers", pane: "papers", kind: "papers" },
   contactEmail: { label: "Contact email", pane: "contact" },
   contactPhone: { label: "Contact phone", pane: "contact" },
   whatsappLabel: { label: "WhatsApp button text", pane: "contact" },
@@ -40,6 +42,8 @@ const FIELDS: Record<string, { label: string; pane: string; kind?: Kind }> = {
   addressCountry: { label: "Country", pane: "contact" },
   supportHours: { label: "Support hours", pane: "contact" },
   returnWindowDays: { label: "Return window", pane: "operations", kind: "days" },
+  exchangeDaysCustomer: { label: "Exchange accepted for, customer's reason", pane: "operations", kind: "days" },
+  exchangeDaysOurs: { label: "Exchange accepted for, our fault", pane: "operations", kind: "days" },
   returnPolicyKind: { label: "Return or exchange", pane: "operations" },
   returnConditions: { label: "Return conditions", pane: "operations" },
   handlingDaysMin: { label: "Handling time, shortest", pane: "operations", kind: "days" },
@@ -53,6 +57,13 @@ const FIELDS: Record<string, { label: string; pane: string; kind?: Kind }> = {
   shippedSmsTrigger: { label: "Shipped SMS goes at", pane: "operations" },
   parcelCheckDays: { label: "Call about a parcel after", pane: "operations", kind: "days" },
   stuckInTransitDays: { label: "Stuck in transit after", pane: "operations", kind: "days" },
+  codPendingHours: { label: "Warn: cash on delivery not confirmed after", pane: "operations", kind: "hours" },
+  duplicateOrderHours: { label: "Warn: duplicate orders within", pane: "operations", kind: "hours" },
+  courierUnpaidDays: { label: "Warn: courier hasn't paid after", pane: "operations", kind: "days" },
+  exchangeItemBackDays: { label: "Warn: exchanged item not back after", pane: "operations", kind: "days" },
+  reorderWithinDays: { label: "Show reorders ahead by", pane: "operations", kind: "days" },
+  runOutDays: { label: "Warn: stock runs out within", pane: "operations", kind: "days" },
+  billUnitsCheck: { label: "Ask for the units on the bill", pane: "operations" },
   returnNotBackDays: { label: "Return overdue after", pane: "operations", kind: "days" },
   productionEnabled: { label: "Production", pane: "operations", kind: "bool" },
   featureOverrides: { label: "Admin features", pane: "operations", kind: "features" },
@@ -102,6 +113,17 @@ export function formatSettingValue(field: string, value: unknown): string {
       const entries = typeof value === "object" && value ? Object.entries(value as Record<string, unknown>) : [];
       if (!entries.length) return "Store defaults";
       return entries.map(([id, on]) => `${FEATURE_FLAGS[id as FeatureFlag]?.label ?? id} ${on ? "on" : "off"}`).join(", ");
+    }
+    case "papers": {
+      const saved = paperDesignSchema.safeParse(value);
+      if (!saved.success) return "Empty";
+      const papers = PAPER_KINDS.flatMap((paper) => {
+        const look = Object.entries(saved.data[paper] ?? {});
+        if (!look.length) return [];
+        const said = look.map(([part, v]) => `${PAPER_PARTS[part as keyof typeof PAPER_PARTS]} ${v === true ? "on" : v === false ? "off" : v || "empty"}`);
+        return [`${PAPER_NAMES[paper].one}: ${said.join(", ")}`];
+      });
+      return papers.join("; ") || "Built-in look";
     }
     default:
       return typeof value === "object" ? JSON.stringify(value) : String(value);

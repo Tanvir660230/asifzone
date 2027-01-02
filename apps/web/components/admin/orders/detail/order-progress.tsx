@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import type { Order, OrderStatus } from "@clothing-brand/shared";
+import { orderWaitingFor, type Order, type OrderStatus } from "@clothing-brand/shared";
 import { formatStoreDateTime, orderStatusLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -44,6 +44,7 @@ export function OrderProgress({ order }: { order: Order }) {
     return history.find((h) => STEPS[index]!.reachedBy.includes(h.status))?.createdAt;
   };
 
+  const waiting = orderWaitingFor(order);
   const currentLabel = current === 4 && order.status === "PARTIALLY_DELIVERED" ? "Partly delivered" : STEPS[current]?.label;
 
   return (
@@ -82,6 +83,7 @@ export function OrderProgress({ order }: { order: Order }) {
         <span className="font-semibold text-fg">{currentLabel}</span>
         {reachedAt(current) && <span className="text-fg-muted">· {formatStoreDateTime(reachedAt(current)!)}</span>}
       </p>
+      {waiting && <p className="mt-3 border-t border-line-subtle pt-3 text-sm text-fg-muted" data-testid="order-waiting">{waiting}</p>}
     </nav>
   );
 }

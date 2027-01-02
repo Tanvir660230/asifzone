@@ -20,6 +20,9 @@ import {
   Truck,
   Undo2,
 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { readAlertNumbers } from "@clothing-brand/shared";
+import { getSettings } from "@/lib/api/settings";
 import { Card } from "@/components/ui/card";
 import { QueueActionCard, QueueItem, QUEUE_SEVERITY_ORDER, type QueueItemData } from "@/components/admin/queue-item";
 import { cn } from "@/lib/utils";
@@ -83,6 +86,8 @@ interface ActionCenterProps {
  * to the filtered list where it gets done. An empty list is the goal — it renders as an explicit "all clear". */
 export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedback, lowStockCount, financeAlerts, financeAlertList, openErrors, possibleDuplicatePurchases, stockWaiting, parcelsToReceive, riskyCourierWaiting, loading }: ActionCenterProps) {
   const q = orderStats?.queueCounts;
+  const settings = useQuery({ queryKey: ["settings"], queryFn: getSettings, staleTime: 5 * 60 * 1000 });
+  const { codPendingHours } = readAlertNumbers(settings.data?.settings);
   // The overview's failure list reaches back weeks; only the last day's are still worth chasing.
   const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
   const freshFailures = payments?.recentFailures.filter((f) => new Date(f.failedAt).getTime() >= dayAgo).length ?? 0;
@@ -147,9 +152,9 @@ export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedb
       icon: ShieldAlert,
     },
     {
-      // Owner decision Q6: a COD order still unconfirmed after 48 h — reviewed by a person; nothing is released automatically
+      // Owner decision Q6: a COD order still unconfirmed after the store's codPendingHours (48 by default) — reviewed by a person; nothing is released automatically
       key: "cod-pending-48h",
-      label: "COD orders pending over 48 h",
+      label: `COD orders pending over ${codPendingHours} h`,
       hint: "Review each order — confirm, call or cancel; stock stays held until you decide",
       count: q?.codPendingStale ?? 0,
       href: "/admin/orders?queue=codPendingStale",

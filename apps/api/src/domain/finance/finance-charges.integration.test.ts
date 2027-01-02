@@ -297,7 +297,17 @@ describe("the courier's side of the books", () => {
     // month by month since the books started: the months add up to profit by day over the same span
     const monthly = (await owner().get("/profit/monthly")).body as { booksStartedOn: string; months: Array<{ month: string; sales: number; profit: number; status: string }> };
     expect(monthly.months.length).toBeGreaterThan(0);
-    const daily = (await owner().get(`/profit/daily?from=${monthly.booksStartedOn}`)).body as { totals: { sales: number; profit: number } };
+    // by day covers at most 366 days a call, and the books started on 2026-01-01: read it a calendar year at a time
+    const today = new Date(Date.now() + 6 * 3600_000).toISOString().slice(0, 10);
+    const daily = { totals: { sales: 0, profit: 0 } };
+    for (let y = Number(monthly.booksStartedOn.slice(0, 4)); y <= Number(today.slice(0, 4)); y += 1) {
+      const from = `${y}-01-01` > monthly.booksStartedOn ? `${y}-01-01` : monthly.booksStartedOn;
+      const to = `${y}-12-31` < today ? `${y}-12-31` : today;
+      const part = await owner().get(`/profit/daily?from=${from}&to=${to}`);
+      expect(part.status, JSON.stringify(part.body)).toBe(200);
+      daily.totals.sales += part.body.totals.sales;
+      daily.totals.profit += part.body.totals.profit;
+    }
     expect(Math.abs(monthly.months.reduce((s, x) => s + x.sales, 0) - daily.totals.sales)).toBeLessThan(0.05);
     expect(Math.abs(monthly.months.reduce((s, x) => s + x.profit, 0) - daily.totals.profit)).toBeLessThan(0.05);
     const launch = await owner().get("/profit/launch?from=2026-01-01&to=2099-12-31");
