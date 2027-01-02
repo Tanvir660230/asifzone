@@ -5,6 +5,7 @@ import { Calendar, ChevronLeft, ChevronRight } from "lucide-react";
 import { Popover } from "@/components/ui/popover";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 export interface DateRange {
   from: Date;
@@ -221,7 +222,7 @@ export function DateRangePicker({ value, onChange }: DateRangePickerProps) {
                 onClick={() => applyPreset(preset.range())}
                 className="block w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-fg-muted transition-colors duration-150 ease-smooth hover:bg-surface-hover hover:text-fg"
               >
-                {preset.label}
+                <UiText>{preset.label}</UiText>
               </button>
             ))}
             <button
@@ -285,7 +286,7 @@ export function DateRangePicker({ value, onChange }: DateRangePickerProps) {
                   onClick={closePicker}
                   className="rounded-full px-3.5 py-1.5 text-xs font-semibold text-fg-muted hover:text-fg"
                 >
-                  Cancel
+                  <UiText>Cancel</UiText>
                 </button>
                 <button
                   type="button"
@@ -293,7 +294,7 @@ export function DateRangePicker({ value, onChange }: DateRangePickerProps) {
                   disabled={!draftFrom}
                   className="rounded-full bg-accent px-3.5 py-1.5 text-xs font-semibold text-accent-fg disabled:opacity-40"
                 >
-                  Apply
+                  <UiText>Apply</UiText>
                 </button>
               </div>
             </div>

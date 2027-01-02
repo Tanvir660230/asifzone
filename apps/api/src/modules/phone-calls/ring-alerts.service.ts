@@ -1,5 +1,6 @@
-import { dialableNumber, permissionsForRole } from "@clothing-brand/shared";
+import { dialableNumber, permissionsForAdmin } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
+import { PERMISSION_FIELDS } from "../../domain/auth/authorization";
 import { captureError } from "../../lib/observability/error-capture";
 import { pushToAdmins } from "./call-presence.service";
 import { lookupCaller, recordServerRing } from "./phone-calls.service";
@@ -24,12 +25,12 @@ const tagOf = (ring: Ring) => `call-${ring.id.slice(0, 60)}`;
 /** Who gets a notification: active staff who take calls, with calls on, not looking at the admin right now. */
 export async function ringRecipients(now: Date = new Date()): Promise<string[]> {
   const [admins, presence] = await Promise.all([
-    prisma.adminUser.findMany({ where: { isActive: true, callPushSubscriptions: { some: {} } }, select: { id: true, role: true } }),
+    prisma.adminUser.findMany({ where: { isActive: true, callPushSubscriptions: { some: {} } }, select: { id: true, ...PERMISSION_FIELDS } }),
     prisma.phoneCallPresence.findMany({ select: { adminId: true, available: true, onScreenAt: true } }),
   ]);
   const byAdmin = new Map(presence.map((p) => [p.adminId, p]));
   return admins
-    .filter((a) => permissionsForRole(a.role).includes("orders.read"))
+    .filter((a) => permissionsForAdmin(a).includes("orders.read"))
     .filter((a) => {
       const p = byAdmin.get(a.id);
       if (p && !p.available) return false;

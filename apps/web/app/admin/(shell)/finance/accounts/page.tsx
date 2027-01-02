@@ -111,7 +111,7 @@ export default function FinanceAccountsPage() {
                 <TableHeaderCell>Reference</TableHeaderCell>
                 <TableHeaderCell align="right">Opening</TableHeaderCell>
                 <TableHeaderCell align="right">Balance</TableHeaderCell>
-                <TableHeaderCell className="whitespace-nowrap">Reconciled to</TableHeaderCell>
+                <TableHeaderCell className="whitespace-nowrap">Checked up to</TableHeaderCell>
                 <TableHeaderCell>Status</TableHeaderCell>
               </tr>
             </TableHead>

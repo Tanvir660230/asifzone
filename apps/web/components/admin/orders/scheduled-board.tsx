@@ -86,7 +86,7 @@ function ScheduledCard({ order: o, today, canManage }: { order: ScheduledOrder; 
     onError: (err) => toast.error(getErrorMessage(err, "Couldn't take it off the schedule")),
   });
   const urgent = o.bucket === "overdue" || o.bucket === "today";
-  const reason = o.reason ? ORDER_HOLD_REASON_LABELS[o.reason] : null;
+  const reason = o.reasonLabel ?? (o.reason ? ORDER_HOLD_REASON_LABELS[o.reason] : null);
 
   return (
     <li className={cn("overflow-hidden rounded-2xl border bg-surface", urgent ? "border-warning-line" : "border-line-subtle")}>

@@ -8,6 +8,7 @@ import { useNavBadges } from "@/hooks/use-nav-access";
 import type { sectionBarFor } from "@/lib/admin/navigation";
 import { transitions } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 type SectionBarModel = NonNullable<ReturnType<typeof sectionBarFor>>;
 
@@ -86,7 +87,7 @@ export function SectionBar({ bar, mode }: { bar: SectionBarModel | null; mode: "
               >
                 {/* The hover / focus wash sits inside the bar's height, the selection line on its bottom edge. */}
                 <span className="pointer-events-none absolute inset-x-0 inset-y-2 rounded-lg transition-colors duration-fast ease-smooth group-hover:bg-accent/[0.045] group-focus-visible:ring-2 group-focus-visible:ring-accent/60" aria-hidden />
-                <span className="relative">{node.label}</span>
+                <span className="relative"><UiText>{node.label}</UiText></span>
                 {badge > 0 && (
                   <span className="relative rounded-full bg-accent/[0.07] px-1.5 text-xs font-semibold tabular-nums text-fg-muted" aria-label={`${badge} waiting`}>
                     {badge > 99 ? "99+" : badge}

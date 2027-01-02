@@ -16,6 +16,7 @@ import {
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { OrderRisk } from "@/lib/api/admin-analytics";
+import { UiText } from "@/components/ui/ui-text";
 
 /** Order status pill: icon + words, so the state never depends on color alone. Colors stay centralized in lib/format. */
 /** Order hold (docs/ORDER_HOLD.md): "On hold · 26 Nov", or "Hold due" once the date has come. */
@@ -46,7 +47,7 @@ export function OrderStatusBadge({ status, short = false, className }: { status:
       )}
     >
       <OrderStatusIcon status={status} size={12} className="shrink-0" />
-      {short ? orderStatusShortLabel(status) : orderStatusLabel(status)}
+      <UiText>{short ? orderStatusShortLabel(status) : orderStatusLabel(status)}</UiText>
     </span>
   );
 }
@@ -87,7 +88,7 @@ export function PaymentBadges({
       >
         {paymentMethodLabel(method)}
       </span>
-      <span className={cn("text-xs font-medium", paymentStatusTextClass(status))}>{paymentStatusLabel(status)}</span>
+      <span className={cn("text-xs font-medium", paymentStatusTextClass(status))}><UiText>{paymentStatusLabel(status)}</UiText></span>
     </span>
   );
 }
@@ -98,7 +99,7 @@ type CourierFacts = Pick<Order, "courierConsignmentId" | "courierStatus" | "cour
 /** `hideSyncError`: the list already says the courier sync is failing for many orders at once (a key or connection
  * problem, one banner) — the same red mark on every row would only repeat it. */
 export function CourierCell({ order, compact = false, hideSyncError = false }: { order: CourierFacts; compact?: boolean; hideSyncError?: boolean }) {
-  if (!order.courierConsignmentId) return <span className="whitespace-nowrap text-xs text-fg-subtle">Not booked</span>;
+  if (!order.courierConsignmentId) return <span className="whitespace-nowrap text-xs text-fg-subtle"><UiText>Not booked</UiText></span>;
   return (
     <span className="flex flex-col gap-0.5">
       <span className="flex items-center gap-1.5">

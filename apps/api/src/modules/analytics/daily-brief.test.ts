@@ -91,6 +91,7 @@ describe("composeBrief", () => {
     });
     expect(b.todo).toContain("4 items run out within 7 days: Royal Amber · 6ml (today), Cap — New A · XL (2 days), Cap — White B · L (4 days) and 1 more — reorder in Stock › Today");
     expect(composeBrief({ ...base, runningOut: [{ name: "Zayan · 12ml", daysLeft: 1 }] }).todo).toContain("1 item runs out within 7 days: Zayan · 12ml (1 day) — reorder in Stock › Today");
+    expect(composeBrief({ ...base, runOutDays: 14, runningOut: [{ name: "Zayan · 12ml", daysLeft: 9 }] }).todo.join()).toContain("runs out within 14 days");
     expect(composeBrief({ ...base, runningOut: [] }).todo.some((t) => t.includes("run out"))).toBe(false);
     expect(composeBrief(base).todo.some((t) => t.includes("run out"))).toBe(false);
   });
