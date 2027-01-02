@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
+import type { UpdateSavedViewInput } from "@clothing-brand/shared";
 import { cn } from "@/lib/utils";
 import { notifyUrlStateChange } from "@/hooks/use-url-state";
 import * as adminHomeApi from "@/lib/api/admin-home";
@@ -59,10 +60,14 @@ export function applyView(view: ListView) {
 export function useSavedViews(listKey: string) {
   const queryClient = useQueryClient();
   const key = savedViewKeys.list(listKey);
-  const { data } = useQuery({ queryKey: key, queryFn: () => adminHomeApi.listSavedViews(listKey), staleTime: 5 * 60_000 });
+  const { data, isSuccess, isError } = useQuery({ queryKey: key, queryFn: () => adminHomeApi.listSavedViews(listKey), staleTime: 5 * 60_000 });
   const views: ListView[] = (data?.items ?? []).map((v) => ({ id: v.id, label: v.label, query: v.query, mine: v.mine, shared: v.shared, createdBy: v.createdBy }));
   const create = useMutation({ meta: { reportedByCaller: true },
     mutationFn: (input: { label: string; query: string; shared?: boolean }) => adminHomeApi.createSavedView({ listKey, ...input }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
+  });
+  const change = useMutation({ meta: { reportedByCaller: true },
+    mutationFn: ({ id, input }: { id: string; input: UpdateSavedViewInput }) => adminHomeApi.updateSavedView(id, input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
   });
   const del = useMutation({ meta: { reportedByCaller: true },
@@ -71,9 +76,12 @@ export function useSavedViews(listKey: string) {
   });
   return {
     views,
+    /** Known, or couldn't be loaded. */
+    ready: isSuccess || isError,
+    update: (id: string, input: UpdateSavedViewInput) => change.mutateAsync({ id, input }),
     save: (label: string, query: string, shared = false) => create.mutateAsync({ label, query, shared }),
     remove: (id: string) => del.mutateAsync(id),
-    saving: create.isPending,
+    saving: create.isPending || change.isPending,
   };
 }
 

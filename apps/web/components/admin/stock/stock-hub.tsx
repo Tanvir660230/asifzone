@@ -17,7 +17,7 @@ import { ModuleTabs } from "@/components/admin/module-tabs";
 import { PageHeader } from "@/components/admin/page-header";
 import { useCapabilities } from "@/hooks/use-capability";
 import { writeStockQuery } from "@/components/admin/stock/stock-url";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useSearchInUrl } from "@/hooks/use-search-in-url";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { ApiError, getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
@@ -92,11 +92,10 @@ export function StockHub() {
   // the search lives in the URL (?q=) beside the list's filters
   const params = useSearchParams();
   const router = useRouter();
-  const [search, setSearch] = useState(() => params.get("q") ?? "");
-  const debouncedSearch = useDebouncedValue(search.trim(), 250);
-  useEffect(() => {
-    writeStockQuery((next) => (debouncedSearch ? next.set("q", debouncedSearch) : next.delete("q")));
-  }, [debouncedSearch, params]);
+  const inUrl = params.get("q") ?? "";
+  const debouncedSearch = inUrl.trim();
+  // Written as typed: trimming here would take back the space between two words.
+  const [search, setSearch] = useSearchInUrl(inUrl, (q) => writeStockQuery((next) => (q ? next.set("q", q) : next.delete("q"))));
   // Two columns (the list beside the item / activity) activate from 1280px (laptop) and widen at 1440px+ via .ui-stock-workspace.
   const wide = useMediaQuery("(min-width: 1280px)");
   const [phoneView, setPhoneView] = useState<"stock" | "activity">("stock");

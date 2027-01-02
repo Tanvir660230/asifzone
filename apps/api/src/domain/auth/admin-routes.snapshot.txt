@@ -1,6 +1,7 @@
 DELETE /api/attributes/:id → catalog.manage
 DELETE /api/auth/admin-invites/:id → users.manage
 DELETE /api/auth/admins/:id/2fa → users.manage
+DELETE /api/auth/own-roles/:id → users.manage
 DELETE /api/auth/sessions/:id → (self)
 DELETE /api/automation/rules/:id → settings.manage
 DELETE /api/banners/:id → content.manage
@@ -240,6 +241,10 @@ GET /api/orders/export/csv → orders.export
 GET /api/orders/price-approvals → orders.approve_price_cut
 GET /api/orders/scheduled → orders.read
 GET /api/orders/stats → orders.read
+GET /api/own-fields/ → (self)
+GET /api/own-fields/history → settings.manage
+GET /api/own-tags/ → (self)
+GET /api/own-tags/history → settings.manage
 GET /api/parcel-scans/automation → parcels.scan
 GET /api/parcel-scans/batches/:id → parcels.scan
 GET /api/parcel-scans/batches/current → parcels.scan
@@ -282,6 +287,8 @@ GET /api/products/export/csv → catalog.export
 GET /api/products/export/full → catalog.export
 GET /api/products/import/template → catalog.read
 GET /api/products/stock-policy → catalog.read
+GET /api/reason-lists/ → orders.read
+GET /api/reason-lists/history → settings.manage
 GET /api/redirects/ → content.manage
 GET /api/redirects/:id → content.manage
 GET /api/return-requests/ → returns.manage
@@ -313,8 +320,10 @@ GET /api/tasks/people → (self)
 GET /api/v1/admin/attention → (self)
 GET /api/v1/admin/conversations/ → content.manage
 GET /api/v1/admin/conversations/:id → content.manage
+GET /api/v1/admin/conversations/:id/answers → customers.message
 GET /api/v1/admin/conversations/conversion → content.manage
 GET /api/v1/admin/conversations/whatsapp-templates → customers.message
+GET /api/v1/admin/home-layout → (self)
 GET /api/v1/admin/list-preferences/:list → (self)
 GET /api/v1/admin/print-preferences/:surface → (self)
 GET /api/v1/admin/saved-answers/ → content.manage
@@ -387,6 +396,7 @@ GET /api/v1/finance/month-end → finance.read
 GET /api/v1/finance/movements → finance.read
 GET /api/v1/finance/movements/:id → finance.read
 GET /api/v1/finance/opening-balances → finance.read
+GET /api/v1/finance/owed-to-you → finance.read
 GET /api/v1/finance/owner-home → finance.read
 GET /api/v1/finance/packaging → finance.read
 GET /api/v1/finance/payroll → finance.sensitive
@@ -503,6 +513,7 @@ PATCH /api/auth/admins/:id → users.manage
 PATCH /api/auth/admins/:id/active → users.manage
 PATCH /api/auth/admins/:id/password → users.manage
 PATCH /api/auth/admins/:id/phone-line → users.manage
+PATCH /api/auth/own-roles/:id → users.manage
 PATCH /api/automation/rules/:id → settings.manage
 PATCH /api/banners/:id → content.manage
 PATCH /api/banners/reorder → content.manage
@@ -545,6 +556,7 @@ PATCH /api/social-links/:id → storefront.configure
 PATCH /api/tasks/:id → (self)
 PATCH /api/v1/admin/conversations/:id → content.manage
 PATCH /api/v1/admin/saved-answers/:id → customers.message
+PATCH /api/v1/admin/views/:id → (self)
 PATCH /api/v1/finance/accounts/:id → finance.configure
 PATCH /api/v1/finance/ads/campaigns/:id → finance.transact
 PATCH /api/v1/finance/business → finance.configure
@@ -590,6 +602,7 @@ POST /api/auth/2fa/setup → (self)
 POST /api/auth/admin-invites → users.manage
 POST /api/auth/admins/:id/sessions/revoke → users.manage
 POST /api/auth/logout-all → (self)
+POST /api/auth/own-roles → users.manage
 POST /api/auth/sessions/revoke-others → (self)
 POST /api/automation/rules → settings.manage
 POST /api/automation/rules/history/:id/restore → settings.manage
@@ -698,6 +711,10 @@ POST /api/orders/pack-scan → orders.manage
 POST /api/orders/pack-scan/check → orders.manage
 POST /api/orders/price-approvals/:id/approve → orders.approve_price_cut
 POST /api/orders/price-approvals/:id/reject → orders.approve_price_cut
+POST /api/own-fields/history/:id/restore → settings.manage
+POST /api/own-tags/customers → customers.manage
+POST /api/own-tags/history/:id/restore → settings.manage
+POST /api/own-tags/orders → orders.manage
 POST /api/parcel-scans/aliases → returns.manage
 POST /api/parcel-scans/automation/run → courier_costs.record
 POST /api/parcel-scans/batches → parcels.scan
@@ -736,6 +753,7 @@ POST /api/products/groupings/:groupingId/undo → catalog.manage
 POST /api/products/groupings/preview → catalog.manage
 POST /api/products/import/commit → products.import
 POST /api/products/import/validate → products.import
+POST /api/reason-lists/history/:id/restore → settings.manage
 POST /api/redirects/ → storefront.configure
 POST /api/reviews/admin/bulk → content.manage
 POST /api/settings/approval-policy/history/:id/restore → settings.manage
@@ -977,11 +995,17 @@ PUT /api/catalog/sku-settings → catalog.configure
 PUT /api/courier/pickup-settings → settings.manage
 PUT /api/homepage-sections/studio/draft → content.manage
 PUT /api/landing-pages/:id → promotions.manage
+PUT /api/own-fields/ → settings.manage
+PUT /api/own-fields/customers/:id → customers.manage
+PUT /api/own-fields/orders/:id → orders.manage
+PUT /api/own-tags/ → settings.manage
 PUT /api/phone-calls/:id/note → orders.read
 PUT /api/phone-calls/presence → orders.read
 PUT /api/product-families/:id → catalog.manage
+PUT /api/reason-lists/:list → settings.manage
 PUT /api/settings/approval-policy → settings.manage
 PUT /api/targets/:month → settings.manage
+PUT /api/v1/admin/home-layout → (self)
 PUT /api/v1/admin/list-preferences/:list → (self)
 PUT /api/v1/admin/print-defaults/:surface → settings.manage
 PUT /api/v1/admin/print-preferences/:surface → (self)

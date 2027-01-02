@@ -41,3 +41,16 @@ Every old address keeps working: the pages did not move, only their place in the
 
 A cost · Pay a supplier · Move money between accounts · Owner put money in · Owner took money out · Pay a partner.
 Each opens the same form its own page uses (the same API, the same approval rules) — it is only the short way there.
+
+## Owed to you (2027-01-02)
+
+Bills to pay has two sides: **You owe** (as before) and **Owed to you** (`/admin/finance/bills?view=in`, also behind "Customers still owe" on the Overview).
+
+- **On its way**: what the courier and the gateways still have to pay out, and payments taken by hand that are in no account yet.
+- **Customers**: each order not paid in full, longest waiting first, with a call and the order one tap away. "Courier brought less" marks an
+  order still waiting for somebody to say why the collection was short.
+- **Paid ahead**: paid, not delivered yet. The sale is booked on delivery, so this is an advance. Not counted in the total.
+- **You owe customers**: a finished order the customer paid more for than it came to. Not counted in the total.
+
+Every amount is an order's balance in the books' customer account (`owed-to-you.service.ts`, `GET /finance/owed-to-you`, `finance.read`).
+Names and phones only for somebody who may see orders. Customers minus the last two lists, plus payments taken by hand, is the Overview's figure.

@@ -12,8 +12,9 @@
  * and the days that lasts. Low: 10 days or less, or a fill-to-order variant that can sell 10 or fewer (filled + makeable).
  * Plus the rolls in use (bubble poly) and whether costing is live.
  */
-import { sellable, stockPolicySchema, type StockPolicy, type StockPolicyInput } from "@clothing-brand/shared";
+import { readBillUnitsCheck, sellable, stockPolicySchema, type StockPolicy, type StockPolicyInput } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
+import { getSettings } from "../../modules/settings/settings.service";
 import { recordAudit } from "../../lib/audit";
 import type { FinanceActor } from "../finance/finance-audit";
 import { getFinanceContext } from "../finance/finance-context";
@@ -149,6 +150,7 @@ export async function stockHub(viewer: { canSeeCost: boolean }) {
   return {
     totalValue: viewer.canSeeCost ? toMajorNumber(totalMinor, cur) : null,
     costingActive: Boolean(biz.inventoryCostingActivatedAt),
+    billUnitsCheck: readBillUnitsCheck((await getSettings()).billUnitsCheck),
     /** Pieces on hand with no cost yet, and on how many sizes — the total value leaves them out, so the page says so. */
     unvalued: { pieces: unvaluedPieces, items: unvaluedItems },
     groups: (["FINISHED", "FILL_TO_ORDER", "MATERIAL"] as const).map((key) => ({ key, items: groups[key] })),

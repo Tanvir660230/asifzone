@@ -9,7 +9,7 @@ import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Popover } from "@/components/ui/popover";
 import { toast } from "@/components/ui/toast";
 import { ActiveSessionsDialog } from "@/components/admin/active-sessions-dialog";
-import { ROLE_NAMES } from "@/components/admin/role-summary";
+import { roleName } from "@/components/admin/role-summary";
 import { TwoStepDialog } from "@/components/admin/two-step-dialog";
 
 /** "Store Owner" -> "SO" — fallback avatar monogram, same convention as the storefront header's logo fallback. */
@@ -71,7 +71,7 @@ export function AccountMenu({ onShowShortcuts }: { onShowShortcuts: () => void }
           <div className="px-2.5 pb-2 pt-1.5">
             <p className="truncate text-sm font-semibold text-fg">{admin.name}</p>
             <p className="truncate text-xs text-fg-muted">
-              {admin.email} · {ROLE_NAMES[admin.role] ?? admin.role}
+              {admin.email} · {roleName(admin)}
             </p>
           </div>
         )}

@@ -15,6 +15,7 @@ import {
   formatVariantLabel,
   customerDetailsEditBlocker,
   orderModificationBlocker,
+  pickedCancelReason,
   priceAdjustmentBlocker,
   type ConfirmationOutcome,
   type Order,
@@ -41,7 +42,8 @@ import { CallAddress, CallAddressForm } from "./call-address";
 import { CallLink } from "@/components/admin/softphone/call-link";
 import { OrderCallLog } from "@/components/admin/softphone/order-call-log";
 import { CustomerHistoryButton } from "@/components/admin/softphone/customer-timeline";
-import { CancelReasonChips, chosenCancelReason } from "@/components/admin/orders/cancel-reason-chips";
+import { CancelReasonChips } from "@/components/admin/orders/cancel-reason-chips";
+import { useStaffReasons } from "@/hooks/use-staff-reasons";
 import { useCallEnded } from "@/components/admin/softphone/softphone-provider";
 
 /** Big, thumb-sized outcome buttons in the order an operator reaches for them. */
@@ -61,7 +63,6 @@ const OUTCOME_BUTTONS: OutcomeButton[] = [
 /** Rare (7, 7 and 0 in the same 60 days): behind "More". */
 const MORE_OUTCOMES: OutcomeButton[] = [{ outcome: "WILL_CONFIRM_LATER" }, { outcome: "WRONG_NUMBER" }, { outcome: "OTHER" }];
 /** Why they asked for a later call — one tap instead of typing during a call. */
-const CALLBACK_NOTES = ["Will ask family", "Busy now", "Arranging the money", "Wants photos on WhatsApp"];
 
 function storeMorning(daysAhead: number, hour = 10): Date {
   const { timezone } = getStoreConfig();
@@ -178,8 +179,7 @@ export function CallPanel({
   const busy = record.isPending || decide.isPending;
 
   return (
-    // scroll-mt: "Call & confirm" scrolls here; the heading must land below the sticky toolbar.
-    <DetailSection title="Confirmation call" icon={PhoneCall} testId="order-call-panel" className="scroll-mt-20">
+    <DetailSection title="Confirmation call" icon={PhoneCall} testId="order-call-panel">
       {isLoading ? (
         <div className="h-24 rounded-lg ui-skeleton" aria-hidden="true" />
       ) : isError || !state ? (
@@ -385,8 +385,10 @@ function DraftForm({ draft, setDraft, busy, onSave, onNoAnswer }: { draft: Draft
   // Declined = the order is cancelled (the normal cancel transition, stock released there) — the reason is required.
   const needsNote = draft.outcome === "OTHER" || draft.outcome === "DECLINED";
   const declined = draft.outcome === "DECLINED";
+  const cancelReasons = useStaffReasons("cancel");
+  const callbackNotes = useStaffReasons("callback").map((r) => r.label);
   // Somebody who never picked up is not a refusal: "No answer" keeps the order and calls again (not after the last try).
-  const notReached = declined && chosenCancelReason(draft.note) === "no_answer";
+  const notReached = declined && pickedCancelReason(draft.note, cancelReasons)?.meaning === "no_answer";
   const picks = [
     { label: "+30 min", at: () => new Date(Date.now() + 1_800_000) },
     { label: "+1 h", at: () => new Date(Date.now() + 3_600_000) },
@@ -418,7 +420,7 @@ function DraftForm({ draft, setDraft, busy, onSave, onNoAnswer }: { draft: Draft
       </div>
       {needsTime && (
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Why later?">
-          {CALLBACK_NOTES.map((n) => (
+          {callbackNotes.map((n) => (
             <Button key={n} type="button" variant={draft.note === n ? "secondary" : "outline"} size="sm" aria-pressed={draft.note === n} onClick={() => setDraft({ ...draft, note: draft.note === n ? "" : n })}>
               {n}
             </Button>

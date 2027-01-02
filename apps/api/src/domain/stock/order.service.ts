@@ -15,6 +15,7 @@
  */
 import { goodsReceiptCreateSchema, purchaseOrderCreateSchema, stockDeliverySchema, stockOrderSchema, supplierCreateSchema, supplierInvoiceCreateSchema, type StockDeliveryInput, type StockOrderInput } from "@clothing-brand/shared";
 import { prisma } from "../../config/prisma";
+import { assertBillUnits } from "./bill-check";
 import { actorCan, type FinanceActor } from "../finance/finance-audit";
 import { businessToday, getFinanceContext } from "../finance/finance-context";
 import { businessDateOf, financeError, toMajorNumber, toMinor } from "../finance/finance-values";
@@ -51,6 +52,7 @@ function needKey(key: string | null): string {
 export async function orderStockPurchase(raw: StockOrderInput, actor: FinanceActor, rawKey: string | null) {
   const key = needKey(rawKey);
   const input = stockOrderSchema.parse(raw);
+  await assertBillUnits(input);
   const { business } = await getFinanceContext();
   const cur = business.baseCurrency;
   if (!(await costingLive(business.id))) throw financeError(409, "COSTING_NOT_ACTIVE", "Orders are recorded once stock costing has started — record what arrived on Received goods");
