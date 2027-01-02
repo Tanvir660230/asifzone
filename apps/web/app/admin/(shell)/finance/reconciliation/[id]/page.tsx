@@ -18,6 +18,8 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import type { BankTransaction } from "@/lib/api/finance";
 import { formatPrice, formatBookDate, countLabel } from "@/lib/format";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { RECONCILIATION_STATUS, STATEMENT_LINE_STATUS } from "@/lib/admin/finance-words";
 
 /**
  * One bank reconciliation (docs/FINANCE_PHASE_2.md §6). Live figures while IN_PROGRESS; the frozen snapshot once completed
@@ -25,6 +27,7 @@ import { formatPrice, formatBookDate, countLabel } from "@/lib/format";
  * difference is left unexplained — outstanding items (a deposit in transit) are allowed and listed.
  */
 export default function ReconciliationRunPage() {
+  const say = useUiWords();
   const { id } = useParams<{ id: string }>();
   const { can } = useCapabilities();
   const queryClient = useQueryClient();
@@ -34,7 +37,7 @@ export default function ReconciliationRunPage() {
   const accounts = useQuery({ queryKey: financeApi.financeKeys.accounts(), queryFn: financeApi.listFinancialAccounts });
   const refresh = () => void queryClient.invalidateQueries({ queryKey: financeApi.financeKeys.all });
 
-  const auto = useMutation({ mutationFn: () => financeApi.autoMatch(id), onSuccess: (r) => { refresh(); toast.success(`${countLabel(r.matched, "line")} matched automatically`); }, onError: (err) => toast.error(getErrorMessage(err, "Auto-match failed")) });
+  const auto = useMutation({ mutationFn: () => financeApi.autoMatch(id), onSuccess: (r) => { refresh(); toast.success(say(`${countLabel(r.matched, "line")} matched automatically`)); }, onError: (err) => toast.error(getErrorMessage(err, "Auto-match failed")) });
   const complete = useMutation({ mutationFn: () => financeApi.completeReconciliation(id, notes), onSuccess: () => { refresh(); toast.success("Reconciliation completed"); }, onError: (err) => toast.error(getErrorMessage(err, "Can't complete yet")) });
   const abandon = useMutation({ mutationFn: () => financeApi.abandonReconciliation(id, notes.trim() || "Abandoned from the reconciliation screen"), onSuccess: () => { refresh(); toast.success("Abandoned — kept in the history"); }, onError: (err) => toast.error(getErrorMessage(err, "Couldn't abandon")) });
 
@@ -53,8 +56,8 @@ export default function ReconciliationRunPage() {
   return (
     <div className="space-y-6 max-sm:space-y-4">
       <PageHeader
-        title={`${account?.name ?? "Account"} · ${r.periodStart} → ${r.periodEnd}`}
-        action={<Badge variant={r.status === "COMPLETED" ? "success" : r.status === "ABANDONED" ? "neutral" : "warning"}>{r.status.replace("_", " ").toLowerCase()}</Badge>}
+        title={`${account?.name ?? say("Account")} · ${r.periodStart} → ${r.periodEnd}`}
+        action={<Badge variant={r.status === "COMPLETED" ? "success" : r.status === "ABANDONED" ? "neutral" : "warning"}><UiText>{RECONCILIATION_STATUS[r.status]}</UiText></Badge>}
       />
 
       <div className="grid gap-3 sm:grid-cols-4" data-testid="reconciliation-figures">
@@ -69,7 +72,7 @@ export default function ReconciliationRunPage() {
           ["Outstanding in the books · adjustments", `${figures.outstandingLedgerCount} · ${figures.adjustmentCount}`],
         ].map(([label, value]) => (
           <Card key={label} className="p-4">
-            <p className="text-xs font-semibold text-fg-muted">{label}</p>
+            <p className="text-xs font-semibold text-fg-muted"><UiText>{label}</UiText></p>
             <p className="mt-1 text-base font-semibold tabular-nums text-fg">{value}</p>
           </Card>
         ))}
@@ -77,17 +80,17 @@ export default function ReconciliationRunPage() {
 
       {inProgress && live && !live.canComplete && (
         <Alert variant="warning" title="Not reconciled yet">
-          {live.statementGap !== 0 && <>The statement&apos;s lines don&apos;t add up from its opening to its closing balance ({formatPrice(live.statementGap)}) — a line is missing or doubled. </>}
-          {live.unmatchedCount > 0 && <>{countLabel(live.unmatchedCount, "statement line")} still {live.unmatchedCount === 1 ? "needs" : "need"} matching or an adjustment. </>}
-          {live.unexplainedDifference !== 0 && <>{formatPrice(live.unexplainedDifference)} of the difference isn&apos;t explained by any outstanding item.</>}
+          {live.statementGap !== 0 && <><UiText>The statement&apos;s lines don&apos;t add up from its opening to its closing balance ({formatPrice(live.statementGap)}) — a line is missing or doubled.</UiText> </>}
+          {live.unmatchedCount > 0 && <><UiText>{countLabel(live.unmatchedCount, "statement line")} still {live.unmatchedCount === 1 ? "needs" : "need"} matching or an adjustment.</UiText> </>}
+          {live.unexplainedDifference !== 0 && <><UiText>{formatPrice(live.unexplainedDifference)} of the difference isn&apos;t explained by any outstanding item.</UiText></>}
         </Alert>
       )}
-      {r.status === "COMPLETED" && <Alert variant="success" title="Reconciled">{r.notes ?? "This period is reconciled; its statement lines and matches are final."}</Alert>}
+      {r.status === "COMPLETED" && <Alert variant="success" title="Reconciled">{r.notes ?? say("This period is reconciled; its statement lines and matches are final.")}</Alert>}
       {r.status === "ABANDONED" && <Alert variant="neutral" title="Abandoned">{r.abandonReason}</Alert>}
 
       <section>
         <div className="mb-2 flex items-center justify-between">
-          <h2 className="ui-group-label">Statement lines in the period</h2>
+          <h2 className="ui-group-label"><UiText>Statement lines in the period</UiText></h2>
           {inProgress && can("finance.reconcile") && <Button size="sm" variant="outline" loading={auto.isPending} onClick={() => auto.mutate()}>Auto-match</Button>}
         </div>
         <Card className="p-0">
@@ -97,17 +100,17 @@ export default function ReconciliationRunPage() {
                 <span className="w-24 text-fg-muted">{formatBookDate(l.transactionDate)}</span>
                 <span className="flex-1 text-fg">{l.description}</span>
                 <span className={l.amount > 0 ? "tabular-nums text-success-fg" : "tabular-nums"}>{l.amount > 0 ? "+" : "−"}{formatPrice(Math.abs(l.amount))}</span>
-                <Badge variant={l.unmatchedAmount === 0 ? "success" : l.adjustmentRequired ? "danger" : "warning"}>{l.status.replace("_", " ").toLowerCase()}</Badge>
+                <Badge variant={l.unmatchedAmount === 0 ? "success" : l.adjustmentRequired ? "danger" : "warning"}><UiText>{STATEMENT_LINE_STATUS[l.status]}</UiText></Badge>
                 {inProgress && can("finance.reconcile") && l.unmatchedAmount > 0 && <Button size="sm" variant="ghost" onClick={() => setMatching(l)}>Resolve</Button>}
               </li>
             ))}
-            {d.statementLines.length === 0 && <li className="px-4 py-3 text-fg-muted">No statement lines in this period — import the statement first.</li>}
+            {d.statementLines.length === 0 && <li className="px-4 py-3 text-fg-muted"><UiText>No statement lines in this period — import the statement first.</UiText></li>}
           </ul>
         </Card>
       </section>
 
       <section>
-        <h2 className="ui-group-label mb-2">In the books, not on the statement (outstanding)</h2>
+        <h2 className="ui-group-label mb-2"><UiText>In the books, not on the statement (outstanding)</UiText></h2>
         <Card className="p-0">
           <ul className="divide-y divide-line-subtle text-sm">
             {d.outstandingLedgerLines.map((l) => (
@@ -117,14 +120,14 @@ export default function ReconciliationRunPage() {
                 <span className="tabular-nums">{formatPrice(l.remaining)}</span>
               </li>
             ))}
-            {d.outstandingLedgerLines.length === 0 && <li className="px-4 py-3 text-fg-muted">Nothing outstanding.</li>}
+            {d.outstandingLedgerLines.length === 0 && <li className="px-4 py-3 text-fg-muted"><UiText>Nothing outstanding.</UiText></li>}
           </ul>
         </Card>
       </section>
 
       {inProgress && can("finance.reconcile") && (
         <Card className="flex flex-wrap items-center gap-3 p-4">
-          <Input aria-label="Notes" className="flex-1" placeholder="Notes (e.g. deposit slip 88 in transit)" value={notes} onChange={(e) => setNotes(e.target.value)} />
+          <Input aria-label={say("Notes")} className="flex-1" placeholder="Notes (e.g. deposit slip 88 in transit)" value={notes} onChange={(e) => setNotes(e.target.value)} />
           <Button variant="ghost" loading={abandon.isPending} onClick={() => abandon.mutate()}>Abandon</Button>
           <Button disabled={!live?.canComplete} loading={complete.isPending} onClick={() => complete.mutate()} data-testid="complete-reconciliation">Complete</Button>
         </Card>

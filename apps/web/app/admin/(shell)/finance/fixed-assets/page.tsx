@@ -28,10 +28,13 @@ import type { DepreciationMethod, FixedAsset } from "@/lib/api/finance";
 import { formatPrice, formatBookDate } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
 import { todayLocal } from "@/lib/datetime-local";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 /** Fixed assets (docs/FINANCE_FIXED_ASSETS.md): what the business owns and uses for years — cost, depreciation month by
  * month, book value — and the monthly run that books it. The register always equals the fixed-asset accounts. */
 export default function FixedAssetsPage() {
+  const say = useUiWords();
   const { can, ready } = useCapabilities();
   const queryClient = useQueryClient();
   const allowed = can("finance.view");
@@ -43,12 +46,12 @@ export default function FixedAssetsPage() {
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ["finance"] });
   const run = useMutation({
     mutationFn: (periodKey: string) => financeApi.runDepreciation(periodKey),
-    onSuccess: (r) => { refresh(); toast.success(`Depreciation for ${r.run.periodKey} posted: ${formatPrice(r.run.total)}`); },
+    onSuccess: (r) => { refresh(); toast.success(fill(say("Depreciation for {month} posted: {amount}"), { month: r.run.periodKey, amount: formatPrice(r.run.total) })); },
     onError: (err) => toast.error(getErrorMessage(err, "Depreciation couldn't be run")),
   });
   const reverse = useMutation({
     mutationFn: (reason: string) => financeApi.reverseLatestDepreciation(reason),
-    onSuccess: (r) => { refresh(); setReversing(false); toast.success(`Depreciation for ${r.periodKey} reversed`); },
+    onSuccess: (r) => { refresh(); setReversing(false); toast.success(fill(say("Depreciation for {month} reversed"), { month: r.periodKey })); },
     onError: (err) => toast.error(getErrorMessage(err, "The run couldn't be reversed")),
   });
 
@@ -82,17 +85,17 @@ export default function FixedAssetsPage() {
             <Stat label="Cost" value={formatPrice(d.totals.cost)} hint={`${d.totals.assets} asset${d.totals.assets === 1 ? "" : "s"} in use`} />
             <Stat label="Depreciated so far" value={formatPrice(d.totals.accumulatedDepreciation)} />
             <Stat label="Book value" value={formatPrice(d.totals.bookValue)} strong />
-            <Stat label="Next month's charge" value={formatPrice(d.nextRunCharge)} hint={d.nextRun ? `for ${d.nextRun}` : "Up to date"} />
+            <Stat label="Next month's charge" value={formatPrice(d.nextRunCharge)} hint={d.nextRun ? fill(say("for {month}"), { month: d.nextRun }) : "Up to date"} />
           </dl>
 
           <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
             <div className="text-sm">
-              <p className="font-medium text-fg">Monthly depreciation</p>
-              <p className="text-fg-muted">{latest ? `Posted through ${latest.periodKey}.` : "Not run yet."} {d.nextRun ? `${d.nextRun} is ready to run.` : "Nothing to run until next month starts."}</p>
+              <p className="font-medium text-fg"><UiText>Monthly depreciation</UiText></p>
+              <p className="text-fg-muted">{latest ? fill(say("Posted through {month}."), { month: latest.periodKey }) : say("Not run yet.")} {d.nextRun ? fill(say("{month} is ready to run."), { month: d.nextRun }) : say("Nothing to run until next month starts.")}</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              {latest && can("finance.reverse") && <Button size="sm" variant="ghost" onClick={() => setReversing(true)}>Reverse {latest.periodKey}</Button>}
-              {d.nextRun && can("finance.post") && <Button size="sm" loading={run.isPending} onClick={() => run.mutate(d.nextRun!)} data-testid="run-depreciation">Run {d.nextRun}</Button>}
+              {latest && can("finance.reverse") && <Button size="sm" variant="ghost" onClick={() => setReversing(true)}>{fill(say("Reverse {month}"), { month: latest.periodKey })}</Button>}
+              {d.nextRun && can("finance.post") && <Button size="sm" loading={run.isPending} onClick={() => run.mutate(d.nextRun!)} data-testid="run-depreciation">{fill(say("Run {month}"), { month: d.nextRun })}</Button>}
             </div>
           </Card>
             </>
@@ -100,8 +103,8 @@ export default function FixedAssetsPage() {
 
           {!fresh && (
             <div className="flex items-center justify-between gap-3">
-              <h2 className="ui-heading">Register</h2>
-              <label className="flex items-center gap-2 text-sm text-fg"><Checkbox checked={showDisposed} onChange={(e) => setShowDisposed(e.target.checked)} /> Show disposed</label>
+              <h2 className="ui-heading"><UiText>Register</UiText></h2>
+              <label className="flex items-center gap-2 text-sm text-fg"><Checkbox checked={showDisposed} onChange={(e) => setShowDisposed(e.target.checked)} /> <UiText>Show disposed</UiText></label>
             </div>
           )}
           {d.assets.length ? (
@@ -121,11 +124,11 @@ export default function FixedAssetsPage() {
                         <TableCell align="right" className="font-medium tabular-nums">{formatPrice(a.bookValue)}</TableCell>
                         <TableCell className="min-w-44 text-sm">
                           {a.status === "DISPOSED" ? (
-                            <><Badge variant="neutral">disposed</Badge> <span className="text-xs text-fg-muted">{a.disposedAt} · {a.disposalGainLoss !== null && a.disposalGainLoss >= 0 ? "gain" : "loss"} {formatPrice(Math.abs(a.disposalGainLoss ?? 0))}</span></>
+                            <><Badge variant="neutral"><UiText>disposed</UiText></Badge> <span className="text-xs text-fg-muted">{a.disposedAt} · <UiText>{a.disposalGainLoss !== null && a.disposalGainLoss >= 0 ? "gain" : "loss"} {formatPrice(Math.abs(a.disposalGainLoss ?? 0))}</UiText></span></>
                           ) : a.nextCharge ? (
-                            <span className="text-fg">{formatPrice(a.nextCharge.amount)} a month · until {a.fullyDepreciatedBy}<span className="block text-xs text-fg-muted">{a.method === "STRAIGHT_LINE" ? "straight line" : `declining ${a.decliningRatePct}% a year`}</span></span>
+                            <span className="text-fg">{fill(say("{amount} a month · until {month}"), { amount: formatPrice(a.nextCharge.amount), month: a.fullyDepreciatedBy ?? "—" })}<span className="block text-xs text-fg-muted"><UiText>{a.method === "STRAIGHT_LINE" ? "straight line" : `declining ${a.decliningRatePct}% a year`}</UiText></span></span>
                           ) : (
-                            <span className="text-fg-muted">fully depreciated</span>
+                            <span className="text-fg-muted"><UiText>fully depreciated</UiText></span>
                           )}
                         </TableCell>
                         <TableCell align="right">{a.status === "IN_USE" && can("finance.post") && <Button size="sm" variant="ghost" onClick={() => setDisposing(a)}>Dispose</Button>}</TableCell>
@@ -145,12 +148,12 @@ export default function FixedAssetsPage() {
           )}
           {d.runs.length > 0 && (
             <section className="space-y-2">
-              <h2 className="ui-heading">Depreciation runs</h2>
+              <h2 className="ui-heading"><UiText>Depreciation runs</UiText></h2>
               <Card className="divide-y divide-line p-0 text-sm">
                 {d.runs.map((r) => (
                   <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-                    <span><span className="tabular-nums text-fg">{r.periodKey}</span> <span className="text-fg-muted">· {r.assets} asset{r.assets === 1 ? "" : "s"}{r.reversalReason ? ` · reversed: ${r.reversalReason}` : ""}</span></span>
-                    <span className="flex items-center gap-2"><span className={r.status === "POSTED" ? "tabular-nums text-fg" : "tabular-nums text-fg-muted line-through"}>{formatPrice(r.total)}</span><Badge variant={r.status === "POSTED" ? "success" : "neutral"}>{r.status === "POSTED" ? "posted" : "reversed"}</Badge></span>
+                    <span><span className="tabular-nums text-fg">{r.periodKey}</span> <span className="text-fg-muted">· <UiText>{r.assets} asset{r.assets === 1 ? "" : "s"}</UiText>{r.reversalReason ? ` · ${say("reversed")}: ${r.reversalReason}` : ""}</span></span>
+                    <span className="flex items-center gap-2"><span className={r.status === "POSTED" ? "tabular-nums text-fg" : "tabular-nums text-fg-muted line-through"}>{formatPrice(r.total)}</span><Badge variant={r.status === "POSTED" ? "success" : "neutral"}><UiText>{r.status === "POSTED" ? "posted" : "reversed"}</UiText></Badge></span>
                   </div>
                 ))}
               </Card>
@@ -160,12 +163,13 @@ export default function FixedAssetsPage() {
       )}
       {adding && <AssetModal onClose={() => setAdding(false)} onDone={() => { setAdding(false); refresh(); }} />}
       {disposing && <DisposeModal asset={disposing} onClose={() => setDisposing(null)} onDone={() => { setDisposing(null); refresh(); }} />}
-      {reversing && latest && <ReasonModal title={`Reverse depreciation for ${latest.periodKey}`} hint="Its journal is reversed; the month can then be run again." loading={reverse.isPending} onClose={() => setReversing(false)} onConfirm={(reason) => reverse.mutate(reason)} />}
+      {reversing && latest && <ReasonModal title={fill(say("Reverse depreciation for {month}"), { month: latest.periodKey })} hint="Its journal is reversed; the month can then be run again." loading={reverse.isPending} onClose={() => setReversing(false)} onConfirm={(reason) => reverse.mutate(reason)} />}
     </ListPage>
   );
 }
 
 function AssetModal({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const say = useUiWords();
   const chart = useQuery({ queryKey: financeApi.ledgerKeys.chart(), queryFn: financeApi.listChart });
   const assetAccounts = useMemo(() => (chart.data?.accounts ?? []).filter((a) => a.type === "ASSET" && a.isPostable && a.isActive && a.normalBalance === "DEBIT" && a.code.startsWith("18")), [chart.data]);
   const [name, setName] = useState("");
@@ -182,7 +186,7 @@ function AssetModal({ onClose, onDone }: { onClose: () => void; onDone: () => vo
   const valid = name.trim().length >= 2 && Boolean(accountId) && Number(cost) > 0 && Number(life) >= 1 && (method === "STRAIGHT_LINE" || Number(rate) > 0) && (residual === "" || Number(residual) < Number(cost));
   const save = useMutation({
     mutationFn: () => financeApi.createAsset({ name: name.trim(), assetAccountId: accountId, acquisitionDate: date, cost: Number(cost), residualValue: residual ? Number(residual) : 0, usefulLifeMonths: Number(life), method, decliningRatePct: method === "DECLINING_BALANCE" ? Number(rate) : null, sourceType: source, sourceRef: sourceRef.trim() || null, location: location.trim() || null }),
-    onSuccess: (a) => { toast.success(`${a.number} registered`); onDone(); },
+    onSuccess: (a) => { toast.success(fill(say("{number} registered"), { number: a.number })); onDone(); },
     onError: (err) => toast.error(getErrorMessage(err, "The asset couldn't be registered")),
   });
   return (
@@ -192,7 +196,7 @@ function AssetModal({ onClose, onDone }: { onClose: () => void; onDone: () => vo
         <Field htmlFor="fa-name" label="Name" required className="sm:col-span-2"><Input id="fa-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Embroidery machine" maxLength={160} /></Field>
         <Field htmlFor="fa-acc" label="Asset account" required>
           <Select id="fa-acc" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-            <option value="">Choose…</option>
+            <option value=""><UiText>Choose…</UiText></option>
             {assetAccounts.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}
           </Select>
         </Field>
@@ -202,17 +206,17 @@ function AssetModal({ onClose, onDone }: { onClose: () => void; onDone: () => vo
         <Field htmlFor="fa-life" label="Useful life (months)" required><Input id="fa-life" inputMode="numeric" value={life} onChange={(e) => setLife(e.target.value)} /></Field>
         <Field htmlFor="fa-method" label="Method">
           <Select id="fa-method" value={method} onChange={(e) => setMethod(e.target.value as DepreciationMethod)}>
-            <option value="STRAIGHT_LINE">Straight line</option>
-            <option value="DECLINING_BALANCE">Declining balance</option>
+            <option value="STRAIGHT_LINE"><UiText>Straight line</UiText></option>
+            <option value="DECLINING_BALANCE"><UiText>Declining balance</UiText></option>
           </Select>
         </Field>
         {method === "DECLINING_BALANCE" && <Field htmlFor="fa-rate" label="Rate a year (%)" required><Input id="fa-rate" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} /></Field>}
         <Field htmlFor="fa-src" label="Cost booked through">
           <Select id="fa-src" value={source} onChange={(e) => setSource(e.target.value)}>
-            <option value="SUPPLIER_INVOICE">A supplier bill</option>
-            <option value="MONEY_MOVEMENT">A payment</option>
-            <option value="OPENING_BALANCE">The opening balances</option>
-            <option value="OTHER">Other</option>
+            <option value="SUPPLIER_INVOICE"><UiText>A supplier bill</UiText></option>
+            <option value="MONEY_MOVEMENT"><UiText>A payment</UiText></option>
+            <option value="OPENING_BALANCE"><UiText>The opening balances</UiText></option>
+            <option value="OTHER"><UiText>Other</UiText></option>
           </Select>
         </Field>
         <Field htmlFor="fa-ref" label="Reference" hint="Bill or payment number"><Input id="fa-ref" value={sourceRef} onChange={(e) => setSourceRef(e.target.value)} maxLength={120} /></Field>
@@ -223,6 +227,7 @@ function AssetModal({ onClose, onDone }: { onClose: () => void; onDone: () => vo
 }
 
 function DisposeModal({ asset, onClose, onDone }: { asset: FixedAsset; onClose: () => void; onDone: () => void }) {
+  const say = useUiWords();
   const money = useQuery({ queryKey: ["finance", "financial-accounts"], queryFn: financeApi.listFinancialAccounts });
   const paying = (money.data?.financialAccounts ?? []).filter((a) => a.isActive && ["CASH", "BANK", "MOBILE_WALLET"].includes(a.kind));
   const [date, setDate] = useState(() => todayLocal());
@@ -234,11 +239,11 @@ function DisposeModal({ asset, onClose, onDone }: { asset: FixedAsset; onClose: 
   const valid = reason.trim().length >= 3 && value >= 0 && (value === 0 || Boolean(accountId));
   const save = useMutation({
     mutationFn: () => financeApi.disposeAsset(asset.id, { disposalDate: date, proceeds: value, financialAccountId: value ? accountId : null, reason: reason.trim() }),
-    onSuccess: (a) => { toast.success(`${a.number} disposed`); onDone(); },
+    onSuccess: (a) => { toast.success(fill(say("{number} disposed"), { number: a.number })); onDone(); },
     onError: (err) => toast.error(getErrorMessage(err, "The asset couldn't be disposed")),
   });
   return (
-    <Modal open onClose={onClose} title={`Dispose of ${asset.number} ${asset.name}`} description={`Book value ${formatPrice(asset.bookValue)}. Sold, scrapped or lost — this is final.`} widthClassName="max-w-md"
+    <Modal open onClose={onClose} title={fill(say("Dispose of {number} {name}"), { number: asset.number, name: asset.name })} description={fill(say("Book value {amount}. Sold, scrapped or lost — this is final."), { amount: formatPrice(asset.bookValue) })} widthClassName="max-w-md"
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button variant="destructive" loading={save.isPending} disabled={!valid} onClick={() => save.mutate()} data-testid="confirm-dispose">Dispose</Button></>}>
       <div className="space-y-3">
         <Field htmlFor="dp-date" label="Date"><Input id="dp-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
@@ -246,12 +251,12 @@ function DisposeModal({ asset, onClose, onDone }: { asset: FixedAsset; onClose: 
         {value > 0 && (
           <Field htmlFor="dp-acc" label="Received into" required>
             <Select id="dp-acc" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-              <option value="">Choose…</option>
+              <option value=""><UiText>Choose…</UiText></option>
               {paying.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
             </Select>
           </Field>
         )}
-        <p className={result >= 0 ? "text-sm text-fg" : "text-sm text-danger-fg"}>{result >= 0 ? `Gain of ${formatPrice(result)}` : `Loss of ${formatPrice(-result)}`} against the book value.</p>
+        <p className={result >= 0 ? "text-sm text-fg" : "text-sm text-danger-fg"}><UiText>{result >= 0 ? `Gain of ${formatPrice(result)} against the book value.` : `Loss of ${formatPrice(-result)} against the book value.`}</UiText></p>
         <Field htmlFor="dp-reason" label="Reason" required><Textarea id="dp-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
       </div>
     </Modal>
@@ -261,9 +266,9 @@ function DisposeModal({ asset, onClose, onDone }: { asset: FixedAsset; onClose: 
 function Stat({ label, value, hint, strong }: { label: string; value: string; hint?: string; strong?: boolean }) {
   return (
     <Card className="p-4">
-      <dt className="text-sm text-fg-muted">{label}</dt>
+      <dt className="text-sm text-fg-muted"><UiText>{label}</UiText></dt>
       <dd className={strong ? "text-lg font-semibold tabular-nums text-fg" : "text-lg tabular-nums text-fg"}>{value}</dd>
-      {hint && <dd className="text-xs text-fg-muted">{hint}</dd>}
+      {hint && <dd className="text-xs text-fg-muted"><UiText>{hint}</UiText></dd>}
     </Card>
   );
 }

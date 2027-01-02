@@ -24,6 +24,8 @@ import type { PrepaidCost } from "@/lib/api/finance-books";
 import { formatBookDate, formatPrice } from "@/lib/format";
 import { idempotencyKeyFor, settleIdempotencyKey } from "@/lib/idempotency";
 import { PermissionState } from "@/components/admin/permission-state";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 const today = () => new Date().toLocaleDateString("en-CA");
 const STATUS: Record<PrepaidCost["status"], { label: string; variant: "success" | "warning" | "danger" | "neutral" }> = {
@@ -33,6 +35,7 @@ const STATUS: Record<PrepaidCost["status"], { label: string; variant: "success" 
 
 /** Owner's books §6.1: costs paid now for a period — each month carries its own share, with what is left and renewals. */
 export default function PrepaidPage() {
+  const say = useUiWords();
   const { can, ready } = useCapabilities();
   const queryClient = useQueryClient();
   const allowed = can("finance.view");
@@ -57,8 +60,8 @@ export default function PrepaidPage() {
       ) : (
         <>
           <p className="text-sm text-fg-muted">
-            Still to be used <span className="ml-1 text-lg font-semibold tabular-nums tracking-tight text-fg">{formatPrice(d.totals.remaining)}</span>
-            {d.totals.endingSoon ? <Badge variant="warning" className="ml-2 align-middle">{d.totals.endingSoon} ending within 30 days</Badge> : null}
+            <UiText>Still to be used</UiText> <span className="ml-1 text-lg font-semibold tabular-nums tracking-tight text-fg">{formatPrice(d.totals.remaining)}</span>
+            {d.totals.endingSoon ? <Badge variant="warning" className="ml-2 align-middle"><UiText>{d.totals.endingSoon} ending within 30 days</UiText></Badge> : null}
           </p>
           <div className="grid gap-3 lg:grid-cols-2">
             {d.prepaid.map((p) => {
@@ -68,20 +71,20 @@ export default function PrepaidPage() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-semibold tracking-tight text-fg">{p.name}</p>
-                      <p className="mt-0.5 text-xs text-fg-muted">{p.number} · {p.expenseAccount.name}{p.payee ? ` · ${p.payee}` : ""} · paid {formatBookDate(p.paidOn)}{p.paidFrom ? ` from ${p.paidFrom.name}` : ""}</p>
+                      <p className="mt-0.5 text-xs text-fg-muted">{p.number} · {p.expenseAccount.name}{p.payee ? ` · ${p.payee}` : ""} · {p.paidFrom ? fill(say("paid {date} from {account}"), { date: formatBookDate(p.paidOn), account: p.paidFrom.name }) : say(`paid ${formatBookDate(p.paidOn)}`)}</p>
                     </div>
-                    <Badge variant={STATUS[p.status].variant} className="shrink-0">{STATUS[p.status].label}</Badge>
+                    <Badge variant={STATUS[p.status].variant} className="shrink-0"><UiText>{STATUS[p.status].label}</UiText></Badge>
                   </div>
                   <div className="flex items-end justify-between gap-3">
-                    <p className="tabular-nums"><span className="text-xl font-semibold tracking-tight text-fg">{formatPrice(p.perMonth)}</span><span className="text-sm text-fg-muted"> a month</span></p>
-                    <p className="text-right text-sm tabular-nums text-fg-muted">{p.daysLeft ? `${p.daysLeft} days left` : STATUS[p.status].label}</p>
+                    <p className="tabular-nums"><span className="text-xl font-semibold tracking-tight text-fg">{formatPrice(p.perMonth)}</span><span className="text-sm text-fg-muted"> <UiText>a month</UiText></span></p>
+                    <p className="text-right text-sm tabular-nums text-fg-muted"><UiText>{p.daysLeft ? `${p.daysLeft} days left` : STATUS[p.status].label}</UiText></p>
                   </div>
                   <div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-surface-hover" role="progressbar" aria-valuenow={usedPct} aria-valuemin={0} aria-valuemax={100} aria-label={`${usedPct}% used`}>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-surface-hover" role="progressbar" aria-valuenow={usedPct} aria-valuemin={0} aria-valuemax={100} aria-label={say(`${usedPct}% used`)}>
                       <div className="h-full min-w-1.5 rounded-full bg-accent" style={{ width: `${usedPct}%` }} />
                     </div>
                     <div className="mt-2 flex items-start justify-between gap-3 text-xs text-fg-muted">
-                      <span className="tabular-nums">{formatPrice(p.used)} used of {formatPrice(p.amount)}</span>
+                      <span className="tabular-nums"><UiText>{formatPrice(p.used)} used of {formatPrice(p.amount)}</UiText></span>
                       <span className="text-right">{formatBookDate(p.serviceStart)} – {formatBookDate(p.serviceEnd)}</span>
                     </div>
                   </div>
@@ -103,6 +106,7 @@ export default function PrepaidPage() {
 }
 
 function PrepaidModal({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const say = useUiWords();
   const chart = useQuery({ queryKey: financeApi.ledgerKeys.chart(), queryFn: financeApi.listChart });
   const money = useQuery({ queryKey: financeApi.financeKeys.accounts(), queryFn: financeApi.listFinancialAccounts });
   const expense = useMemo(() => (chart.data?.accounts ?? []).filter((a) => a.isPostable && a.isActive && !a.restricted && (a.type === "EXPENSE" || a.type === "OTHER_EXPENSE")), [chart.data]);
@@ -123,7 +127,7 @@ function PrepaidModal({ onClose, onDone }: { onClose: () => void; onDone: () => 
   const valid = Boolean(name.trim() && accountId && fromId && start && end && end >= start) && Number(amount) > 0;
   const save = useMutation({
     mutationFn: () => booksApi.createPrepaid(body, idempotencyKeyFor("prepaid", body)),
-    onSuccess: (r) => { settleIdempotencyKey("prepaid"); toast.success(r.prepaid.paymentStatus === "POSTED" ? `${r.prepaid.number} paid` : `${r.prepaid.number} — its payment waits for approval`); onDone(); },
+    onSuccess: (r) => { settleIdempotencyKey("prepaid"); toast.success(r.prepaid.paymentStatus === "POSTED" ? fill(say("{number} paid"), { number: r.prepaid.number }) : fill(say("{number} — its payment waits for approval"), { number: r.prepaid.number })); onDone(); },
     onError: (e) => toast.error(getErrorMessage(e, "The prepaid cost couldn't be saved")),
   });
   return (
@@ -132,11 +136,11 @@ function PrepaidModal({ onClose, onDone }: { onClose: () => void; onDone: () => 
       <div className="grid gap-3 sm:grid-cols-2">
         <Field htmlFor="pp-name" label="What" required className="sm:col-span-2"><Input id="pp-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="VPS hosting — 1 year" maxLength={160} /></Field>
         <Field htmlFor="pp-acc" label="Expense it belongs to" required className="sm:col-span-2">
-          <Select id="pp-acc" value={accountId} onChange={(e) => setAccountId(e.target.value)}><option value="">Choose…</option>{expense.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</Select>
+          <Select id="pp-acc" value={accountId} onChange={(e) => setAccountId(e.target.value)}><option value=""><UiText>Choose…</UiText></option>{expense.map((a) => <option key={a.id} value={a.id}>{a.code} {a.name}</option>)}</Select>
         </Field>
         <Field htmlFor="pp-amount" label="Amount" required><Input id="pp-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
         <Field htmlFor="pp-from" label="Paid from" required>
-          <Select id="pp-from" value={fromId} onChange={(e) => setFromId(e.target.value)}><option value="">Choose…</option>{paying.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>
+          <Select id="pp-from" value={fromId} onChange={(e) => setFromId(e.target.value)}><option value=""><UiText>Choose…</UiText></option>{paying.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>
         </Field>
         <Field htmlFor="pp-start" label="Covers from" required><Input id="pp-start" type="date" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
         <Field htmlFor="pp-end" label="Until" required error={end && end < start ? "Before the start" : undefined}><Input id="pp-end" type="date" value={end} onChange={(e) => setEnd(e.target.value)} /></Field>
@@ -149,6 +153,7 @@ function PrepaidModal({ onClose, onDone }: { onClose: () => void; onDone: () => 
 }
 
 function EndModal({ prepaid, onClose, onDone }: { prepaid: PrepaidCost; onClose: () => void; onDone: () => void }) {
+  const say = useUiWords();
   const [end, setEnd] = useState(today());
   const save = useMutation({
     mutationFn: () => booksApi.updatePrepaid(prepaid.id, { serviceEnd: end }),
@@ -156,7 +161,7 @@ function EndModal({ prepaid, onClose, onDone }: { prepaid: PrepaidCost; onClose:
     onError: (e) => toast.error(getErrorMessage(e, "Couldn't end it")),
   });
   return (
-    <Modal open onClose={onClose} title={`End ${prepaid.name} early`} description="Cancelled, or replaced by something else: what is left is booked as a cost in the ending month." widthClassName="max-w-sm"
+    <Modal open onClose={onClose} title={fill(say("End {name} early"), { name: prepaid.name })} description="Cancelled, or replaced by something else: what is left is booked as a cost in the ending month." widthClassName="max-w-sm"
       footer={<><Button variant="outline" onClick={onClose}>Cancel</Button><Button disabled={!end || end < prepaid.serviceStart} loading={save.isPending} onClick={() => save.mutate()}>End it</Button></>}>
       <Field htmlFor="pe-end" label="Last day of use"><Input id="pe-end" type="date" value={end} min={prepaid.serviceStart} onChange={(e) => setEnd(e.target.value)} /></Field>
     </Modal>

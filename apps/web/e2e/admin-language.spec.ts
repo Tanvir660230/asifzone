@@ -26,7 +26,7 @@ async function setLanguage(page: Page, language: "en" | "bn") {
 }
 
 test("a person reads their own console in Bangla, and goes back to English", async ({ page }) => {
-  test.setTimeout(540_000);
+  test.setTimeout(600_000);
   await login(page);
   await setLanguage(page, "en");
   try {
@@ -43,7 +43,7 @@ test("a person reads their own console in Bangla, and goes back to English", asy
     // The server already writes the next page in Bangla.
     const html = await (await page.request.get("/admin/orders")).text();
     expect(html).toContain("অর্ডার");
-    for (const [path, heading] of [["reviews", "রিভিউ"], ["return-requests", "রিটার্নের অনুরোধ"], ["coupons", "কুপন"], ["campaigns", "ক্যাম্পেইন"], ["flash-sales", "ফ্ল্যাশ সেল"], ["payments/attempts", "অনলাইন চেকআউট"], ["sms-notifications", "SMS জানানো"], ["team", "টিম"], ["marketing/landing-pages", "ল্যান্ডিং পেজ"], ["banners", "ব্যানার"], ["categories", "ক্যাটাগরি"], ["social-links", "সোশ্যাল লিংক"], ["catalog/types", "পণ্যের ধরন"], ["catalog/templates", "টেমপ্লেট"], ["catalog/attributes", "পণ্যের ঘর"], ["catalog/size-guides", "সাইজ গাইড"], ["catalog/courier-notes", "কুরিয়ারের নোট"], ["manufacturing/boms", "রেসিপি"], ["manufacturing/materials", "কাঁচামাল"], ["products/import", "ফাইল দিয়ে পণ্য আনা-নেওয়া"], ["audit-log", "কে কী বদলেছেন"], ["storage", "ফাইলের জায়গা"], ["system-health", "সিস্টেম ঠিক আছে কিনা"], ["finance/purchase-orders", "কেনার অর্ডার"], ["finance/suppliers", "সাপ্লায়ার"], ["finance/bills", "যা দিতে হবে"], ["finance/statements", "আর্থিক বিবরণী"]] as const) {
+    for (const [path, heading] of [["reviews", "রিভিউ"], ["return-requests", "রিটার্নের অনুরোধ"], ["coupons", "কুপন"], ["campaigns", "ক্যাম্পেইন"], ["flash-sales", "ফ্ল্যাশ সেল"], ["payments/attempts", "অনলাইন চেকআউট"], ["sms-notifications", "SMS জানানো"], ["team", "টিম"], ["marketing/landing-pages", "ল্যান্ডিং পেজ"], ["banners", "ব্যানার"], ["categories", "ক্যাটাগরি"], ["social-links", "সোশ্যাল লিংক"], ["catalog/types", "পণ্যের ধরন"], ["catalog/templates", "টেমপ্লেট"], ["catalog/attributes", "পণ্যের ঘর"], ["catalog/size-guides", "সাইজ গাইড"], ["catalog/courier-notes", "কুরিয়ারের নোট"], ["manufacturing/boms", "রেসিপি"], ["manufacturing/materials", "কাঁচামাল"], ["products/import", "ফাইল দিয়ে পণ্য আনা-নেওয়া"], ["audit-log", "কে কী বদলেছেন"], ["storage", "ফাইলের জায়গা"], ["system-health", "সিস্টেম ঠিক আছে কিনা"], ["finance/purchase-orders", "কেনার অর্ডার"], ["finance/suppliers", "সাপ্লায়ার"], ["finance/bills", "যা দিতে হবে"], ["finance/statements", "আর্থিক বিবরণী"], ["finance/journals", "জার্নাল"], ["finance/checks", "হিসাব ঠিক আছে কিনা"], ["finance/loans", "ঋণ"], ["finance/mappings", "অ্যাকাউন্ট মেলানো"]] as const) {
       await page.goto(`/admin/${path}`, NAV);
       await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible(NAV);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBeLessThanOrEqual(0);

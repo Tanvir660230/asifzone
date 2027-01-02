@@ -1,7 +1,7 @@
 import { upperFirst } from "@/lib/format";
 
 /** What an audit entry is about, in words: the code names the API writes ("ProductionOrder", "courier_note_rules"). */
-const SUBJECTS: Readonly<Record<string, string>> = {
+export const AUDIT_SUBJECTS: Readonly<Record<string, string>> = {
   orders: "Orders",
   Order: "Orders",
   products: "Products",
@@ -69,7 +69,7 @@ const SUBJECTS: Readonly<Record<string, string>> = {
 };
 
 /** What happened, in words: the last part of an action ("orders.bulk_update" without its "bulk_"). */
-const DEEDS: Readonly<Record<string, string>> = {
+export const AUDIT_DEEDS: Readonly<Record<string, string>> = {
   create: "Created",
   created: "Created",
   update: "Changed",
@@ -81,7 +81,6 @@ const DEEDS: Readonly<Record<string, string>> = {
   delete: "Deleted",
   deleted: "Deleted",
   remove: "Deleted",
-  delete_draft: "Draft deleted",
   restore: "Restored",
   export: "Exported",
   import: "Imported",
@@ -99,6 +98,20 @@ const DEEDS: Readonly<Record<string, string>> = {
   reopen: "Reopened",
   view: "Looked at",
   revoke: "Access taken away",
+  record: "Recorded",
+  open: "Opened",
+  start: "Started",
+  complete: "Completed",
+  finish: "Finished",
+  match: "Matched",
+  pay: "Paid",
+  repay: "Repaid",
+  run: "Run",
+  ship: "Shipped",
+  delete_draft: "Draft deleted",
+  create_draft: "Draft saved",
+  update_draft: "Draft changed",
+  acknowledge: "Acknowledged",
   sessions_revoked: "Signed out everywhere",
   two_step_on: "Two-step sign-in on",
   two_step_off: "Two-step sign-in off",
@@ -108,7 +121,7 @@ const DEEDS: Readonly<Record<string, string>> = {
 /** "FinanceBrand" → "Finance brand": a name nobody wrote a word for yet still reads as words. */
 const spelled = (code: string) => upperFirst(code.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[-_]/g, " ").toLowerCase());
 
-export const auditSubject = (type: string): string => (Object.hasOwn(SUBJECTS, type) ? SUBJECTS[type]! : spelled(type));
-export const auditDeed = (verb: string): string => (Object.hasOwn(DEEDS, verb) ? DEEDS[verb]! : spelled(verb));
+export const auditSubject = (type: string): string => (Object.hasOwn(AUDIT_SUBJECTS, type) ? AUDIT_SUBJECTS[type]! : spelled(type));
+export const auditDeed = (verb: string): string => (Object.hasOwn(AUDIT_DEEDS, verb) ? AUDIT_DEEDS[verb]! : spelled(verb));
 /** For the test that each word has its Bangla. */
-export const AUDIT_WORDS: readonly string[] = [...new Set([...Object.values(SUBJECTS), ...Object.values(DEEDS)])];
+export const AUDIT_WORDS: readonly string[] = [...new Set([...Object.values(AUDIT_SUBJECTS), ...Object.values(AUDIT_DEEDS)])];

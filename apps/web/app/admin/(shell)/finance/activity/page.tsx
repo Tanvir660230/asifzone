@@ -25,6 +25,10 @@ import * as financeApi from "@/lib/api/finance";
 import type { FinancialEventStatus } from "@/lib/api/finance";
 import { formatBookDate, formatStoreDateTime } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { auditSubject } from "@/lib/admin/audit-words";
+import { auditSearchCodes, financeAction } from "@/lib/admin/finance-words";
+import { fill } from "@/lib/ui-words";
 
 type View = "changes" | "events";
 const PAGE_SIZE = 50;
@@ -34,18 +38,15 @@ const EVENT_STATUS: Record<FinancialEventStatus, { label: string; variant: "succ
   FAILED: { label: "Failed", variant: "danger" },
   IGNORED: { label: "Not needed", variant: "neutral" },
 };
-/** "opening.prefill_inventory" → "Opening · prefill inventory"; "ORDER_PAID" → "Order paid". */
+/** "ORDER_PAID" → "Order paid". */
 const words = (s: string) => s.replace(/[._]/g, " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
-const action = (a: string) => {
-  const [area, ...rest] = a.split(".");
-  return rest.length ? `${words(area!)} · ${rest.join(" ").replace(/_/g, " ")}` : words(a);
-};
 
 /**
  * Finance activity: the append-only audit trail of every change in the books (who, what, why), and the accounting events
  * commerce sends — with a retry for one that failed or is still waiting (after a missing mapping or cost is fixed).
  */
 export default function FinanceActivityPage() {
+  const say = useUiWords();
   const { can, ready } = useCapabilities();
   const params = useSearchParams();
   const [view, setView] = useState<View>(params.get("view") === "events" ? "events" : "changes");
@@ -59,23 +60,24 @@ export default function FinanceActivityPage() {
   }
   return (
     <ListPage title="Activity log" description="Every change made in Finance — who did it, when and why — and the accounting events orders send to the books." className="space-y-6 max-sm:space-y-4">
-      <SegmentedControl aria-label="Show" options={[{ value: "changes" as const, label: "Changes" }, { value: "events" as const, label: "Accounting events" }]} value={view} onChange={setView} />
+      <SegmentedControl aria-label={say("Show")} options={[{ value: "changes" as const, label: "Changes" }, { value: "events" as const, label: "Accounting events" }]} value={view} onChange={setView} />
       {view === "changes" ? <Changes /> : <Events />}
     </ListPage>
   );
 }
 
 function Changes() {
+  const say = useUiWords();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const find = useDebouncedValue(search.trim(), 300);
-  const q = useQuery({ queryKey: financeApi.activityKeys.audit({ page, find }), queryFn: () => financeApi.listFinanceAudit({ page, pageSize: PAGE_SIZE, q: find || undefined }), placeholderData: keepPreviousData });
+  const q = useQuery({ queryKey: financeApi.activityKeys.audit({ page, find }), queryFn: () => financeApi.listFinanceAudit({ page, pageSize: PAGE_SIZE, q: find || undefined, codes: auditSearchCodes(find, say) }), placeholderData: keepPreviousData });
   const searchBox = (
     <SearchInput
       value={search}
       onChange={(v) => { setSearch(v); setPage(1); }}
       placeholder="Find by person, action or reason"
-      aria-label="Find a change"
+      aria-label={say("Find a change")}
       wrapperClassName="sm:max-w-sm"
     />
   );
@@ -86,7 +88,7 @@ function Changes() {
     return (
       <>
         {searchBox}
-        <EmptyState variant="bordered" icon={History} title="No change matches" description={`Nothing in the log has "${find}".`} action={<Button size="sm" variant="outline" onClick={() => setSearch("")}>Show all changes</Button>} testId="audit-empty" />
+        <EmptyState variant="bordered" icon={History} title="No change matches" description={fill(say("Nothing in the log has “{words}”."), { words: find })} action={<Button size="sm" variant="outline" onClick={() => setSearch("")}>Show all changes</Button>} testId="audit-empty" />
       </>
     );
   }
@@ -105,17 +107,20 @@ function Changes() {
               </tr>
             </TableHead>
             <tbody>
-              {q.data.entries.map((e) => (
+              {q.data.entries.map((e) => {
+                const act = financeAction(e.action);
+                return (
                 <TableRow key={e.id} data-testid="audit-row">
                   <TableCell className="whitespace-nowrap text-sm text-fg-muted">{formatStoreDateTime(e.createdAt)}</TableCell>
                   <TableCell className="max-w-[200px] truncate text-sm" title={e.actorLabel}>{e.actorLabel}</TableCell>
                   <TableCell className="min-w-[220px]">
-                    <span className="block text-sm text-fg">{action(e.action)}</span>
-                    <span className="block text-xs text-fg-subtle">{words(e.entityType.replace(/([a-z])([A-Z])/g, "$1 $2"))}</span>
+                    <span className="block text-sm text-fg">{[act.area, act.deed].flatMap((x) => (x ? [say(x)] : [])).join(" · ")}</span>
+                    <span className="block text-xs text-fg-subtle">{say(auditSubject(e.entityType))}</span>
                   </TableCell>
                   <TableCell className="min-w-[200px] text-sm text-fg-muted">{e.reason ?? "—"}</TableCell>
                 </TableRow>
-              ))}
+              );
+              })}
             </tbody>
           </Table>
         </HScrollShadow>
@@ -126,6 +131,7 @@ function Changes() {
 }
 
 function Events() {
+  const say = useUiWords();
   const { can } = useCapabilities();
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<FinancialEventStatus | "ALL">("FAILED");
@@ -140,7 +146,7 @@ function Events() {
   return (
     <div className="space-y-4">
       <SegmentedControl
-        aria-label="Event status"
+        aria-label={say("Event status")}
         options={[{ value: "FAILED" as const, label: "Failed" }, { value: "RECEIVED" as const, label: "Waiting" }, { value: "POSTED" as const, label: "Posted" }, { value: "ALL" as const, label: "All" }]}
         value={status}
         onChange={(v) => { setStatus(v); setPage(1); }}
@@ -169,12 +175,12 @@ function Events() {
                   {q.data.events.map((e) => (
                     <TableRow key={e.id} data-testid="event-row">
                       <TableCell className="min-w-[240px]">
-                        <span className="block text-sm text-fg">{words(e.eventType)}</span>
+                        <span className="block text-sm text-fg"><UiText>{words(e.eventType)}</UiText></span>
                         <span className="block font-mono text-xs text-fg-subtle">{e.sourceEntityType} {e.sourceEntityId.slice(-8)}</span>
                         {e.lastError && <span className="mt-1 block text-xs text-danger-fg">{e.lastError}</span>}
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-sm">{formatBookDate(e.financialDate)}</TableCell>
-                      <TableCell><Badge variant={EVENT_STATUS[e.status].variant}>{EVENT_STATUS[e.status].label}</Badge>{e.attempts > 1 && <span className="ml-2 text-xs text-fg-subtle">{e.attempts} tries</span>}</TableCell>
+                      <TableCell><Badge variant={EVENT_STATUS[e.status].variant}><UiText>{EVENT_STATUS[e.status].label}</UiText></Badge>{e.attempts > 1 && <span className="ml-2 text-xs text-fg-subtle"><UiText>{e.attempts} tries</UiText></span>}</TableCell>
                       <TableCell className="text-sm">{e.journalEntry ? `#${e.journalEntry.number ?? "—"}` : "—"}</TableCell>
                       <TableCell align="right">
                         {(e.status === "FAILED" || e.status === "RECEIVED") && can("finance.reconcile") && (
