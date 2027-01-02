@@ -1,11 +1,11 @@
 "use client";
 
 import { formatVariantLabel, leadDeliveryRisk, type CheckoutLeadDto, isAvailable, isBdMobileLocal, isOrderHeardFrom, maxSellableQuantity, normalizeBdPhone, ORDER_HEARD_FROM, ORDER_HEARD_FROM_LABELS, type OrderHeardFrom } from "@clothing-brand/shared";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Search, User, MapPin, Package, X, CheckCircle2, Store } from "lucide-react";
+import { Search, User, MapPin, Package, Plus, X, CheckCircle2, Store } from "lucide-react";
 import {
   adminCreateOrderSchema,
   BD_DIVISION_BY_DISTRICT,
@@ -46,7 +46,8 @@ import { getQuote } from "@/lib/api/quote";
 import { useQuote, quoteLineAmount } from "@/hooks/use-quote";
 import { productDisplayPrice, variantDisplayPrice } from "@/lib/pricing-display";
 import { formatPrice } from "@/lib/format";
-import { ApiError } from "@/lib/api-client";
+import { repeatOrderLines } from "@/lib/admin/repeat-order";
+import { ApiError, getErrorMessage } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { idempotencyKeyFor, settleIdempotencyKey } from "@/lib/idempotency";
 import { toast } from "@/components/ui/toast";
@@ -78,6 +79,17 @@ function stockNote(trackInventory: boolean, v: ProductVariant, available: boolea
   if (v.sellable === undefined) return available ? `${v.stock} in stock` : "out of stock";
   if (!available) return "can't be made now";
   return v.stock > 0 ? `${v.stock} filled · can sell ${v.sellable}` : `can make ${v.sellable}`;
+}
+
+const FIELD_NAMES = { customerPhone: "the phone", customerName: "the name", customerEmail: "the email", shippingAddressLine: "the address", shippingDistrict: "the district", shippingArea: "the area", notes: "the note" } as const;
+
+/** Opens a field most orders don't need. */
+function AddButton({ label, onClick, className }: { label: string; onClick: () => void; className?: string }) {
+  return (
+    <Button type="button" variant="ghost" size="sm" className={cn("-ml-2 mt-2", className)} onClick={onClick}>
+      <Plus size={14} aria-hidden="true" /> {label}
+    </Button>
+  );
 }
 
 /** New order inside another screen (calling mode's "make the order"): the shopper's incomplete order fills it in, and
@@ -149,6 +161,15 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
   // "Where did you see us?" — credits a phone / chat order to the ad channel that found the customer (analytics › Channels).
   const [heardFrom, setHeardFrom] = useState<OrderHeardFrom | "">("");
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const formId = useId();
+  // Fields few orders need stay behind a button until they are asked for or have something in them.
+  const [opened, setOpened] = useState<ReadonlySet<"email" | "notes" | "coupon">>(new Set());
+  const [finding, setFinding] = useState(false);
+  const [repeatMissing, setRepeatMissing] = useState<string[]>([]);
+  function reveal(what: "email" | "notes" | "coupon", fieldId: string) {
+    setOpened((prev) => new Set(prev).add(what));
+    requestAnimationFrame(() => document.getElementById(fieldId)?.focus());
+  }
 
   const {
     register,
@@ -156,7 +177,7 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
     setValue,
     getValues,
     watch,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, submitCount },
   } = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -173,6 +194,8 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
   const shippingArea = watch("shippingArea");
   const customerPhone = watch("customerPhone");
   const shippingAddressLine = watch("shippingAddressLine") ?? "";
+  const showEmail = opened.has("email") || !!watch("customerEmail") || !!errors.customerEmail;
+  const showNotes = opened.has("notes") || !!watch("notes") || !!errors.notes;
   const [phoneHistory, setPhoneHistory] = useState<PhoneHistory | null>(null);
 
   /** The phone field shows 01XXXXXXXXX once staff leave it or paste, however it was typed (Bangla digits, +880…). */
@@ -300,6 +323,23 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
     setExpandedProductId(null);
   }
 
+  /** "Same items again" on the number's history: the last order's items that can be sold now, at today's prices. */
+  async function repeatLastOrder(orderId: string) {
+    try {
+      const { order } = await adminOrdersApi.getOrder(orderId);
+      const { lines, missing } = repeatOrderLines(order.items ?? []);
+      // Anything staff added while this loaded stays as it is.
+      setItems((prev) => [...prev, ...lines.filter((l) => !prev.some((i) => i.variantId === l.variantId))]);
+      setRepeatMissing(missing);
+      setSubmitError(null);
+      // The items are further down the page than the button that added them.
+      if (lines.length === 0) toast.error("Nothing from the last order can be sold now");
+      else toast.success(missing.length ? "Added what is still in stock. Check the items" : "The last order's items are in");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Couldn't load the last order's items"));
+    }
+  }
+
   function updateQuantity(variantId: string, quantity: number) {
     setItems((prev) =>
       prev.map((i) => (i.variantId === variantId ? { ...i, quantity: Math.max(1, Math.min(quantity, i.maxQuantity)) } : i)),
@@ -383,6 +423,10 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
     if (!getValues("shippingAddressLine")?.trim()) setValue("shippingAddressLine", "Bought in the shop", { shouldValidate: true });
     if (!getValues("shippingDistrict")) pickPlace({ district: "Dhaka", area: getValues("shippingArea") ?? "" });
   }
+
+  // The button sits after the summary, so a missing field can be off the screen: name it beside the button too, until it is fixed.
+  const toFix = submitCount > 0 ? (Object.keys(FIELD_NAMES) as Array<keyof typeof FIELD_NAMES>).filter((k) => errors[k]).map((k) => FIELD_NAMES[k]) : [];
+  const problem = toFix.length > 0 ? `Check ${toFix.join(", ")}` : submitError;
 
   async function onSubmit(values: FormValues) {
     setSubmitError(null);
@@ -479,12 +523,17 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_360px] lg:gap-8 max-sm:gap-4">
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 lg:order-1">
+        <form id={formId} onSubmit={handleSubmit(onSubmit, () => setSubmitError(null))} className="space-y-5 lg:order-1">
           {/* Customer */}
           <div className="ui-card p-5">
-            <div className="mb-4 flex items-center gap-2.5">
+            <div className="mb-4 flex min-h-9 items-center gap-2.5">
               <User size={16} className="text-fg-subtle" />
               <h2 className="ui-heading">Customer</h2>
+              {!linkedCustomerName && !finding && (
+                <Button type="button" variant="ghost" size="sm" className="-mr-2 ml-auto" onClick={() => setFinding(true)}>
+                  <Search size={14} aria-hidden="true" /> Find by name
+                </Button>
+              )}
             </div>
 
             {linkedCustomerName ? (
@@ -501,13 +550,14 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
                   <X size={14} />
                 </button>
               </div>
-            ) : (
+            ) : finding ? (
               <div className="relative mb-4">
-                <Label htmlFor="customerSearch">Search existing customer (optional)</Label>
+                <Label htmlFor="customerSearch">Find a customer</Label>
                 <div className="relative">
                   <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
                   <Input
                     id="customerSearch"
+                    autoFocus
                     placeholder="Name, phone or email"
                     value={customerQuery}
                     onChange={(e) => setCustomerQuery(e.target.value)}
@@ -532,20 +582,9 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
                   </div>
                 )}
               </div>
-            )}
+            ) : null}
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="customerName">Full name</Label>
-                <Input
-                  id="customerName"
-                  autoComplete="off"
-                  autoCapitalize="words"
-                  aria-invalid={!!errors.customerName}
-                  {...register("customerName")}
-                />
-                {errors.customerName && <p className="ui-field-error">{errors.customerName.message}</p>}
-              </div>
               <div>
                 <Label htmlFor="customerPhone">Phone</Label>
                 <Input
@@ -563,12 +602,24 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
                 {errors.customerPhone && <p className="ui-field-error">{errors.customerPhone.message}</p>}
                 <PhoneReadback value={customerPhone} onUseSuggestion={(v) => setValue("customerPhone", v, { shouldValidate: true })} />
               </div>
+              <div>
+                <Label htmlFor="customerName">Full name</Label>
+                <Input
+                  id="customerName"
+                  autoComplete="off"
+                  autoCapitalize="words"
+                  aria-invalid={!!errors.customerName}
+                  {...register("customerName")}
+                />
+                {errors.customerName && <p className="ui-field-error">{errors.customerName.message}</p>}
+              </div>
               {/* The number's Steadfast record and its history here, across the row (empty until the number is complete). */}
               <div className="-mt-2 empty:hidden sm:col-span-2">
                 {perms.manage && perms.courierConfigured && <PhoneCourierCheck phone={customerPhone ?? ""} history={phoneHistory} />}
                 <PhoneHistoryCard
                   phone={customerPhone ?? ""}
                   onHistory={setPhoneHistory}
+                  onRepeat={items.length === 0 ? repeatLastOrder : undefined}
                   customerId={customerId}
                   isFormEmpty={() => {
                     const v = getValues();
@@ -584,11 +635,13 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
                   }}
                 />
               </div>
-              <div className="sm:col-span-2">
+              <div className={cn("sm:col-span-2", !showEmail && "hidden")}>
                 <Label htmlFor="customerEmail">Email (optional)</Label>
                 <Input id="customerEmail" type="email" inputMode="email" autoComplete="off" autoCapitalize="none" spellCheck={false} {...register("customerEmail")} />
+                {errors.customerEmail && <p className="ui-field-error">{errors.customerEmail.message}</p>}
               </div>
             </div>
+            {!showEmail && <AddButton label="Add an email" onClick={() => reveal("email", "customerEmail")} />}
           </div>
 
           {/* Shipping */}
@@ -636,11 +689,13 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
                 </Select>
                 <p className="ui-field-hint">Ask the customer — it shows which ads bring phone and chat orders.</p>
               </div>
-              <div className="sm:col-span-2">
+              <div className={cn("sm:col-span-2", !showNotes && "hidden")}>
                 <Label htmlFor="notes">Order notes (optional)</Label>
-                <Textarea id="notes" rows={2} {...register("notes")} />
+                <Textarea id="notes" rows={2} aria-invalid={!!errors.notes} {...register("notes")} />
+                {errors.notes && <p className="ui-field-error">{errors.notes.message}</p>}
               </div>
             </div>
+            {!showNotes && <AddButton label="Add a note" onClick={() => reveal("notes", "notes")} />}
           </div>
 
           {/* Items */}
@@ -707,6 +762,12 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
               )}
             </div>
 
+            {repeatMissing.length > 0 && (
+              <Alert variant="warning" title="Not everything from the last order is there" className="mb-4">
+                {repeatMissing.map((m) => m.charAt(0).toUpperCase() + m.slice(1)).join(". ")}.
+              </Alert>
+            )}
+
             {items.length === 0 ? (
               <p className="rounded-lg border border-dashed border-line py-6 text-center text-sm text-fg-subtle max-sm:py-5">
                 No items added yet — search a product above.
@@ -716,10 +777,11 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
                 {items.map((item) => (
                   <div
                     key={item.variantId}
-                    className="ui-inset flex items-center justify-between gap-3 px-3 py-2"
+                    className="ui-inset flex items-center justify-between gap-3 px-3 py-2 max-sm:flex-wrap max-sm:gap-y-2"
                   >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-fg">{item.productName}</p>
+                    {/* On a phone the name has the first line, the quantity and amount the second. */}
+                    <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-3rem)]">
+                      <p className="line-clamp-2 break-words text-sm font-medium text-fg">{item.productName}</p>
                       <p className="text-xs text-fg-subtle">
                         {formatVariantLabel(item.size, item.color)}
                       </p>
@@ -731,9 +793,9 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
                       max={item.maxQuantity}
                       value={item.quantity}
                       onChange={(e) => updateQuantity(item.variantId, Number(e.target.value) || 1)}
-                      className="h-8 w-16 text-center"
+                      className="h-8 w-16 text-center max-sm:order-1"
                     />
-                    <span className="w-20 shrink-0 text-right text-sm font-medium text-fg">
+                    <span className="w-20 shrink-0 text-right text-sm font-medium text-fg max-sm:order-1">
                       {money(quoteLineAmount(quote, item.variantId))}
                     </span>
                     <button
@@ -752,33 +814,10 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
             {items.length > 0 && <StaffSizeCheck lines={items} onSwap={swapSize} onAssist={setSizeAssist} />}
           </div>
 
-          {submitError && <p className="text-sm text-danger-fg">{submitError}</p>}
-
-          {cashNotBooked ? (
-            <Alert
-              variant="warning"
-              title={`${cashNotBooked.orderNumber} is sold and handed over, but its cash is not in the books`}
-              action={
-                <Button type="button" variant="outline" size="sm" onClick={() => router.push(`/admin/orders/${cashNotBooked.id}`)}>
-                  Open the order
-                </Button>
-              }
-            >
-              {cashNotBooked.reason} Record the cash from the order&rsquo;s payments, or in Money.
-            </Alert>
-          ) : (
-            <Button type="submit" variant="primary" size="lg" className="w-full" disabled={isSubmitting || (perms.ready && !perms.manage)} data-testid="create-order">
-              {isSubmitting
-                ? inShop
-                  ? "Recording the sale…"
-                  : "Creating order…"
-                : `${inShop ? "Record shop sale" : "Create order"} — ${ownTotal ? formatPrice(finalTotal) : money(quote?.total)}`}
-            </Button>
-          )}
         </form>
 
         {/* Summary */}
-        <aside className="h-fit lg:sticky lg:top-24 lg:order-2">
+        <aside className="h-fit space-y-4 lg:sticky lg:top-24 lg:order-2">
           <div className="ui-card space-y-4 p-5">
             <h2 className="ui-heading">Order summary</h2>
 
@@ -794,9 +833,11 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
               ))}
             </div>
 
+            {opened.has("coupon") ? (
             <div>
               <div className="flex gap-2">
                 <Input
+                  id="couponCode"
                   aria-label="Coupon code"
                   placeholder="Coupon code"
                   value={couponInput}
@@ -816,6 +857,9 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
               {couponError && <p className="ui-field-error">{couponError}</p>}
               {quote?.coupon && <p className="mt-1 text-xs text-success-fg">Coupon &ldquo;{quote.coupon.code}&rdquo; applied</p>}
             </div>
+            ) : (
+              <AddButton label="Add a coupon" onClick={() => reveal("coupon", "couponCode")} className="-mt-2" />
+            )}
 
             <div className="space-y-1.5 border-t border-line-subtle pt-4 text-sm">
               <div className="flex justify-between text-fg-muted">
@@ -961,6 +1005,31 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
               </>
             )}
           </div>
+
+          {/* After everything that changes the price or the payment, so nothing below it is missed on a phone. */}
+          {problem && <p role="alert" className="text-sm text-danger-fg">{problem}</p>}
+
+          {cashNotBooked ? (
+            <Alert
+              variant="warning"
+              title={`${cashNotBooked.orderNumber} is sold and handed over, but its cash is not in the books`}
+              action={
+                <Button type="button" variant="outline" size="sm" onClick={() => router.push(`/admin/orders/${cashNotBooked.id}`)}>
+                  Open the order
+                </Button>
+              }
+            >
+              {cashNotBooked.reason} Record the cash from the order&rsquo;s payments, or in Money.
+            </Alert>
+          ) : (
+            <Button type="submit" form={formId} variant="primary" size="lg" className="w-full" disabled={isSubmitting || (perms.ready && !perms.manage)} data-testid="create-order">
+              {isSubmitting
+                ? inShop
+                  ? "Recording the sale…"
+                  : "Creating order…"
+                : `${inShop ? "Record shop sale" : "Create order"}${items.length === 0 ? "" : ` — ${ownTotal ? formatPrice(finalTotal) : money(quote?.total)}`}`}
+            </Button>
+          )}
         </aside>
       </div>
     </div>
