@@ -9,8 +9,7 @@ import { Popover } from "@/components/ui/popover";
 import { SearchInput } from "@/components/ui/search-input";
 import { Select } from "@/components/ui/select";
 import { activeFilterChips, filterOptions, removeChipPatch, setFilterPatch, type FilterDefinition, type FilterValues } from "@/lib/admin/filters";
-import { cn } from "@/lib/utils";
-import { chipBase, chipOff, chipOn } from "./chip-styles";
+import { FilterChip } from "./filter-chip";
 
 /**
  * The shared filter bar (P1.8): search, quick filters as toggle pills, the rest in a "More filters" popover, and the
@@ -89,14 +88,9 @@ export function FilterBar({
                 const current = values[def.key];
                 const none = Array.isArray(current) ? current.length === 0 : !current;
                 return (
-                  <button
-                    type="button"
-                    aria-pressed={none}
-                    onClick={() => onChange(setFilterPatch(defs, def.key, def.kind === "multi" ? [] : ""))}
-                    className={cn(chipBase, none ? chipOn : chipOff)}
-                  >
+                  <FilterChip on={none} onClick={() => onChange(setFilterPatch(defs, def.key, def.kind === "multi" ? [] : ""))}>
                     All
-                  </button>
+                  </FilterChip>
                 );
               })()}
               {filterOptions(def, values).map((option) => {
@@ -104,15 +98,9 @@ export function FilterBar({
             const on = Array.isArray(current) ? current.includes(option.value) : current === option.value;
             const next = def.kind === "multi" ? (on ? (current as string[]).filter((v) => v !== option.value) : [...((current as string[]) ?? []), option.value]) : on ? "" : option.value;
             return (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={on}
-                onClick={() => onChange(setFilterPatch(defs, def.key, next))}
-                className={cn(chipBase, on ? chipOn : chipOff)}
-              >
+              <FilterChip key={option.value} on={on} onClick={() => onChange(setFilterPatch(defs, def.key, next))}>
                 {option.label}
-              </button>
+              </FilterChip>
             );
           })}
             </div>
@@ -160,15 +148,13 @@ function FilterControl({ def, values, onChange }: { def: FilterDefinition; value
         <legend className="mb-1 text-sm font-medium text-fg">{def.label}</legend>
         <div className="flex flex-wrap gap-1.5">
           {def.options.map((o) => (
-            <button
+            <FilterChip
               key={o.value}
-              type="button"
-              aria-pressed={selected.includes(o.value)}
+              on={selected.includes(o.value)}
               onClick={() => onChange(selected.includes(o.value) ? selected.filter((v) => v !== o.value) : [...selected, o.value])}
-              className={cn("rounded-full border px-2.5 py-1 text-xs", selected.includes(o.value) ? "border-accent bg-accent text-accent-fg" : "border-line")}
             >
               {o.label}
-            </button>
+            </FilterChip>
           ))}
         </div>
       </fieldset>

@@ -1,10 +1,12 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState } from "react";
 import { Calendar, ChevronLeft, ChevronRight } from "lucide-react";
 import { Popover } from "@/components/ui/popover";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
+import { useHydrated } from "@/hooks/use-hydrated";
 
 export interface DateRange {
   from: Date;
@@ -42,14 +44,6 @@ function startOfYear(d: Date): Date {
 }
 function sameDay(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-}
-const noSubscribe = () => () => {};
-
-/** False while the page is server-rendered and hydrating, true after. A range is built from the device's clock and time
- * zone ("last 30 days" ends today): the server (UTC) and an admin's phone (Dhaka) are on different dates for six hours
- * every night, and printing them during hydration threw React error 418 on Reports (seen live, 2026-12). */
-function useHydrated(): boolean {
-  return useSyncExternalStore(noSubscribe, () => true, () => false);
 }
 
 function formatShort(d: Date): string {
@@ -196,6 +190,9 @@ export function DateRangePicker({ value, onChange }: DateRangePickerProps) {
     closePicker();
   }
 
+  // A range is built from the device's clock and time zone ("last 30 days" ends today): the server (UTC) and an admin's
+  // phone (Dhaka) are on different dates for six hours every night, and printing them during hydration threw React error
+  // 418 on Reports (seen live, 2026-12).
   const hydrated = useHydrated();
   const rightMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1);
 
@@ -221,7 +218,7 @@ export function DateRangePicker({ value, onChange }: DateRangePickerProps) {
                 onClick={() => applyPreset(preset.range())}
                 className="block w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-fg-muted transition-colors duration-150 ease-smooth hover:bg-surface-hover hover:text-fg"
               >
-                {preset.label}
+                <UiText>{preset.label}</UiText>
               </button>
             ))}
             <button
@@ -285,7 +282,7 @@ export function DateRangePicker({ value, onChange }: DateRangePickerProps) {
                   onClick={closePicker}
                   className="rounded-full px-3.5 py-1.5 text-xs font-semibold text-fg-muted hover:text-fg"
                 >
-                  Cancel
+                  <UiText>Cancel</UiText>
                 </button>
                 <button
                   type="button"
@@ -293,7 +290,7 @@ export function DateRangePicker({ value, onChange }: DateRangePickerProps) {
                   disabled={!draftFrom}
                   className="rounded-full bg-accent px-3.5 py-1.5 text-xs font-semibold text-accent-fg disabled:opacity-40"
                 >
-                  Apply
+                  <UiText>Apply</UiText>
                 </button>
               </div>
             </div>

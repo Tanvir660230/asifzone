@@ -27,6 +27,7 @@ import * as parcelApi from "@/lib/api/parcel-scans";
 import { downloadCsv, toCsv } from "@/lib/csv";
 import { formatCount, formatPriceWhole, formatStoreTime } from "@/lib/format";
 import { getStoreConfig } from "@/lib/store-config";
+import { FilterChip } from "@/components/admin/filters";
 import { cn } from "@/lib/utils";
 
 /**
@@ -139,23 +140,18 @@ export function ReturnsHistory() {
           </Button>
         </div>
         {!searching && (
-          <div className="-mx-4 mt-2.5 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:mt-0 lg:shrink-0" role="group" aria-label="Range">
+          <div className="-mx-4 mt-2.5 flex items-center gap-1 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:mt-0 lg:shrink-0" role="group" aria-label="Range">
             {PRESETS.map((p) => (
-              <button
+              <FilterChip
                 key={p.id}
-                type="button"
-                aria-pressed={preset === p.id}
+                on={preset === p.id}
                 onClick={() => {
                   setPreset(p.id);
                   setDay(null);
                 }}
-                className={cn(
-                  "h-control shrink-0 rounded-full px-3.5 whitespace-nowrap max-sm:flex-auto max-sm:px-2 text-sm font-medium transition-colors",
-                  preset === p.id ? "bg-fg text-surface" : "bg-accent/[0.05] text-fg-muted hover:text-fg",
-                )}
               >
                 {p.label}
-              </button>
+              </FilterChip>
             ))}
           </div>
         )}

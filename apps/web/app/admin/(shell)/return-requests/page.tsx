@@ -193,7 +193,7 @@ export default function AdminReturnRequestsPage() {
             </TableHead>
             <tbody>
               {isLoading && <TableSkeleton rows={5} cols={7} />}
-              {!isLoading && items.length === 0 && (
+              {data && items.length === 0 && (
                 <tr>
                   <td colSpan={7}>{empty}</td>
                 </tr>
@@ -233,7 +233,7 @@ export default function AdminReturnRequestsPage() {
 
       <div className="space-y-3 lg:hidden">
         {isLoading && Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-36 rounded-xl ui-skeleton" aria-hidden="true" />)}
-        {!isLoading && items.length === 0 && <div className="ui-card">{empty}</div>}
+        {data && items.length === 0 && <div className="ui-card">{empty}</div>}
         {items.map((r) => (
           <article key={r.id} className="ui-card space-y-2 p-3.5 text-sm" aria-label={`Request on ${r.order?.orderNumber ?? "order"}`}>
             <div className="flex items-center justify-between gap-2">

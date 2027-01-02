@@ -17,6 +17,8 @@ export interface OutboxIntent {
   aggregateType: string;
   aggregateId: string;
   payload: Record<string, unknown>;
+  /** Not before this moment; left out = as soon as possible. */
+  availableAt?: Date;
 }
 
 /** Records side-effect intents in the caller's transaction. Throws (rolling the transaction back) for an unknown

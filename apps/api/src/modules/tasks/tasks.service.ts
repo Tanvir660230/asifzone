@@ -15,7 +15,8 @@ import { AppError } from "../../lib/app-error";
  */
 export type TaskActor = AdminIdentity;
 
-export type TaskSubjectType = "ORDER" | "CUSTOMER" | "SUPPLIER";
+/** PRODUCT and LEAD come from rules only (docs/RULES.md). */
+export type TaskSubjectType = "ORDER" | "CUSTOMER" | "SUPPLIER" | "PRODUCT" | "LEAD";
 
 export interface TaskInput {
   title: string;

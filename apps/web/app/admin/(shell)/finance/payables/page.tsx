@@ -44,7 +44,7 @@ export default function PayablesPage() {
   return (
     <ListPage title="Supplier dues" description="What you owe each supplier, by how far past due — open bills, less credits and advances. Open a supplier to pay." className="space-y-6 max-sm:space-y-4">
       {q.isLoading && <Skeleton className="h-48 w-full" />}
-      {q.isError && <Alert variant="danger" title="Payables couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
+      {q.isError && <Alert variant="danger" loadFailed title="Payables couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
       {d && (
         <>
           <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">

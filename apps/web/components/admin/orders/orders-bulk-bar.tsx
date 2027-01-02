@@ -9,10 +9,12 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Popover } from "@/components/ui/popover";
 import { DropdownMenu, type DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { OrderStatusIcon } from "@/components/admin/order-status-icon";
+import { OwnTagPicker } from "@/components/admin/own-tags/own-tag-picker";
 import { formatPrice, orderStatusLabel } from "@/lib/format";
 import { ORDER_STATUSES, nextStatusesFor, type OrderPermissions } from "./order-domain";
 import { canMarkPacked, type OrderCommands } from "./use-order-commands";
 import { BulkReceiveDialog } from "./bulk-receive-dialog";
+import { UiText } from "@/components/ui/ui-text";
 
 /** Orders whose parcel may be on its way back to the shop (the customer refused it, or it was cancelled after booking). */
 const MAY_COME_BACK = new Set<OrderStatus>(["SHIPPED", "PARTIALLY_DELIVERED", "RETURNED", "CANCELLED"]);
@@ -91,7 +93,7 @@ export function OrdersBulkBar({
                       className="ui-menu-item"
                     >
                       <OrderStatusIcon status={status} size={14} className="shrink-0" />
-                      <span className="flex-1">{orderStatusLabel(status)}</span>
+                      <span className="flex-1"><UiText>{orderStatusLabel(status)}</UiText></span>
                       <span className="text-xs tabular-nums opacity-70">
                         {count} of {orders.length}
                       </span>
@@ -124,6 +126,7 @@ export function OrdersBulkBar({
                 {booked.length < orders.length && <span className="text-xs tabular-nums text-fg-subtle">{booked.length} of {orders.length}</span>}
               </Button>
             )}
+            {perms.manage && <OwnTagPicker kind="orders" rows={orders} />}
             <Button variant="outline" size="sm" onClick={() => commands.openPickList(orders.map((o) => o.id))}>
               <ClipboardList size={14} /> Pick list
             </Button>

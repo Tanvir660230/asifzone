@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Gauge } from "lucide-react";
+import { ErrorPanelMark } from "@/components/ui/error-panel-mark";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -75,7 +76,7 @@ export default function MaterialUsagePage() {
             </TableHead>
             <tbody>
               {q.isLoading && <TableSkeleton rows={5} cols={cols} />}
-              {q.isError && <TableMessageRow colSpan={cols}>Usage couldn&apos;t be loaded. <Button size="sm" variant="ghost" onClick={() => q.refetch()}>Retry</Button></TableMessageRow>}
+              {q.isError && <TableMessageRow colSpan={cols}><ErrorPanelMark />Usage couldn&apos;t be loaded. <Button size="sm" variant="ghost" onClick={() => q.refetch()}>Retry</Button></TableMessageRow>}
               {!valid && <TableMessageRow colSpan={cols}>Choose a month.</TableMessageRow>}
               {rows.map((r) => (
                 <TableRow key={r.variantId} data-testid="usage-row">
