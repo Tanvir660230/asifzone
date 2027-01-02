@@ -17,10 +17,12 @@ import { enterSignedIn, registerCustomer, loginWithGoogle } from "@/lib/customer
 import { mergeGuestWishlist } from "@/lib/wishlist-merge";
 import { ApiError } from "@/lib/api-client";
 import { pixelCompleteRegistration } from "@/lib/pixels";
+import { useHydrated } from "@/hooks/use-hydrated";
 
 type Mode = "email" | "phone";
 
 export default function AccountRegisterPage() {
+  const hydrated = useHydrated();
   const [mode, setMode] = useState<Mode>("email");
   const [serverError, setServerError] = useState<string | null>(null);
   const [claimMessage, setClaimMessage] = useState<string | null>(null);
@@ -163,7 +165,7 @@ export default function AccountRegisterPage() {
             )}
           </div>
 
-          <Button type="submit" variant="brass" className="w-full" disabled={isSubmitting}>
+          <Button type="submit" variant="brass" className="w-full" disabled={!hydrated || isSubmitting}>
             {isSubmitting ? "Creating account…" : "Create account"}
           </Button>
         </form>

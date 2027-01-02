@@ -9,7 +9,7 @@ import { ACCOUNT_SUMMARY_KEY, getMyAccountSummary } from "@/lib/api/customers";
 import { listWishlist } from "@/lib/api/wishlist";
 import { resendVerificationEmail } from "@/lib/customer-auth";
 import { firstName, orderHeadline, partOfDay } from "@/lib/account";
-import { formatPrice, formatStoreDate, orderStatusLabel } from "@/lib/format";
+import { formatPrice, formatStoreDate, customerOrderStatusLabel } from "@/lib/format";
 import { toast } from "@/components/ui/toast";
 import { ErrorState } from "@/components/ui/empty-state";
 import { ProductCard } from "@/components/storefront/product-card";
@@ -128,7 +128,7 @@ function RecentOrders({ summary }: { summary: AccountSummary }) {
             href={`/account/orders/${order.id}`}
             leading={<OrderThumb imageUrl={order.imageUrl} alt="" className="h-12 w-12 rounded-xl sm:h-14 sm:w-14" />}
             title={order.firstItemName ? (order.lineCount > 1 ? `${order.firstItemName} and ${order.lineCount - 1} more` : order.firstItemName) : order.orderNumber}
-            subtitle={`${orderStatusLabel(order.status)}, ${formatStoreDate(order.createdAt, { day: "numeric", month: "short" })}`}
+            subtitle={`${customerOrderStatusLabel(order.status)}, ${formatStoreDate(order.createdAt, { day: "numeric", month: "short" })}`}
             trailing={<span className="tabular-nums text-fg">{formatPrice(order.total)}</span>}
           />
         ))}

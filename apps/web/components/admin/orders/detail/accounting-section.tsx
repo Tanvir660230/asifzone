@@ -13,6 +13,7 @@ import { formatBookDate, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { DetailSection } from "./detail-section";
 import { financeEventLabel } from "@/lib/admin/finance-event-label";
+import { UiText } from "@/components/ui/ui-text";
 
 export const STATUS: Record<string, { label: string; variant: "success" | "warning" | "danger" | "neutral" }> = {
   POSTED: { label: "In the books", variant: "success" },
@@ -37,20 +38,20 @@ export function AccountingSection({ order }: { order: Order }) {
       title="Accounting"
       icon={BookOpen}
       testId="order-accounting"
-      actions={<Link href="/admin/finance/sales" className="text-xs font-medium text-fg-muted hover:text-fg">Sales accounting</Link>}
+      actions={<Link href="/admin/finance/sales" className="text-xs font-medium text-fg-muted hover:text-fg"><UiText>Sales accounting</UiText></Link>}
     >
       {q.isLoading && <Skeleton className="h-16 w-full" />}
-      {q.isError && <p className="text-sm text-danger-fg">The books couldn&apos;t be read: {getErrorMessage(q.error, "")}</p>}
+      {q.isError && <p className="text-sm text-danger-fg"><UiText>The books couldn&apos;t be read: {getErrorMessage(q.error, "")}</UiText></p>}
       {q.data && (
         <div className="space-y-3">
           {q.data.exceptions.filter((e) => e.status !== "RESOLVED").map((e) => (
             <Link key={e.id} href="/admin/finance/exceptions" className="flex items-start gap-2 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning-fg hover:bg-warning-100">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="min-w-0">{e.title}<span className="block text-xs text-warning-fg">Finance exception · {e.status === "OPEN" ? "open — review it" : "acknowledged"}</span></span>
+              <span className="min-w-0"><UiText>{e.title}</UiText><span className="block text-xs text-warning-fg"><UiText>Finance exception · {e.status === "OPEN" ? "open — review it" : "acknowledged"}</UiText></span></span>
             </Link>
           ))}
           {q.data.events.length === 0 ? (
-            <p className="text-sm text-fg-muted">Not in the books yet. A sale is recorded when the order is confirmed and paid or delivered, and only from the books&apos; start date.</p>
+            <p className="text-sm text-fg-muted"><UiText>Not in the books yet. A sale is recorded when the order is confirmed and paid or delivered, and only from the books&apos; start date.</UiText></p>
           ) : (
             <ul className="divide-y divide-line-subtle">
               {q.data.events.map((e) => <EventRow key={e.id} event={e} />)}
@@ -83,8 +84,8 @@ function EventRow({ event }: { event: AccountingEvent }) {
         </button>
         <span className="flex items-center gap-2 text-xs text-fg-muted">
           <span className="whitespace-nowrap tabular-nums">{formatBookDate(event.financialDate)}</span>
-          {journal?.number && <span className="tabular-nums">Journal #{journal.number}{journal.reversedBy?.number ? ` · reversed by #${journal.reversedBy.number}` : ""}</span>}
-          <Badge variant={status.variant}>{status.label}</Badge>
+          {journal?.number && <span className="tabular-nums"><UiText>Journal #{journal.number}{journal.reversedBy?.number ? ` · reversed by #${journal.reversedBy.number}` : ""}</UiText></span>}
+          <Badge variant={status.variant}><UiText>{status.label}</UiText></Badge>
         </span>
       </div>
       {event.lastError && event.status === "FAILED" && <p className="mt-1 text-xs text-danger-fg">{event.lastError}</p>}
@@ -103,8 +104,8 @@ function JournalLines({ id }: { id: string }) {
     <ul className="mt-2 space-y-0.5 rounded-lg bg-surface-muted px-3 py-2 text-xs">
       {journal.data.lines.map((l) => (
         <li key={l.id} className="flex justify-between gap-3">
-          <span className="min-w-0 truncate text-fg">{name.get(l.accountId) ?? "Restricted account"}</span>
-          <span className="shrink-0 tabular-nums text-fg">{l.debit === null ? "—" : l.debit ? `Dr ${formatPrice(l.debit)}` : `Cr ${formatPrice(l.credit)}`}</span>
+          <span className="min-w-0 truncate text-fg"><UiText>{name.get(l.accountId) ?? "Restricted account"}</UiText></span>
+          <span className="shrink-0 tabular-nums text-fg"><UiText>{l.debit === null ? "—" : l.debit ? `Dr ${formatPrice(l.debit)}` : `Cr ${formatPrice(l.credit)}`}</UiText></span>
         </li>
       ))}
     </ul>

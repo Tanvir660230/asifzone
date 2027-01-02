@@ -3,6 +3,7 @@
  * purchases list, Filled (a resumable entry) and one item's trace. Money in major units; Bought, Counted and Filled carry an
  * Idempotency-Key — the same key replays, so a double tap or a retry writes once.
  */
+import type { BillUnitsCheck } from "@clothing-brand/shared";
 import { ApiError, apiFetch } from "../api-client";
 import { formatPrice } from "../format";
 
@@ -50,6 +51,8 @@ export interface StockOverview {
   /** Null without costing.read. */
   totalValue: number | null;
   costingActive: boolean;
+  /** When a purchase asks for the unit count on the bill (packages/shared bill-check.ts). */
+  billUnitsCheck: BillUnitsCheck;
   /** Pieces on hand with no cost yet (left out of totalValue), and on how many sizes. */
   unvalued?: { pieces: number; items: number };
   groups: Array<{ key: StockGroupKey; items: StockItem[] }>;
@@ -107,7 +110,7 @@ export interface PurchaseBody {
    * what was paid for the line after `discount`; `damaged` stock units arrived broken (docs/MATERIALS_PURCHASING.md §2–3). */
   lines: Array<{ variantId: string; quantity?: number; purchaseUnitId?: string; purchaseQty?: number; amount: number; discount?: number | null; damaged?: number }>;
   /** Total quantity on the supplier's bill, in the bill's own units (10 litre counts 10) — the lines must add up to it. */
-  documentTotal: number;
+  documentTotal?: number | null;
   extras: Array<{ description: string; amount: number }>;
   /** How the extras are spread over the items: by value (default) or by quantity. */
   extrasMethod?: "VALUE" | "QUANTITY";

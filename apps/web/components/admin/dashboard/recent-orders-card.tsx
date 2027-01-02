@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { ErrorState } from "@/components/ui/empty-state";
 import * as adminOrdersApi from "@/lib/api/admin-orders";
 import { formatPrice, initials, orderStatusBadgeClass, orderStatusShortLabel, timeAgo } from "@/lib/format";
+import { UiText } from "@/components/ui/ui-text";
 
 const LIMIT = 7;
 
@@ -23,12 +24,12 @@ export function RecentOrdersCard({ enabled = true }: { enabled?: boolean }) {
   return (
     <Card className="flex flex-col overflow-hidden">
       <div className="flex items-center justify-between gap-3 border-b border-line-subtle px-5 py-4 sm:px-6">
-        <h2 className="ui-heading">Recent orders</h2>
+        <h2 className="ui-heading"><UiText>Recent orders</UiText></h2>
         <Link
           href="/admin/orders"
           className="flex shrink-0 items-center gap-1 text-sm font-medium text-fg-muted transition-colors duration-150 ease-smooth hover:text-fg"
         >
-          All orders <ArrowUpRight size={14} />
+          <UiText>All orders</UiText> <ArrowUpRight size={14} />
         </Link>
       </div>
 
@@ -50,7 +51,7 @@ export function RecentOrdersCard({ enabled = true }: { enabled?: boolean }) {
       ) : !data || data.items.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-10 text-center max-sm:px-4">
           <ShoppingBag size={22} className="text-line-strong" />
-          <p className="text-sm text-fg-muted">No orders yet — they&apos;ll show up here as they come in.</p>
+          <p className="text-sm text-fg-muted"><UiText>No orders yet — they&apos;ll show up here as they come in.</UiText></p>
         </div>
       ) : (
         <ul className="divide-y divide-line-subtle">
@@ -69,7 +70,7 @@ export function RecentOrdersCard({ enabled = true }: { enabled?: boolean }) {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-fg">{order.customerName}</span>
                     <span className="block truncate text-xs text-fg-muted">
-                      {first ? `${first.name}${more > 0 ? ` +${more} more` : ""}` : "—"} · {timeAgo(order.createdAt)}
+                      <UiText>{first ? `${first.name}${more > 0 ? ` +${more} more` : ""}` : "—"} · {timeAgo(order.createdAt)}</UiText>
                     </span>
                     <span className="block truncate font-mono text-xs text-fg-subtle">#{order.orderNumber}</span>
                   </span>

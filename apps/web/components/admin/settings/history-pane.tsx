@@ -13,6 +13,7 @@ import { ApiError } from "@/lib/api-client";
 import { listSettingsHistory, restoreSettingsRevision, type SettingsRevision } from "@/lib/api/settings";
 import { formatSettingValue, settingLabel, settingPane } from "@/lib/admin/settings-fields";
 import { formatStoreDateTime } from "@/lib/format";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 export const SETTINGS_HISTORY_KEY = ["settings-history"] as const;
 
@@ -23,6 +24,7 @@ export const SETTINGS_HISTORY_KEY = ["settings-history"] as const;
  */
 export function SettingsHistoryPane({ current, onRestored }: { current: StoreSettings | undefined; onRestored: (settings: StoreSettings) => void }) {
   const { confirm, dialog } = useConfirmDialog();
+  const t = useUiWords();
   const query = useInfiniteQuery({
     queryKey: SETTINGS_HISTORY_KEY,
     queryFn: ({ pageParam }) => listSettingsHistory(pageParam),
@@ -53,11 +55,11 @@ export function SettingsHistoryPane({ current, onRestored }: { current: StoreSet
         <ul className="space-y-1.5 text-sm">
           {restorable.map((c) => (
             <li key={c.field} className="ui-inset px-3 py-2">
-              <span className="font-medium text-fg">{settingLabel(c.field)}</span>
+              <span className="font-medium text-fg"><UiText>{settingLabel(c.field)}</UiText></span>
               <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-fg-muted">
-                <span>Now {formatSettingValue(c.field, now[c.field] ?? c.after)}</span>
+                <span><UiText>Now</UiText> {formatSettingValue(c.field, now[c.field] ?? c.after, t)}</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="font-medium text-fg">{formatSettingValue(c.field, c.before)}</span>
+                <span className="font-medium text-fg">{formatSettingValue(c.field, c.before, t)}</span>
               </span>
             </li>
           ))}
@@ -101,10 +103,10 @@ export function SettingsHistoryPane({ current, onRestored }: { current: StoreSet
             <li key={rev.id} className="py-4 first:pt-0 last:pb-0" data-testid="settings-history-item">
               <div className="flex items-start justify-between gap-3">
                 <p className="min-w-0 pt-1.5 text-xs text-fg-muted">
-                  <span className="font-medium text-fg">{rev.adminName ?? "System"}</span> · {formatStoreDateTime(rev.createdAt)}
+                  <span className="font-medium text-fg"><UiText>{rev.adminName ?? "System"}</UiText></span> · {formatStoreDateTime(rev.createdAt)}
                   {rev.restoredFromId && (
                     <Badge variant="info" className="ml-2">
-                      Restored
+                      <UiText>Restored</UiText>
                     </Badge>
                   )}
                 </p>
@@ -123,15 +125,15 @@ export function SettingsHistoryPane({ current, onRestored }: { current: StoreSet
                     <li key={c.field} className="min-w-0 text-sm">
                       {pane ? (
                         <Link href={`/admin/settings?pane=${pane}`} className="font-medium text-fg hover:underline">
-                          {label}
+                          <UiText>{label}</UiText>
                         </Link>
                       ) : (
-                        <span className="font-medium text-fg">{label}</span>
+                        <span className="font-medium text-fg"><UiText>{label}</UiText></span>
                       )}
                       <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-1.5 text-fg-muted">
-                        <span className="break-words line-through decoration-fg-subtle/60">{formatSettingValue(c.field, c.before)}</span>
+                        <span className="break-words line-through decoration-fg-subtle/60">{formatSettingValue(c.field, c.before, t)}</span>
                         <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span className="break-words text-fg">{formatSettingValue(c.field, c.after)}</span>
+                        <span className="break-words text-fg">{formatSettingValue(c.field, c.after, t)}</span>
                       </span>
                     </li>
                   );

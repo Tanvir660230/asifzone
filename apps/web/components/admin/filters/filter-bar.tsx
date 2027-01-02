@@ -9,8 +9,8 @@ import { Popover } from "@/components/ui/popover";
 import { SearchInput } from "@/components/ui/search-input";
 import { Select } from "@/components/ui/select";
 import { activeFilterChips, filterOptions, removeChipPatch, setFilterPatch, type FilterDefinition, type FilterValues } from "@/lib/admin/filters";
-import { cn } from "@/lib/utils";
-import { chipBase, chipOff, chipOn } from "./chip-styles";
+import { FilterChip } from "./filter-chip";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 /**
  * The shared filter bar (P1.8): search, quick filters as toggle pills, the rest in a "More filters" popover, and the
@@ -60,8 +60,8 @@ export function FilterBar({
         {more.length > 0 && (
           <>
             <Button ref={moreRef} variant="outline" size="sm" className="max-sm:order-first" onClick={() => setMoreOpen((o) => !o)} aria-haspopup="dialog" aria-expanded={moreOpen}>
-              <SlidersHorizontal size={14} /> <span className="sm:hidden">Filters</span>
-              <span className="max-sm:hidden">More filters</span>
+              <SlidersHorizontal size={14} /> <span className="sm:hidden"><UiText>Filters</UiText></span>
+              <span className="max-sm:hidden"><UiText>More filters</UiText></span>
               {moreCount > 0 && <span className="rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-fg">{moreCount}</span>}
             </Button>
             <Popover open={moreOpen} onClose={() => setMoreOpen(false)} anchorRef={moreRef} sheetOnPhone aria-label="More filters" className="w-80 space-y-3 p-4">
@@ -82,21 +82,16 @@ export function FilterBar({
               {i > 0 && <span className="mr-2 h-4 w-px shrink-0 bg-accent/[0.1]" aria-hidden="true" />}
               {/* A visible name for the group, so "Draft · Ready" and "Running low" read as filters, not text. */}
               <span className="mr-1 shrink-0 text-sm font-medium text-fg-subtle" aria-hidden="true">
-                {def.label}
+                <UiText>{def.label}</UiText>
               </span>
               {/* "All" first, as on Orders and Customers, so the group always shows what the list is filtered by. */}
               {(() => {
                 const current = values[def.key];
                 const none = Array.isArray(current) ? current.length === 0 : !current;
                 return (
-                  <button
-                    type="button"
-                    aria-pressed={none}
-                    onClick={() => onChange(setFilterPatch(defs, def.key, def.kind === "multi" ? [] : ""))}
-                    className={cn(chipBase, none ? chipOn : chipOff)}
-                  >
+                  <FilterChip on={none} onClick={() => onChange(setFilterPatch(defs, def.key, def.kind === "multi" ? [] : ""))}>
                     All
-                  </button>
+                  </FilterChip>
                 );
               })()}
               {filterOptions(def, values).map((option) => {
@@ -104,15 +99,9 @@ export function FilterBar({
             const on = Array.isArray(current) ? current.includes(option.value) : current === option.value;
             const next = def.kind === "multi" ? (on ? (current as string[]).filter((v) => v !== option.value) : [...((current as string[]) ?? []), option.value]) : on ? "" : option.value;
             return (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={on}
-                onClick={() => onChange(setFilterPatch(defs, def.key, next))}
-                className={cn(chipBase, on ? chipOn : chipOff)}
-              >
+              <FilterChip key={option.value} on={on} onClick={() => onChange(setFilterPatch(defs, def.key, next))}>
                 {option.label}
-              </button>
+              </FilterChip>
             );
           })}
             </div>
@@ -130,12 +119,12 @@ export function FilterBar({
               aria-label={`Remove filter ${chip.label}`}
               className="flex min-h-[28px] items-center gap-1 rounded-full bg-surface-hover py-1 pl-2.5 pr-1.5 text-xs font-medium text-fg transition-colors duration-fast ease-smooth hover:bg-line"
             >
-              {chip.label}
+              <UiText>{chip.label}</UiText>
               <X size={12} className="text-fg-subtle" aria-hidden="true" />
             </button>
           ))}
           <button type="button" onClick={onClearAll} className="px-1 text-xs font-medium text-fg-muted underline-offset-2 hover:text-fg hover:underline">
-            Clear filters
+            <UiText>Clear filters</UiText>
           </button>
         </div>
       )}
@@ -144,6 +133,7 @@ export function FilterBar({
 }
 
 function FilterControl({ def, values, onChange }: { def: FilterDefinition; values: FilterValues; onChange: (value: string | string[]) => void }) {
+  const t = useUiWords();
   const id = `filter-${def.key.replace(/\W/g, "-")}`;
   const value = values[def.key];
   if (def.kind === "date" || def.kind === "text") {
@@ -157,18 +147,16 @@ function FilterControl({ def, values, onChange }: { def: FilterDefinition; value
     const selected = (value as string[]) ?? [];
     return (
       <fieldset>
-        <legend className="mb-1 text-sm font-medium text-fg">{def.label}</legend>
+        <legend className="mb-1 text-sm font-medium text-fg"><UiText>{def.label}</UiText></legend>
         <div className="flex flex-wrap gap-1.5">
           {def.options.map((o) => (
-            <button
+            <FilterChip
               key={o.value}
-              type="button"
-              aria-pressed={selected.includes(o.value)}
+              on={selected.includes(o.value)}
               onClick={() => onChange(selected.includes(o.value) ? selected.filter((v) => v !== o.value) : [...selected, o.value])}
-              className={cn("rounded-full border px-2.5 py-1 text-xs", selected.includes(o.value) ? "border-accent bg-accent text-accent-fg" : "border-line")}
             >
               {o.label}
-            </button>
+            </FilterChip>
           ))}
         </div>
       </fieldset>
@@ -177,10 +165,10 @@ function FilterControl({ def, values, onChange }: { def: FilterDefinition; value
   return (
     <Field label={def.label} htmlFor={id}>
       <Select id={id} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)}>
-        <option value="">Any</option>
+        <option value="">{t("Any")}</option>
         {filterOptions(def, values).map((o) => (
           <option key={o.value} value={o.value}>
-            {o.label}
+            {t(o.label)}
           </option>
         ))}
       </Select>

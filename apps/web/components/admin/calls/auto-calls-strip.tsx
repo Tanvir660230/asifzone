@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { autoCallSummaryKey, getAutoCallSummary } from "@/lib/api/phone-calls";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * The automatic confirmation calls' day, under the Calls page's live line. Hidden while they are off; a quiet warning when
@@ -16,7 +17,7 @@ export function AutoCallsStrip() {
       <p className="text-xs text-warning-fg" data-testid="auto-calls">
         Automatic calls are on but can&apos;t ring yet — add the voice file and API key in{" "}
         <Link href="/admin/settings?pane=integrations" className="font-medium underline">
-          Settings › Integrations
+          <UiText>Settings › Integrations</UiText>
         </Link>
         .
       </p>
@@ -33,11 +34,11 @@ export function AutoCallsStrip() {
   if (t.failed > 0) items.push(["Didn't go through", t.failed, "text-danger-fg"]);
   return (
     <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm" data-testid="auto-calls">
-      <span className="text-fg-muted">Automatic calls today</span>
+      <span className="text-fg-muted"><UiText>Automatic calls today</UiText></span>
       <dl className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         {items.map(([label, n, tone]) => (
           <div key={label} className="flex items-baseline gap-1.5 whitespace-nowrap">
-            <dt className="text-fg-muted">{label}</dt>
+            <dt className="text-fg-muted"><UiText>{label}</UiText></dt>
             <dd className={`font-semibold tabular-nums ${tone ?? "text-fg"}`}>{n}</dd>
           </div>
         ))}

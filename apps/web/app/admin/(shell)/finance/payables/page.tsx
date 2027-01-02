@@ -17,6 +17,7 @@ import { getErrorMessage } from "@/lib/api-client";
 import * as purchasingApi from "@/lib/api/purchasing";
 import { formatPrice, formatBookDate } from "@/lib/format";
 import { PermissionState } from "@/components/admin/permission-state";
+import { UiText } from "@/components/ui/ui-text";
 
 const BUCKETS = [
   { key: "current", label: "Not yet due" },
@@ -44,7 +45,7 @@ export default function PayablesPage() {
   return (
     <ListPage title="Supplier dues" description="What you owe each supplier, by how far past due — open bills, less credits and advances. Open a supplier to pay." className="space-y-6 max-sm:space-y-4">
       {q.isLoading && <Skeleton className="h-48 w-full" />}
-      {q.isError && <Alert variant="danger" title="Payables couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
+      {q.isError && <Alert variant="danger" loadFailed title="Payables couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>}
       {d && (
         <>
           <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -60,7 +61,7 @@ export default function PayablesPage() {
                   <TableHead>
                     <tr>
                       <TableHeaderCell>Supplier</TableHeaderCell>
-                      {BUCKETS.map((b) => <TableHeaderCell key={b.key} align="right">{b.label}</TableHeaderCell>)}
+                      {BUCKETS.map((b) => <TableHeaderCell key={b.key} align="right"><UiText>{b.label}</UiText></TableHeaderCell>)}
                       <TableHeaderCell align="right">Credits</TableHeaderCell>
                       <TableHeaderCell align="right">Advances</TableHeaderCell>
                       <TableHeaderCell align="right">Balance</TableHeaderCell>
@@ -69,7 +70,7 @@ export default function PayablesPage() {
                   <tbody>
                     {d.suppliers.map((s) => (
                       <TableRow key={s.supplier.id} data-testid="ageing-row">
-                        <TableCell className="min-w-44"><Link href={`/admin/finance/payables/${s.supplier.id}`} className="underline-offset-4 hover:underline">{s.supplier.displayName}</Link><span className="block text-xs text-fg-muted">{s.supplier.code} · {s.invoices} bill{s.invoices === 1 ? "" : "s"}</span></TableCell>
+                        <TableCell className="min-w-44"><Link href={`/admin/finance/payables/${s.supplier.id}`} className="underline-offset-4 hover:underline">{s.supplier.displayName}</Link><span className="block text-xs text-fg-muted"><UiText>{s.supplier.code} · {s.invoices} bill{s.invoices === 1 ? "" : "s"}</UiText></span></TableCell>
                         {BUCKETS.map((b) => <TableCell key={b.key} align="right" className={b.key !== "current" && s[b.key] > 0 ? "tabular-nums text-danger-fg" : "tabular-nums"}>{s[b.key] ? formatPrice(s[b.key]) : "—"}</TableCell>)}
                         <TableCell align="right" className="tabular-nums">{s.credits ? `−${formatPrice(s.credits)}` : "—"}</TableCell>
                         <TableCell align="right" className="tabular-nums">{s.advances ? `−${formatPrice(s.advances)}` : "—"}</TableCell>
@@ -77,7 +78,7 @@ export default function PayablesPage() {
                       </TableRow>
                     ))}
                     <TableRow>
-                      <TableCell className="font-semibold">Total</TableCell>
+                      <TableCell className="font-semibold"><UiText>Total</UiText></TableCell>
                       {BUCKETS.map((b) => <TableCell key={b.key} align="right" className="font-semibold tabular-nums">{formatPrice(d.totals[b.key])}</TableCell>)}
                       <TableCell align="right" className="font-semibold tabular-nums">{d.totals.credits ? `−${formatPrice(d.totals.credits)}` : "—"}</TableCell>
                       <TableCell align="right" className="font-semibold tabular-nums">{d.totals.advances ? `−${formatPrice(d.totals.advances)}` : "—"}</TableCell>
@@ -90,7 +91,7 @@ export default function PayablesPage() {
           ) : (
             <EmptyState icon={Wallet} title="Nothing owed" description="Posted supplier bills show here until they are paid." />
           )}
-          <p className="text-xs text-fg-muted">As of {formatBookDate(d.asOf)}. Days past due count from each bill&apos;s due date.</p>
+          <p className="text-xs text-fg-muted"><UiText>As of {formatBookDate(d.asOf)}. Days past due count from each bill&apos;s due date.</UiText></p>
         </>
       )}
     </ListPage>
@@ -100,7 +101,7 @@ export default function PayablesPage() {
 function Stat({ label, value, tone }: { label: string; value: string; tone?: "warning" }) {
   return (
     <Card className="p-4">
-      <dt className="text-sm text-fg-muted">{label}</dt>
+      <dt className="text-sm text-fg-muted"><UiText>{label}</UiText></dt>
       <dd className={tone === "warning" ? "text-lg font-semibold tabular-nums text-warning-fg" : "text-lg font-semibold tabular-nums text-fg"}>{value}</dd>
     </Card>
   );

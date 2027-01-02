@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 interface PageHeaderProps {
   title: string;
@@ -37,11 +38,11 @@ export function PageHeader({ title, description, descriptionOnPhone, action, eye
       )}
     >
       <div className={cn("min-w-0", dense && "xl:flex xl:items-baseline xl:gap-4")}>
-        {eyebrow && <p data-page-eyebrow="" className="mb-1 text-caption font-semibold uppercase text-fg-subtle">{eyebrow}</p>}
-        <h1 data-title-in-bar={titleInBar ? "" : undefined} className={cn("font-display text-fg", size === "lg" ? "text-display-md" : "text-display-sm sm:text-display-md", dense && "xl:text-display-sm")}>{title}</h1>
+        {eyebrow && <p data-page-eyebrow="" className="mb-1 text-caption font-semibold uppercase text-fg-subtle"><UiText>{eyebrow}</UiText></p>}
+        <h1 data-title-in-bar={titleInBar ? "" : undefined} className={cn("font-display text-fg", size === "lg" ? "text-display-md" : "text-display-sm sm:text-display-md", dense && "xl:text-display-sm")}><UiText>{title}</UiText></h1>
         {description && (
           <p data-page-description={descriptionOnPhone ? "keep" : ""} className={cn("mt-1.5 text-sm text-fg-muted", dense && "xl:mt-0")}>
-            {description}
+            <UiText>{description}</UiText>
           </p>
         )}
       </div>

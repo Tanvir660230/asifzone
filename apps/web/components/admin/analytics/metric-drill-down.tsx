@@ -12,6 +12,7 @@ import { getMetrics, type MetricsParams } from "@/lib/api/metrics";
 import { GROUPING_LABEL, metricDrillHref } from "@/lib/admin/metric-drill";
 import { formatCount, formatPrice } from "@/lib/format";
 import { paymentMethodLabel } from "@/components/admin/orders/order-filters";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 /** Groupings offered first — the breakdowns an owner asks for most; time comes last. */
 const PREFERRED: readonly MetricGrouping[] = ["payment_method", "product", "category", "customer", "brand", "day", "month"];
@@ -29,6 +30,7 @@ export interface DrillTarget {
  * it, each group linking to its filtered list, product or customer. Every value comes from the metrics engine.
  */
 export function MetricDrillDown({ target, onClose }: { target: DrillTarget | null; onClose: () => void }) {
+  const t = useUiWords();
   const def = target ? metricDefinition(target.metric) : undefined;
   const groupings = def ? PREFERRED.filter((g) => def.groupings.includes(g)) : [];
   const [grouping, setGrouping] = useState<MetricGrouping | null>(null);
@@ -43,7 +45,7 @@ export function MetricDrillDown({ target, onClose }: { target: DrillTarget | nul
   const fmt = (v: number) => (def?.unit === "money" ? formatPrice(v) : def?.unit === "ratio" ? `${(v * 100).toFixed(1)}%` : formatCount(v));
   const isTime = active === "day" || active === "month";
   const rows = (data?.groups ?? [])
-    .map((g) => ({ key: g.key, label: active === "payment_method" ? paymentMethodLabel(g.key) : g.label, value: g.metrics[target?.metric ?? ""] ?? 0 }))
+    .map((g) => ({ key: g.key, label: active === "payment_method" ? t(paymentMethodLabel(g.key)) : g.label, value: g.metrics[target?.metric ?? ""] ?? 0 }))
     .filter((r) => isTime || r.value !== 0)
     .sort((a, b) => (isTime ? a.key.localeCompare(b.key) : b.value - a.value));
   const max = Math.max(1, ...rows.map((r) => Math.abs(r.value)));
@@ -54,10 +56,10 @@ export function MetricDrillDown({ target, onClose }: { target: DrillTarget | nul
         <div className="space-y-4 px-6 py-5 max-sm:px-4">
           <div>
             <p className="text-sm text-fg-muted">
-              {target.rangeLabel}
-              {data && <> · total {fmt(data.metrics[target.metric]?.value ?? 0)}</>}
+              <UiText>{target.rangeLabel}</UiText>
+              {data && <> <UiText>· total {fmt(data.metrics[target.metric]?.value ?? 0)}</UiText></>}
             </p>
-            <p className="mt-1 text-xs text-fg-subtle">{def.description}</p>
+            <p className="mt-1 text-xs text-fg-subtle"><UiText>{def.description}</UiText></p>
           </div>
           {groupings.length > 1 && (
             <SegmentedControl
@@ -67,12 +69,12 @@ export function MetricDrillDown({ target, onClose }: { target: DrillTarget | nul
               options={groupings.map((g) => ({ value: g, label: GROUPING_LABEL[g] }))}
             />
           )}
-          {groupings.length === 0 && <p className="text-sm text-fg-muted">This number has no breakdown in the registry.</p>}
+          {groupings.length === 0 && <p className="text-sm text-fg-muted"><UiText>This number has no breakdown in the registry.</UiText></p>}
           {isError && !data && <ErrorState onRetry={() => refetch()} />}
           {isLoading && <div className="h-48 animate-pulse rounded-xl bg-accent/[0.04]" aria-busy="true" aria-label="Loading" />}
           {data && rows.length === 0 && <EmptyState icon={BarChart3} title="Nothing in this range" />}
           {rows.length > 0 && (
-            <ul className="space-y-2" aria-label={`${def.label} by ${GROUPING_LABEL[active!].toLowerCase()}`}>
+            <ul className="space-y-2" aria-label={`${t(def.label)}: ${t(GROUPING_LABEL[active!])}`}>
               {rows.map((r) => {
                 const href = metricDrillHref(active!, r.key);
                 const label = (

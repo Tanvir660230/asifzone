@@ -37,6 +37,7 @@ import { uploadEditorImage } from "@/lib/api/uploads";
 import { storeCurrencyCode, stripHtml } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { WizardActions, WizardState } from "./types";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 // Tiptap is large and admin-only — loaded when the Basics step first renders, not with the page.
 const RichTextEditor = dynamic(() => import("@/components/admin/rich-text-editor").then((m) => m.RichTextEditor), {
@@ -77,9 +78,9 @@ function AlsoShowIn({ state, categories }: StepProps & { categories: Category[] 
         };
         return (
           <fieldset>
-            <legend className="text-sm font-medium text-fg">Also show in</legend>
+            <legend className="text-sm font-medium text-fg"><UiText>Also show in</UiText></legend>
             <p className="mt-0.5 text-xs text-fg-muted">
-              Optional. List the product under more categories too — e.g. a unisex item in Men that should also appear in Women.
+              <UiText>Optional. List the product under more categories too — e.g. a unisex item in Men that should also appear in Women.</UiText>
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               {choices.map((c) => {
@@ -125,10 +126,10 @@ export function BasicsStep({ state, categories }: StepProps & { categories: Cate
 
           <Field htmlFor="categoryId" label="Category" required error={errors.categoryId?.message}>
             <Select id="categoryId" {...register("categoryId")}>
-              <option value="">Select a category…</option>
+              <option value=""><UiText>Select a category…</UiText></option>
               {categoryOptions.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.label}
+                  <UiText>{c.label}</UiText>
                 </option>
               ))}
             </Select>
@@ -147,13 +148,13 @@ export function BasicsStep({ state, categories }: StepProps & { categories: Cate
                   // Controlled on purpose: the options arrive after mount, and an uncontrolled select would keep the
                   // browser's "first option" instead of the product's saved type.
                   <Select id="typeId" ref={field.ref} value={field.value ?? ""} onChange={(e) => field.onChange(e.target.value)} onBlur={field.onBlur}>
-                    {types.length === 0 && <option value="">Loading types…</option>}
+                    {types.length === 0 && <option value=""><UiText>Loading types…</UiText></option>}
                     {types
                       .filter((t) => t.isActive || t.typeId === typeId)
                       .map((t) => (
                         <option key={t.typeId} value={t.typeId}>
-                          {t.name}
-                          {t.isActive ? "" : " (archived)"}
+                          <UiText>{t.name}
+                          {t.isActive ? "" : " (archived)"}</UiText>
                         </option>
                       ))}
                   </Select>
@@ -174,9 +175,9 @@ export function BasicsStep({ state, categories }: StepProps & { categories: Cate
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
           <Field htmlFor="brandTier" label="Tier">
             <Select id="brandTier" {...register("brandTier")}>
-              <option value="PREMIUM">Premium</option>
-              <option value="PLATINUM">Platinum</option>
-              <option value="LUXURY">Luxury</option>
+              <option value="PREMIUM"><UiText>Premium</UiText></option>
+              <option value="PLATINUM"><UiText>Platinum</UiText></option>
+              <option value="LUXURY"><UiText>Luxury</UiText></option>
             </Select>
           </Field>
           <Field htmlFor="sortOrder" label="Sort order" hint="Lower numbers appear first within their category." error={errors.sortOrder?.message}>
@@ -185,8 +186,8 @@ export function BasicsStep({ state, categories }: StepProps & { categories: Cate
           <label className="ui-inset flex items-center gap-2.5 self-start px-3 py-2.5 text-sm text-fg sm:mt-6">
             <Checkbox {...register("isFeatured")} />
             <span>
-              Featured
-              <span className="block text-xs text-fg-muted">Eligible for featured carousels</span>
+              <UiText>Featured</UiText>
+              <span className="block text-xs text-fg-muted"><UiText>Eligible for featured carousels</UiText></span>
             </span>
           </label>
         </div>
@@ -259,7 +260,7 @@ function TypeSummary({ state }: StepProps) {
     <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={`What ${selectedConfig.name} includes`}>
       {items.map(({ icon: Icon, text }) => (
         <li key={text} className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-2.5 py-1 text-xs text-fg-muted ring-1 ring-inset ring-line-subtle">
-          <Icon size={12} aria-hidden="true" /> {text}
+          <Icon size={12} aria-hidden="true" /> <UiText>{text}</UiText>
         </li>
       ))}
     </ul>
@@ -289,22 +290,22 @@ function TypeChangeImpact({ state }: StepProps) {
         <ul className="list-disc space-y-0.5 pl-4">
           {hidden.length > 0 && (
             <li>
-              Kept but hidden: {hidden.map((f) => f.label).join(", ")} — {selectedConfig.name} doesn&rsquo;t use {hidden.length === 1 ? "it" : "them"}, and{" "}
-              {hidden.length === 1 ? "it comes" : "they come"} back if you switch back.
+              <UiText>Kept but hidden: {hidden.map((f) => f.label).join(", ")} — {selectedConfig.name} doesn&rsquo;t use {hidden.length === 1 ? "it" : "them"}, and{" "}
+              {hidden.length === 1 ? "it comes" : "they come"} back if you switch back.</UiText>
             </li>
           )}
           {added.map((label) => (
             <li key={label}>
-              {selectedConfig.name} asks for a {label} on every variant — add one to each before the next save can go through.
+              <UiText>{selectedConfig.name} asks for a {label} on every variant — add one to each before the next save can go through.</UiText>
             </li>
           ))}
           {removed.map((label) => (
             <li key={label}>
-              {label} is no longer an option for {selectedConfig.name}; variants keep the values they have.
+              <UiText>{label} is no longer an option for {selectedConfig.name}; variants keep the values they have.</UiText>
             </li>
           ))}
-          {newlyRequired.length > 0 && <li>Required for {selectedConfig.name}: {newlyRequired.map((f) => f.label).join(", ")}.</li>}
-          {hidden.length + added.length + removed.length + newlyRequired.length === 0 && <li>Nothing you&rsquo;ve entered is affected.</li>}
+          {newlyRequired.length > 0 && <li><UiText>Required for {selectedConfig.name}: {newlyRequired.map((f) => f.label).join(", ")}.</UiText></li>}
+          {hidden.length + added.length + removed.length + newlyRequired.length === 0 && <li><UiText>Nothing you&rsquo;ve entered is affected.</UiText></li>}
         </ul>
       </Alert>
     </div>
@@ -320,9 +321,9 @@ export function MediaStep({ state }: StepProps) {
     <>
       {count === 0 && (
         <Alert variant="neutral" icon={false} title="At least one photo is needed to publish">
-          {initial
+          <UiText>{initial
             ? "Uploads start straight away; each is stored in several sizes for fast loading."
-            : "Photos added now are uploaded as soon as the draft is created — you can keep going in the meantime."}
+            : "Photos added now are uploaded as soon as the draft is created — you can keep going in the meantime."}</UiText>
         </Alert>
       )}
       <ImageUploader productId={initial?.id} images={initial?.images} staged={initial ? undefined : stagedImages} onStagedChange={onStagedChange} />
@@ -333,6 +334,7 @@ export function MediaStep({ state }: StepProps) {
 /* ──────────────────────────────────── Pricing & Inventory ───────────────────────────────── */
 
 export function PricingStep({ state, categories }: StepProps & { categories: Category[] }) {
+  const t = useUiWords();
   const { form, initial, selectedConfig } = state;
   const variantRows = (form.watch("variants") ?? []) as unknown[];
   // A product with no size/colour options is a first-class simple product — its SKU and stock belong with its price.
@@ -351,7 +353,7 @@ export function PricingStep({ state, categories }: StepProps & { categories: Cat
     <>
       <FormSection title="Price" description="Variants sell at this price unless they set their own.">
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-          <Field htmlFor="basePrice" label={`Base price (${currency})`} required error={errors.basePrice?.message}>
+          <Field htmlFor="basePrice" label={`${t("Base price")} (${currency})`} required error={errors.basePrice?.message}>
             <Input id="basePrice" {...money} className="pl-14" {...register("basePrice", { valueAsNumber: true })} />
           </Field>
           <Field htmlFor="compareAtPrice" label="Compare-at price" hint="Shown struck through when higher." error={errors.compareAtPrice?.message}>
@@ -363,7 +365,7 @@ export function PricingStep({ state, categories }: StepProps & { categories: Cat
         </div>
         {margin && (
           <p className="text-sm text-fg-muted">
-            Estimated margin at base price: <span className="font-medium text-fg">{margin}%</span>
+            <UiText>Estimated margin at base price:</UiText> <span className="font-medium text-fg">{margin}%</span>
           </p>
         )}
       </FormSection>
@@ -405,8 +407,8 @@ export function PricingStep({ state, categories }: StepProps & { categories: Cat
         <label className="flex items-start gap-2.5 text-sm text-fg">
           <Checkbox className="mt-0.5" {...register("trackInventory")} />
           <span>
-            Track inventory for this product
-            <span className="block text-xs text-fg-muted">Untracked products never sell out.</span>
+            <UiText>Track inventory for this product</UiText>
+            <span className="block text-xs text-fg-muted"><UiText>Untracked products never sell out.</UiText></span>
           </span>
         </label>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
@@ -455,7 +457,7 @@ export function PricingStep({ state, categories }: StepProps & { categories: Cat
                       {...form.register(`variants.${i}.stock`, { valueAsNumber: true })}
                     />
                     <Link id={`simple-stock-hub-${i}`} href="/admin/stock" className="mt-1 inline-block text-xs font-medium text-accent hover:underline">
-                      Change on the Stock page
+                      <UiText>Change on the Stock page</UiText>
                     </Link>
                   </>
                 ) : (
@@ -490,7 +492,7 @@ export function VariantsStep({ state }: StepProps) {
         stockLocked={state.stockLocked}
         skuPrefix={(initial?.slug ?? watch("name") ?? "SKU").toString()}
       />
-      {errors.variants && <FieldError>{(errors.variants.message as string) ?? "Check the variants above"}</FieldError>}
+      {errors.variants && <FieldError><UiText>{(errors.variants.message as string) ?? "Check the variants above"}</UiText></FieldError>}
     </>
   );
 }
@@ -518,7 +520,7 @@ export function ContentStep({ state, relationNames, onRelationNames }: StepProps
     <>
       <FormSection
         title="Page sections"
-        description={`Turn sections on or off, reorder them and change their wording. Anything left as "Inherit" follows the ${selectedConfig?.name ?? "product type"} template, then the store default — so most products need no changes here.`}
+        description={"Turn sections on or off, reorder them and change their wording. Anything left as \"Inherit\" follows the product type template, then the store default — so most products need no changes here."}
       >
         <Controller
           control={control}
@@ -535,12 +537,12 @@ export function ContentStep({ state, relationNames, onRelationNames }: StepProps
             />
           )}
         />
-        {errors.sections && <FieldError>{(errors.sections as { message?: string })?.message ?? "Check the section settings"}</FieldError>}
+        {errors.sections && <FieldError><UiText>{(errors.sections as { message?: string })?.message ?? "Check the section settings"}</UiText></FieldError>}
       </FormSection>
 
       <FormSection title="Questions & answers" description="Shown as a FAQ section on the product page (when the FAQ section is on).">
         <Controller control={control} name="faqs" render={({ field }) => <FaqEditor value={field.value ?? []} onChange={field.onChange} />} />
-        {errors.faqs && <FieldError>{(errors.faqs as { message?: string })?.message ?? "Every question needs an answer"}</FieldError>}
+        {errors.faqs && <FieldError><UiText>{(errors.faqs as { message?: string })?.message ?? "Every question needs an answer"}</UiText></FieldError>}
       </FormSection>
 
       <FormSection title="Recommended products" description="Hand-pick what appears in each recommendation list. Leave a list empty and the store's automatic suggestions are used.">
@@ -572,7 +574,7 @@ function LengthMeter({ length, max }: { length: number; max: number }) {
         <span className={cn("block h-full rounded-full transition-[width] duration-base", over ? "bg-warning-solid" : "bg-success-solid")} style={{ width: `${Math.min(100, (length / max) * 100)}%` }} />
       </span>
       <span className={cn("tabular-nums", over && "text-warning-fg")}>
-        {length}/{max} recommended
+        <UiText>{length}/{max} recommended</UiText>
       </span>
     </span>
   );
@@ -596,13 +598,13 @@ export function SeoStep({ state, actions }: StepProps & { actions: WizardActions
       <FormSection title="Search listing" description="Leave a field blank to use the automatic default shown in grey — nothing here is overwritten for you.">
         <div className="ui-card p-4" data-testid="serp-preview">
           <p className="mb-3 flex items-center gap-1.5 text-caption font-semibold text-fg-subtle">
-            <Search size={12} aria-hidden="true" /> Search result preview
+            <Search size={12} aria-hidden="true" /> <UiText>Search result preview</UiText>
           </p>
           <p className="truncate text-xs text-fg-muted">
-            {host} › product › {slugText || "…"}
+            <UiText>{host} › product › {slugText || "…"}</UiText>
           </p>
           <p className="mt-0.5 truncate text-lg leading-snug text-info-fg">{(seoTitleText || "Untitled product").slice(0, 70)}</p>
-          <p className="mt-1 line-clamp-2 text-sm text-fg-muted">{metaText || "No description — search engines will pick text from the page."}</p>
+          <p className="mt-1 line-clamp-2 text-sm text-fg-muted">{metaText || <UiText>No description — search engines will pick text from the page.</UiText>}</p>
         </div>
 
         <Field htmlFor="slug" label="URL slug" error={errors.slug?.message as string | undefined}>
@@ -658,13 +660,13 @@ export function SeoStep({ state, actions }: StepProps & { actions: WizardActions
         {keyword && (
           <ul className="-mt-2 space-y-1 text-xs" data-testid="keyword-checks">
             {[
-              ["in the SEO title", (seoTitleText || "").toLowerCase().includes(keyword)],
-              ["in the meta description", (metaText || "").toLowerCase().includes(keyword)],
-              ["in the URL", (slugText || "").includes(keyword.replace(/\s+/g, "-"))],
-            ].map(([label, ok]) => (
-              <li key={label as string} className={cn("flex items-center gap-1.5", ok ? "text-success-fg" : "text-fg-muted")}>
+              ["Keyword appears in the SEO title", "Keyword not found in the SEO title", (seoTitleText || "").toLowerCase().includes(keyword)],
+              ["Keyword appears in the meta description", "Keyword not found in the meta description", (metaText || "").toLowerCase().includes(keyword)],
+              ["Keyword appears in the URL", "Keyword not found in the URL", (slugText || "").includes(keyword.replace(/\s+/g, "-"))],
+            ].map(([found, missing, ok]) => (
+              <li key={found as string} className={cn("flex items-center gap-1.5", ok ? "text-success-fg" : "text-fg-muted")}>
                 {ok ? <Check size={12} aria-hidden="true" /> : <span className="h-3 w-3 rounded-full border border-line-strong" aria-hidden="true" />}
-                Keyword {ok ? "appears" : "not found"} {label as string}
+                <UiText>{(ok ? found : missing) as string}</UiText>
               </li>
             ))}
           </ul>
@@ -704,7 +706,7 @@ function LiveSlugChange({ state, actions }: StepProps & { actions: WizardActions
   if (!initial || initial.status !== "PUBLISHED") return null;
   const typed = slugify(form.watch("slug") || "");
   if (!typed || typed === initial.slug) {
-    return <p className="-mt-3 text-xs text-fg-muted">This product is live. Its URL only changes when you confirm it here — the old address then redirects to the new one.</p>;
+    return <p className="-mt-3 text-xs text-fg-muted"><UiText>This product is live. Its URL only changes when you confirm it here — the old address then redirects to the new one.</UiText></p>;
   }
   return (
     <div data-testid="slug-change-notice">
@@ -722,8 +724,8 @@ function LiveSlugChange({ state, actions }: StepProps & { actions: WizardActions
           </span>
         }
       >
-        It&rsquo;s live at <code>/product/{initial.slug}</code>. Changing it to <code>/product/{typed}</code> adds a permanent (301) redirect from the old
-        address, so existing links and search results keep working.
+        <UiText>It&rsquo;s live at <code>/product/{initial.slug}</code>. Changing it to <code>/product/{typed}</code> adds a permanent (301) redirect from the old
+        address, so existing links and search results keep working.</UiText>
       </Alert>
     </div>
   );
@@ -752,7 +754,7 @@ export function PreviewStep({ state }: StepProps) {
       </ul>
       {initial?.id && (
         <Link href={`/preview/${initial.id}`} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline" })}>
-          <ExternalLink size={14} aria-hidden="true" /> Open the full saved page
+          <ExternalLink size={14} aria-hidden="true" /> <UiText>Open the full saved page</UiText>
         </Link>
       )}
     </>
@@ -774,15 +776,15 @@ export function ReviewStep({ state, actions }: StepProps & { actions: WizardActi
         <ProgressRing value={completeness.score} tone={blockers.length ? "threshold" : "accent"} size={56} label="Product completeness" />
         <div>
           <p className={cn("text-sm font-medium", blockers.length ? "text-danger-fg" : "text-success-fg")} data-testid="review-summary">
-            {blockers.length ? `${blockers.length} ${blockers.length === 1 ? "thing needs" : "things need"} attention before this can go live` : "Everything required is complete"}
+            <UiText>{blockers.length ? `${blockers.length} ${blockers.length === 1 ? "thing needs" : "things need"} attention before this can go live` : "Everything required is complete"}</UiText>
             {suggestions.length > 0 && (
               <span className="font-normal text-fg-muted">
-                {" "}
-                · {suggestions.length} optional {suggestions.length === 1 ? "suggestion" : "suggestions"}
+                <UiText>{" "}
+                · {suggestions.length} optional {suggestions.length === 1 ? "suggestion" : "suggestions"}</UiText>
               </span>
             )}
           </p>
-          <p className="mt-0.5 text-xs text-fg-muted">The same checks the store runs before publishing.</p>
+          <p className="mt-0.5 text-xs text-fg-muted"><UiText>The same checks the store runs before publishing.</UiText></p>
         </div>
       </div>
       <ul className="ui-inset divide-y divide-line-subtle overflow-hidden">
@@ -799,14 +801,14 @@ export function ReviewStep({ state, actions }: StepProps & { actions: WizardActi
             )}
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap items-center gap-2 text-fg">
-                {c.label}
+                <UiText>{c.label}</UiText>
                 {c.status === "missing" && (
                   <Badge variant={c.required ? "danger" : "warning"} className="px-2 py-0 text-xs">
-                    {c.required ? "Required" : "Suggested"}
+                    <UiText>{c.required ? "Required" : "Suggested"}</UiText>
                   </Badge>
                 )}
               </p>
-              {c.status === "missing" && <p className="text-xs text-fg-muted">{c.detail ?? c.hint}</p>}
+              {c.status === "missing" && <p className="text-xs text-fg-muted"><UiText>{c.detail ?? c.hint}</UiText></p>}
             </div>
             {c.status === "missing" && (
               <Button type="button" size="sm" variant="outline" onClick={() => actions.fix(c.key)}>
@@ -830,7 +832,7 @@ export function PublishStep({ state, actions }: StepProps & { actions: WizardAct
   const live = initial.status === "PUBLISHED";
   const viewLink = (
     <a href={`/product/${initial.slug}`} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline" })}>
-      <ExternalLink size={14} aria-hidden="true" /> View product
+      <ExternalLink size={14} aria-hidden="true" /> <UiText>View product</UiText>
     </a>
   );
 
@@ -841,9 +843,9 @@ export function PublishStep({ state, actions }: StepProps & { actions: WizardAct
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-success-solid text-white">
             <Check size={18} aria-hidden="true" />
           </span>
-          {actions.justPublished ? "Product published" : "This product is live"}
+          <UiText>{actions.justPublished ? "Product published" : "This product is live"}</UiText>
         </p>
-        <p className="text-sm text-fg">{actions.justPublished ? "Your product is now live on the store." : `${name} is on the store now. Changes save as you make them.`}</p>
+        <p className="text-sm text-fg"><UiText>{actions.justPublished ? "Your product is now live on the store." : `${name} is on the store now. Changes save as you make them.`}</UiText></p>
         <div className="flex flex-wrap gap-2">
           {viewLink}
           <Button type="button" variant="outline" onClick={() => actions.goTo("basics")}>
@@ -863,7 +865,7 @@ export function PublishStep({ state, actions }: StepProps & { actions: WizardAct
     return (
       <div className="space-y-4 rounded-2xl border border-danger-line bg-danger-soft p-6 max-sm:px-4 max-sm:py-5" data-testid="publish-blocked">
         <p className="font-display text-xl text-danger-fg">
-          {blockers.length} {blockers.length === 1 ? "thing needs" : "things need"} attention
+          <UiText>{blockers.length} {blockers.length === 1 ? "thing needs" : "things need"} attention</UiText>
         </p>
         <ol className="space-y-2">
           {blockers.map((b, i) => (
@@ -886,11 +888,11 @@ export function PublishStep({ state, actions }: StepProps & { actions: WizardAct
 
   return (
     <div className="ui-inset space-y-4 bg-surface-muted/60 p-6 max-sm:px-4 max-sm:py-5" data-testid="publish-ready">
-      <p className="font-display text-xl text-fg">Ready to publish?</p>
+      <p className="font-display text-xl text-fg"><UiText>Ready to publish?</UiText></p>
       <p className="text-sm text-fg">
-        Product: <span className="font-medium text-fg">{name}</span>
+        <UiText>Product:</UiText> <span className="font-medium text-fg">{name}</span>
       </p>
-      <p className="text-sm text-fg-muted">All required information is complete. Publishing puts it on the store straight away.</p>
+      <p className="text-sm text-fg-muted"><UiText>All required information is complete. Publishing puts it on the store straight away.</UiText></p>
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" disabled={actions.busy} onClick={() => void actions.saveWithStatus()}>
           Save draft

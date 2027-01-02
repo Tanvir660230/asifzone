@@ -14,6 +14,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { FormSection } from "@/components/admin/form-section";
 import * as catalogApi from "@/lib/api/catalog";
+import { UiText } from "@/components/ui/ui-text";
 
 interface CareMaterialSectionProps {
   control: any;
@@ -64,13 +65,13 @@ export function CareMaterialSection({ control, register, watch, setValue, errors
               name="carePresetId"
               render={({ field }) => (
                 <Select id="carePresetId" ref={field.ref} value={field.value ?? ""} onChange={(e) => field.onChange(e.target.value)} onBlur={field.onBlur}>
-                  <option value="">{templateCare?.name ? `Type default — ${templateCare.name}` : "None (type has no default)"}</option>
+                  <option value=""><UiText>{templateCare?.name ? `Type default — ${templateCare.name}` : "None (type has no default)"}</UiText></option>
                   {careGuides
                     .filter((g) => !g.isArchived || g.id === carePresetId)
                     .map((g) => (
                       <option key={g.id} value={g.id}>
-                        {g.name}
-                        {g.isArchived ? " (archived)" : ""}
+                        <UiText>{g.name}
+                        {g.isArchived ? " (archived)" : ""}</UiText>
                       </option>
                     ))}
                 </Select>
@@ -88,7 +89,7 @@ export function CareMaterialSection({ control, register, watch, setValue, errors
                 setValue("careOverride", e.target.checked ? toLines(customText) : [], { shouldDirty: true });
               }}
             />
-            Write custom care steps for this product
+            <UiText>Write custom care steps for this product</UiText>
           </label>
           {customMode && (
             <div>
@@ -107,7 +108,7 @@ export function CareMaterialSection({ control, register, watch, setValue, errors
           )}
 
           <div className="ui-card p-3" data-testid="care-preview">
-            <p className="mb-1 text-xs text-fg-subtle">What customers will see{effectiveSource ? ` — from ${effectiveSource}` : ""}</p>
+            <p className="mb-1 text-xs text-fg-subtle"><UiText>What customers will see{effectiveSource ? ` — from ${effectiveSource}` : ""}</UiText></p>
             {effectiveSteps.length > 0 ? (
               <ol className="list-decimal space-y-0.5 pl-5 text-sm text-fg">
                 {effectiveSteps.map((s, i) => (
@@ -115,7 +116,7 @@ export function CareMaterialSection({ control, register, watch, setValue, errors
                 ))}
               </ol>
             ) : (
-              <p className="text-sm text-fg-subtle">No care instructions.</p>
+              <p className="text-sm text-fg-subtle"><UiText>No care instructions.</UiText></p>
             )}
           </div>
         </div>
@@ -123,7 +124,7 @@ export function CareMaterialSection({ control, register, watch, setValue, errors
 
       <FormSection title="Material" description="What the product is made of. Add several with percentages, or a custom material for this product only.">
         <div className="space-y-2">
-          {fields.length === 0 && <p className="text-sm text-fg-subtle">No materials added.</p>}
+          {fields.length === 0 && <p className="text-sm text-fg-subtle"><UiText>No materials added.</UiText></p>}
           {fields.map((f, i) => {
             const isCustom = !rows[i]?.materialId;
             const rowErrors = errors?.materials?.[i];
@@ -134,13 +135,13 @@ export function CareMaterialSection({ control, register, watch, setValue, errors
                   name={`materials.${i}.materialId`}
                   render={({ field }) => (
                     <Select ref={field.ref} value={field.value ?? ""} onChange={(e) => field.onChange(e.target.value || null)} aria-label={`Material ${i + 1}`}>
-                      <option value="">Custom material…</option>
+                      <option value=""><UiText>Custom material…</UiText></option>
                       {materialOptions
                         .filter((m) => !m.isArchived || m.id === field.value)
                         .map((m) => (
                           <option key={m.id} value={m.id}>
-                            {m.name}
-                            {m.isArchived ? " (archived)" : ""}
+                            <UiText>{m.name}
+                            {m.isArchived ? " (archived)" : ""}</UiText>
                           </option>
                         ))}
                     </Select>
@@ -171,7 +172,7 @@ export function CareMaterialSection({ control, register, watch, setValue, errors
           </Button>
           {rows.length > 0 && (
             <p className={total > 100 ? "text-xs text-danger-fg" : "text-xs text-fg-muted"} data-testid="material-total">
-              {composition ? `${composition} · ` : ""}Total {Math.round(total * 100) / 100}%{total > 100 ? " — over 100%" : ""}
+              <UiText>{composition ? `${composition} · ` : ""}Total {Math.round(total * 100) / 100}%{total > 100 ? " — over 100%" : ""}</UiText>
             </p>
           )}
         </div>

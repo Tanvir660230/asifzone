@@ -24,7 +24,7 @@ test("Custom report: the starter reports for size, district and weekday load a t
       await expect(page.getByLabel("Split by")).toHaveValue(/size|district|weekday/, { timeout: 2_000 });
     }).toPass(NAV);
     // The result card counts its rows ("3 rows"); a phone draws the table without a header row, so the count is the sign.
-    await expect(page.locator("main").getByText(/^\d+ rows$/).or(page.locator("main p, main h3").filter({ hasText: /^(no |nothing)/i }).filter({ visible: true }).first())).toBeVisible(NAV);
+    await expect(page.locator("main").getByText(/^\d+ rows?$/).or(page.locator("main p, main h3").filter({ hasText: /^(no |nothing)/i }).filter({ visible: true }).first())).toBeVisible(NAV);
     await expect(page.getByText(/couldn't|went wrong/i)).toHaveCount(0);
   }
 });

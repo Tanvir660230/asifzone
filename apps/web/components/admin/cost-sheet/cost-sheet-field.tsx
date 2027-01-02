@@ -18,6 +18,7 @@ import * as api from "@/lib/api/cost-sheets";
 import type { CostLineKind, CostLineMode, CostSheetLine } from "@/lib/api/cost-sheets";
 import { formatPrice, storeCurrencySymbol } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 type Own = { mode: CostLineMode; amount: string };
 const keyOf = (kind: CostLineKind, variantId: string | null) => `${kind}:${variantId ?? ""}`;
@@ -72,9 +73,9 @@ export function CostSheetField({ productId }: { productId: string }) {
     onError: (e) => toast.error(getErrorMessage(e, "The cost sheet couldn't be saved")),
   });
 
-  if (!can("costing.view")) return <p className="text-sm text-fg-muted">Costs are visible to people with costing access.</p>;
+  if (!can("costing.view")) return <p className="text-sm text-fg-muted"><UiText>Costs are visible to people with costing access.</UiText></p>;
   if (q.isLoading) return <Skeleton className="h-72 w-full" />;
-  if (q.isError || !sheet || !size) return <Alert variant="danger" title="Cost & profit couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
+  if (q.isError || !sheet || !size) return <Alert variant="danger" loadFailed title="Cost & profit couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
 
   const canEdit = can("costing.adjust");
   const editKey = (kind: CostLineKind) => keyOf(kind, scope === "size" ? size.variantId : null);
@@ -111,7 +112,7 @@ export function CostSheetField({ productId }: { productId: string }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         {sheet.sizes.length > 1 ? (
           <SegmentedControl aria-label="Size" value={size.variantId} onChange={(v) => setSizeId(v)} options={sheet.sizes.map((s) => ({ value: s.variantId, label: s.label }))} />
-        ) : <span className="text-sm text-fg-muted">{size.label}</span>}
+        ) : <span className="text-sm text-fg-muted"><UiText>{size.label}</UiText></span>}
         {canEdit && sheet.sizes.length > 1 && (
           <SegmentedControl aria-label="Changes apply to" value={scope} onChange={setScope} options={[{ value: "all", label: "Edit all sizes" }, { value: "size", label: `Edit ${size.label} only` }]} />
         )}
@@ -126,17 +127,17 @@ export function CostSheetField({ productId }: { productId: string }) {
                 <li key={l.kind} className="grid grid-cols-[minmax(0,1fr)_6rem] items-center gap-x-3 gap-y-2 border-b border-line-subtle px-4 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto_6rem]" data-testid={`cost-line-${l.kind}`}>
                   <span className="min-w-0">
                     <span className="flex flex-wrap items-center gap-2 text-base font-medium text-fg">
-                      {l.label}
-                      <Badge variant={l.from === "AUTO" ? (l.fixed === null ? "warning" : "success") : l.from === "VARIANT" || l.from === "PRODUCT" ? "info" : "neutral"}>{l.fixed === null && !l.pending ? "Unknown" : api.LEVEL_LABEL[o && o.mode !== "AUTO" ? (scope === "size" ? "VARIANT" : "PRODUCT") : l.from]}{l.estimate ? " · estimate" : ""}</Badge>
+                      <UiText>{l.label}</UiText>
+                      <Badge variant={l.from === "AUTO" ? (l.fixed === null ? "warning" : "success") : l.from === "VARIANT" || l.from === "PRODUCT" ? "info" : "neutral"}><UiText>{l.fixed === null && !l.pending ? "Unknown" : api.LEVEL_LABEL[o && o.mode !== "AUTO" ? (scope === "size" ? "VARIANT" : "PRODUCT") : l.from]}{l.estimate ? " · estimate" : ""}</UiText></Badge>
                     </span>
-                    <span className="block text-xs text-fg-muted">{o && o.mode !== "AUTO" ? (o.mode === "FIXED" ? "Set by you" : "A share of the price") : l.pending ? "Saves to show the worked-out figure" : l.how}</span>
+                    <span className="block text-xs text-fg-muted"><UiText>{o && o.mode !== "AUTO" ? (o.mode === "FIXED" ? "Set by you" : "A share of the price") : l.pending ? "Saves to show the worked-out figure" : l.how}</UiText></span>
                   </span>
                   {canEdit && (
                     <span className="col-span-2 row-start-2 flex items-center gap-2 sm:col-span-1 sm:col-start-2 sm:row-start-1">
                       <Select aria-label={`${l.label}: how`} value={o?.mode ?? "AUTO"} onChange={(ev) => setLine(l.kind, { mode: ev.target.value as CostLineMode })} className="w-auto">
-                        <option value="AUTO">{l.from === "CATEGORY" || l.from === "BUSINESS" ? "Inherit" : "Auto"}</option>
-                        <option value="FIXED">{storeCurrencySymbol()} per sale</option>
-                        <option value="PERCENT_OF_PRICE">% of price</option>
+                        <option value="AUTO"><UiText>{l.from === "CATEGORY" || l.from === "BUSINESS" ? "Inherit" : "Auto"}</UiText></option>
+                        <option value="FIXED"><UiText>{storeCurrencySymbol()} per sale</UiText></option>
+                        <option value="PERCENT_OF_PRICE"><UiText>% of price</UiText></option>
                       </Select>
                       {o && o.mode !== "AUTO" && <Input aria-label={`${l.label}: amount`} inputMode="decimal" className="w-24 tabular-nums" value={o.amount} onChange={(ev) => setLine(l.kind, { amount: ev.target.value })} />}
                     </span>
@@ -147,7 +148,7 @@ export function CostSheetField({ productId }: { productId: string }) {
             })}
           </ul>
           <div className="flex items-center justify-between border-t border-line bg-surface-muted px-4 py-3">
-            <span className="text-base font-semibold text-fg">Cost per sale</span>
+            <span className="text-base font-semibold text-fg"><UiText>Cost per sale</UiText></span>
             <span className="text-lg font-bold tabular-nums text-fg">{formatPrice(e.total)}{!e.complete && " +"}</span>
           </div>
         </div>
@@ -155,25 +156,25 @@ export function CostSheetField({ productId }: { productId: string }) {
         <div className="space-y-4">
           <div className="ui-inset space-y-3 p-4">
             <div>
-              <p className="text-sm text-fg-muted">Profit per sale</p>
+              <p className="text-sm text-fg-muted"><UiText>Profit per sale</UiText></p>
               <p className={cn("text-3xl font-bold tabular-nums tracking-tight", e.profit < 0 ? "text-danger-fg" : "text-success-fg")} data-testid="cost-profit">{formatPrice(e.profit)}</p>
-              <p className="text-sm text-fg-muted">{e.margin === null ? "—" : `${e.margin.toFixed(1)}% of ${formatPrice(price)}`} · {e.margin !== null && e.margin >= target ? `above your ${target}% target` : `below your ${target}% target`}</p>
+              <p className="text-sm text-fg-muted"><UiText>{e.margin === null ? "—" : `${e.margin.toFixed(1)}% of ${formatPrice(price)}`} · {e.margin !== null && e.margin >= target ? `above your ${target}% target` : `below your ${target}% target`}</UiText></p>
             </div>
-            {!e.complete && <Alert variant="warning">Some costs are unknown, so profit is shown before them.</Alert>}
+            {!e.complete && <Alert variant="warning"><UiText>Some costs are unknown, so profit is shown before them.</UiText></Alert>}
             <Field htmlFor="cost-try-price" label="Try a price" hint={`Now ${formatPrice(size.price)}`}>
               <Input id="cost-try-price" inputMode="decimal" className="tabular-nums" value={tryPrice} placeholder={String(size.price)} onChange={(ev) => setTryPrice(ev.target.value)} data-testid="cost-try-price" />
             </Field>
-            <p className="text-sm text-fg-muted">Ads can take up to <span className="font-medium tabular-nums text-fg">{formatPrice(e.breakEvenAds)}</span> per sale before it loses money.</p>
-            <p className="text-sm text-fg-muted">For {target}% profit: <span className="font-medium tabular-nums text-fg" data-testid="cost-suggested">{e.suggested === null ? "set the unknown costs first" : formatPrice(e.suggested)}</span></p>
+            <p className="text-sm text-fg-muted"><UiText>Ads can take up to <span className="font-medium tabular-nums text-fg">{formatPrice(e.breakEvenAds)}</span> per sale before it loses money.</UiText></p>
+            <p className="text-sm text-fg-muted"><UiText>For {target}% profit:</UiText> <span className="font-medium tabular-nums text-fg" data-testid="cost-suggested"><UiText>{e.suggested === null ? "set the unknown costs first" : formatPrice(e.suggested)}</UiText></span></p>
           </div>
 
           <div className="ui-inset space-y-3 p-4">
-            <p className="text-base font-semibold text-fg">Assumptions</p>
+            <p className="text-base font-semibold text-fg"><UiText>Assumptions</UiText></p>
             {ASSUMPTIONS.map((a) => {
               const inherited = sheet.assumptions[a.key];
               return (
                 <div key={a.key} className="flex items-center justify-between gap-3">
-                  <label htmlFor={`assume-${a.key}`} className="text-sm text-fg">{a.label}</label>
+                  <label htmlFor={`assume-${a.key}`} className="text-sm text-fg"><UiText>{a.label}</UiText></label>
                   <span className="flex items-center gap-1.5">
                     <Input id={`assume-${a.key}`} inputMode="decimal" disabled={!canEdit} className="w-20 text-right tabular-nums" value={assumed[a.key]} placeholder={String(inherited.value)} onChange={(ev) => setAssume({ ...assumed, [a.key]: ev.target.value })} />
                     <span className="text-sm text-fg-muted">%</span>
@@ -181,7 +182,7 @@ export function CostSheetField({ productId }: { productId: string }) {
                 </div>
               );
             })}
-            <p className="text-xs text-fg-muted">Blank follows {sheet.categoryName ? `the ${sheet.categoryName} category or ` : ""}the shop{sheet.returnRateActual !== null ? ` (returns last 60 days: ${sheet.returnRateActual}%)` : ""}. <Link href="/admin/finance/product-costs" className="font-medium text-accent hover:underline">Shop & category defaults</Link></p>
+            <p className="text-xs text-fg-muted">Blank follows {sheet.categoryName ? `the ${sheet.categoryName} category or ` : ""}the shop{sheet.returnRateActual !== null ? ` (returns last 60 days: ${sheet.returnRateActual}%)` : ""}. <Link href="/admin/finance/product-costs" className="font-medium text-accent hover:underline"><UiText>Shop & category defaults</UiText></Link></p>
           </div>
 
           {canEdit && (
@@ -193,7 +194,7 @@ export function CostSheetField({ productId }: { productId: string }) {
         </div>
       </div>
       <PlannedVsActual size={size} preview={preview} price={size.price} days={sheet.actualDays} />
-      <p className="text-xs text-fg-muted">A plan, not the books: the books keep what things really cost. {size.lines.some((l: CostSheetLine) => l.estimate) && "“Estimate” means a material has only its reference cost so far."}</p>
+      <p className="text-xs text-fg-muted"><UiText>A plan, not the books: the books keep what things really cost.</UiText> {size.lines.some((l: CostSheetLine) => l.estimate) && <UiText>“Estimate” means a material has only its reference cost so far.</UiText>}</p>
     </div>
   );
 }
@@ -221,19 +222,19 @@ function PlannedVsActual({ size, preview, price, days }: { size: api.ProductCost
   return (
     <div className="ui-inset" data-testid="planned-vs-actual">
       <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 pb-2 pt-4">
-        <p className="text-base font-semibold text-fg">Planned vs actual</p>
-        <p className="text-sm text-fg-muted">{a ? `${a.units.toLocaleString("en-US")} sold in the last ${days} days` : `Nothing of ${size.label} sold and booked in the last ${days} days`}</p>
+        <p className="text-base font-semibold text-fg"><UiText>Planned vs actual</UiText></p>
+        <p className="text-sm text-fg-muted"><UiText>{a ? `${a.units.toLocaleString("en-US")} sold in the last ${days} days` : `Nothing of ${size.label} sold and booked in the last ${days} days`}</UiText></p>
       </div>
       {a && (
         <ul>
-          <li className="grid grid-cols-[minmax(0,1fr)_4.5rem_4.5rem_4.5rem] sm:grid-cols-[minmax(0,1fr)_6rem_6rem_6rem] gap-2 border-t border-line-subtle px-4 py-2 text-xs text-fg-muted"><span /><span className="text-right">Plan</span><span className="text-right">Actual</span><span className="text-right">Diff.</span></li>
+          <li className="grid grid-cols-[minmax(0,1fr)_4.5rem_4.5rem_4.5rem] sm:grid-cols-[minmax(0,1fr)_6rem_6rem_6rem] gap-2 border-t border-line-subtle px-4 py-2 text-xs text-fg-muted"><span /><span className="text-right"><UiText>Plan</UiText></span><span className="text-right"><UiText>Actual</UiText></span><span className="text-right"><UiText>Diff.</UiText></span></li>
           {rows.map((r) => {
             const diff = r.plan !== null && r.actual !== null ? r.actual - r.plan : null;
             // a cost above plan, or a price / profit below it, is the bad direction
             const bad = diff !== null && Math.abs(diff) >= 0.5 && (r.costly ? diff > 0 : diff < 0);
             return (
               <li key={r.label} className="grid grid-cols-[minmax(0,1fr)_4.5rem_4.5rem_4.5rem] sm:grid-cols-[minmax(0,1fr)_6rem_6rem_6rem] items-center gap-2 border-t border-line-subtle px-4 py-2.5 text-sm">
-                <span className={cn("text-fg", r.label === "Profit per sale" && "font-semibold")}>{r.label}</span>
+                <span className={cn("text-fg", r.label === "Profit per sale" && "font-semibold")}><UiText>{r.label}</UiText></span>
                 <span className="text-right tabular-nums text-fg-muted">{r.plan === null ? "—" : formatPrice(r.plan)}</span>
                 <span className="text-right tabular-nums text-fg">{r.actual === null ? "—" : formatPrice(r.actual)}</span>
                 <span className={cn("text-right tabular-nums", bad ? "text-danger-fg" : "text-fg-muted")}>{diff === null ? "" : `${diff > 0 ? "+" : diff < 0 ? "−" : ""}${formatPrice(Math.abs(diff))}`}</span>

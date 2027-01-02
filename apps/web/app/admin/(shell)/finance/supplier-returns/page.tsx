@@ -67,7 +67,7 @@ export default function SupplierReturnsPage() {
         {(Object.keys(RETURN_STATUS_LABEL) as Array<keyof typeof RETURN_STATUS_LABEL>).map((s) => <option key={s} value={s}>{RETURN_STATUS_LABEL[s]}</option>)}
       </Select>
       {list.isLoading && <Skeleton className="h-40 w-full" />}
-      {list.isError && <Alert variant="danger" title="Returns couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
+      {list.isError && <Alert variant="danger" loadFailed title="Returns couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => list.refetch()}>Retry</Button>}>{getErrorMessage(list.error, "")}</Alert>}
       {list.data?.purchaseReturns.length === 0 && (
         <EmptyState
           icon={Undo2}

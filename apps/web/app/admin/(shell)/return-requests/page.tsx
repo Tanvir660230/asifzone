@@ -25,6 +25,7 @@ import { urlParam } from "@/lib/url-state";
 import { approvalStatusBadgeVariant, formatPrice, formatStoreDate, orderStatusLabel } from "@/lib/format";
 import { CallLink } from "@/components/admin/softphone/call-link";
 import { ApiError } from "@/lib/api-client";
+import { UiText } from "@/components/ui/ui-text";
 
 const PAGE_SIZE = 20;
 type StatusFilter = ReturnRequestStatus | "ALL";
@@ -187,13 +188,13 @@ export default function AdminReturnRequestsPage() {
                 <TableHeaderCell>Requested</TableHeaderCell>
                 <TableHeaderCell>Status</TableHeaderCell>
                 <TableHeaderCell align="right">
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only"><UiText>Actions</UiText></span>
                 </TableHeaderCell>
               </tr>
             </TableHead>
             <tbody>
               {isLoading && <TableSkeleton rows={5} cols={7} />}
-              {!isLoading && items.length === 0 && (
+              {data && items.length === 0 && (
                 <tr>
                   <td colSpan={7}>{empty}</td>
                 </tr>
@@ -233,7 +234,7 @@ export default function AdminReturnRequestsPage() {
 
       <div className="space-y-3 lg:hidden">
         {isLoading && Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-36 rounded-xl ui-skeleton" aria-hidden="true" />)}
-        {!isLoading && items.length === 0 && <div className="ui-card">{empty}</div>}
+        {data && items.length === 0 && <div className="ui-card">{empty}</div>}
         {items.map((r) => (
           <article key={r.id} className="ui-card space-y-2 p-3.5 text-sm" aria-label={`Request on ${r.order?.orderNumber ?? "order"}`}>
             <div className="flex items-center justify-between gap-2">
@@ -281,7 +282,7 @@ export default function AdminReturnRequestsPage() {
         {review && (
           <div className="space-y-4">
             <p className="text-sm text-fg">
-              <span className="font-medium">Reason:</span> {review.request.reason}
+              <span className="font-medium"><UiText>Reason:</UiText></span> {review.request.reason}
               {review.request.note && <span className="block text-fg-muted">{review.request.note}</span>}
             </p>
             {review.decision === "APPROVED" && review.request.type === "EXCHANGE" ? (
@@ -289,7 +290,7 @@ export default function AdminReturnRequestsPage() {
             ) : review.decision === "APPROVED" ? (
               <div className="space-y-3">
               <div className="ui-inset bg-surface-muted p-3.5">
-                <p className="mb-2 text-xs font-semibold text-fg-muted">What happens</p>
+                <p className="mb-2 text-xs font-semibold text-fg-muted"><UiText>What happens</UiText></p>
                 <ul className="list-disc space-y-1 pl-4 text-sm text-fg">
                   {approvalEffects(review.request).map((t) => (
                     <li key={t}>{t}</li>
@@ -299,13 +300,13 @@ export default function AdminReturnRequestsPage() {
               <label className="ui-inset flex min-h-11 items-start gap-2.5 p-3 text-sm text-fg">
                 <input type="checkbox" className="mt-1" checked={compensation === "STORE_CREDIT"} onChange={(e) => setCompensation(e.target.checked ? "STORE_CREDIT" : undefined)} />
                 <span>
-                  Give what was paid back as Store Balance now
-                  <span className="block text-xs text-fg-muted">Otherwise it stays as a refund due, to record once you&apos;ve sent the money.</span>
+                  <UiText>Give what was paid back as Store Balance now</UiText>
+                  <span className="block text-xs text-fg-muted"><UiText>Otherwise it stays as a refund due, to record once you&apos;ve sent the money.</UiText></span>
                 </span>
               </label>
               </div>
             ) : (
-              <p className="text-sm text-fg-muted">The order is left unchanged. The customer can see the decision on their order.</p>
+              <p className="text-sm text-fg-muted"><UiText>The order is left unchanged. The customer can see the decision on their order.</UiText></p>
             )}
             <Field
               htmlFor="review-note"

@@ -76,6 +76,9 @@ test("payroll: a component and an employee through the UI; payslips print", asyn
   await view.getByText("Pay components").click();
   await owner.getByTestId("new-component").click();
   await owner.locator("#pc-name").fill(`Overtime QA ${RUN}`);
+  // on a store with no basic salary yet the form offers to make this one the basic: overtime isn't
+  const isBasic = owner.getByRole("dialog").getByText("This is the basic salary");
+  if (await isBasic.isVisible()) await owner.getByRole("dialog").locator("label", { hasText: "This is the basic salary" }).locator("input[type=checkbox]").uncheck();
   await owner.getByTestId("save-component").click();
   await expect(owner.getByTestId("component-row").filter({ hasText: `Overtime QA ${RUN}` })).toBeVisible(NAV);
 
@@ -99,15 +102,16 @@ test("payroll: a component and an employee through the UI; payslips print", asyn
   await owner.getByTestId("save-employee").click();
   const row = owner.getByTestId("employee-row").filter({ hasText: `QA Employee ${RUN}` });
   await expect(row).toBeVisible(NAV);
+  await expect(row).toContainText("21,500");
   const emp = (await api(owner, "GET", "/payroll/employees")).body.employees.find((e: { name: string }) => e.name === `QA Employee ${RUN}`);
-  await expect(row).toContainText(new Intl.NumberFormat("en-IN").format(emp.standard.gross));
+  expect(emp.standard.gross).toBe(21500);
 
   const runs = (await api(owner, "GET", "/payroll")).body.runs as Array<{ id: string; payslips: unknown[] }>;
   const printable = runs.find((r) => r.payslips.length);
   if (printable) {
     await owner.goto(`/admin/finance/payroll/runs/${printable.id}/payslips`);
     await expect(owner.getByTestId("payslip-document")).toHaveCount(printable.payslips.length, NAV);
-    await expect(owner.getByTestId("print-payslips")).toBeEnabled();
+    await expect(owner.getByTestId("document-print")).toBeEnabled();
   }
 });
 

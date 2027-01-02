@@ -5,7 +5,6 @@ import {
   CHECKOUT_LEAD_OPEN_DAYS,
   CHECKOUT_LEAD_QUIET_MINUTES,
   leadCallPriority,
-  CHECKOUT_LEAD_REASONS,
   nextCallingMoment,
   normalizeBdPhone,
   sellsPastShelf,
@@ -23,6 +22,7 @@ import {
 import { getProviders } from "../../providers/registry";
 import { logger } from "../../lib/observability/logger";
 import { prisma, type Db } from "../../config/prisma";
+import { countWords, pickReason } from "../reason-lists/reason-lists.service";
 import { scorePhone } from "../courier/courier-score.service";
 import { env } from "../../config/env";
 import { AppError } from "../../lib/app-error";
@@ -256,6 +256,7 @@ async function toDtos(rows: LeadRow[]): Promise<CheckoutLeadDto[]> {
         status: r.status as CheckoutLeadStatus,
         outcome: (r.outcome as CheckoutLeadOutcome | null) ?? null,
         reason: (r.reason as CheckoutLeadReason | null) ?? null,
+        reasonLabel: r.reasonLabel,
         attempts: r.attempts,
         note: r.note,
         nextCallAt: r.nextCallAt.toISOString(),
@@ -399,6 +400,7 @@ export async function notifyDueLeads(now: Date = new Date()): Promise<number> {
 export async function recordCheckoutLeadAction(id: string, input: RecordCheckoutLeadActionInput, adminId: string): Promise<CheckoutLeadDto> {
   const now = new Date();
   const timeZone = await getTimezone();
+  const picked = input.action === "NOT_INTERESTED" ? await pickReason("lead", input.reasonId, input.reason ?? "OTHER") : null;
   await prisma.$transaction(async (tx) => {
     const [row] = await tx.$queryRaw<Array<{ status: string; attempts: number; note: string | null }>>`
       SELECT status, attempts, note FROM "CheckoutLead" WHERE id = ${id} FOR UPDATE
@@ -428,7 +430,7 @@ export async function recordCheckoutLeadAction(id: string, input: RecordCheckout
         await tx.checkoutLead.update({ where: { id }, data: { note: stamp("WhatsApp sent") } });
         return;
       case "NOT_INTERESTED":
-        await close("NOT_INTERESTED", { reason: input.reason && (CHECKOUT_LEAD_REASONS as readonly string[]).includes(input.reason) ? input.reason : "OTHER", note: stamp("Not interested") });
+        await close("NOT_INTERESTED", { reason: picked!.meaning, reasonLabel: picked!.label, note: stamp("Not interested") });
         return;
       case "DO_NOT_CONTACT":
         await close("DO_NOT_CONTACT", { note: stamp("Asked not to be contacted") });
@@ -490,7 +492,7 @@ export async function checkoutLeadSummary(days = 30, now: Date = new Date()): Pr
   const since = new Date(now.getTime() - days * DAY);
   const rows = await prisma.checkoutLead.findMany({
     where: { createdAt: { gte: since } },
-    select: { id: true, sessionId: true, status: true, outcome: true, reason: true, orderId: true, source: true, landingSlug: true },
+    select: { id: true, sessionId: true, status: true, outcome: true, reason: true, reasonLabel: true, orderId: true, source: true, landingSlug: true },
   });
   const orderIds = rows.map((r) => r.orderId).filter((id): id is string => Boolean(id));
   const visited = rows.filter((r) => r.sessionId).map((r) => ({ id: r.id, sessionId: r.sessionId, heardFrom: null, conversationId: null }));
@@ -538,7 +540,7 @@ export async function checkoutLeadSummary(days = 30, now: Date = new Date()): Pr
     notInterested: count("NOT_INTERESTED"),
     unreached: count("NO_ANSWER_LIMIT") + count("EXPIRED"),
     open: rows.filter((r) => r.status === "OPEN").length,
-    reasons: [...reasons.entries()].map(([reason, n]) => ({ reason, count: n })).sort((a, b) => b.count - a.count),
+    reasons: [...reasons.entries()].map(([reason, n]) => ({ reason, count: n, own: countWords(rows.filter((r) => r.reason === reason).map((r) => r.reasonLabel)) })).sort((a, b) => b.count - a.count),
     bySource: [...sources.values()].sort((a, b) => b.captured - a.captured),
     ...(visitSources ? { byChannel: [...channels.values()].sort((a, b) => (a.channel === "unknown" ? 1 : b.channel === "unknown" ? -1 : b.captured - a.captured)) } : {}),
   };

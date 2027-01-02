@@ -29,6 +29,7 @@ import type { OrderPermissions } from "../order-domain";
 import { BlockedHint, DetailSection } from "./detail-section";
 import type { OrderDetailCommands } from "./use-order-detail-commands";
 import { CallLink } from "@/components/admin/softphone/call-link";
+import { UiText } from "@/components/ui/ui-text";
 
 interface Draft {
   customerName: string;
@@ -223,7 +224,7 @@ export function CustomerSection({ order, detail, perms, stacked = false }: { ord
               {/* They want something else too: New order opens with this number, which fills their name and last address. */}
               {perms.manage && (
                 <Link href={`/admin/orders/new?phone=${encodeURIComponent(order.customerPhone)}`} className={buttonVariants({ variant: "outline", size: "sm" })} data-testid="new-order-for-customer">
-                  <Plus size={13} aria-hidden="true" /> New order
+                  <Plus size={13} aria-hidden="true" /> <UiText>New order</UiText>
                 </Link>
               )}
             </div>

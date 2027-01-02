@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { addressLooksShort, orderAttentionItems, primaryOrderAction, suggestedNextOrderStatus, type OrderAttentionFacts } from "@clothing-brand/shared";
+import { addressLooksShort, orderAttentionItems, orderWaitingFor, primaryOrderAction, suggestedNextOrderStatus, type OrderAttentionFacts } from "@clothing-brand/shared";
 
 // Blueprint V2 P0: one definition of "what needs attention on this order" and "the obvious next step", shared by the
 // order screens and the AI assistant.
@@ -92,5 +92,23 @@ describe("primaryOrderAction (Blueprint V2 K6)", () => {
   it("money owed back is the action when nothing else is", () => {
     expect(primaryOrderAction(f("CANCELLED", { payment: { refundDue: 500, refundPending: 0 } }), { courierAvailable: true })).toMatchObject({ kind: "record_refund" });
     expect(primaryOrderAction(f("DELIVERED"), { courierAvailable: true })).toBeNull();
+  });
+});
+
+describe("orderWaitingFor", () => {
+  const order = { status: "SHIPPED" as const, courierConsignmentId: "C1", courierSyncError: null, holdUntil: null };
+  it("says a booked parcel on its way waits for the courier", () => {
+    expect(orderWaitingFor(order)).toBe("Waiting for the courier to deliver it.");
+  });
+  it("says who sets Delivered when no courier will report it", () => {
+    expect(orderWaitingFor({ ...order, courierConsignmentId: null })).toBe("When the customer has it, set Delivered in Change status.");
+  });
+  it("points a lost booking at the place that links it", () => {
+    expect(orderWaitingFor({ ...order, status: "CONFIRMED", courierConsignmentId: null, courierSyncError: "Booking outcome unknown: timeout" })).toBe("The courier booking may be lost. Link it in Delivery & courier.");
+  });
+  it("is quiet when there is a next step, a hold, or nothing left", () => {
+    expect(orderWaitingFor({ ...order, status: "PENDING", courierConsignmentId: null })).toBeNull();
+    expect(orderWaitingFor({ ...order, status: "CONFIRMED", courierConsignmentId: null, courierSyncError: "Booking outcome unknown", holdUntil: "2027-01-05T00:00:00Z" })).toBeNull();
+    expect(orderWaitingFor({ ...order, status: "DELIVERED" })).toBeNull();
   });
 });
