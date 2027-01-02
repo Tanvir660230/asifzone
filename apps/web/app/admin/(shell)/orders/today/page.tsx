@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ListPage } from "@/components/admin/patterns/list-page";
 import { WorkLine, useWorkLineCounts } from "@/components/admin/orders/work-line";
 import { formatCount, formatStoreTime } from "@/lib/format";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 /** How long ago, in the unit a person thinks in: minutes, hours, then days. */
 function age(iso: string | null): string | null {
@@ -26,6 +27,7 @@ function age(iso: string | null): string | null {
  * the Exception Center: facts that disagree. Every number is the server's count of exactly the list it opens.
  */
 export default function TodayOperationsPage() {
+  const t = useUiWords();
   const counts = useWorkLineCounts();
   const { board: boardData, loading, failed } = counts;
   const open = EXCEPTION_CENTER_IDS.filter((id) => (boardData?.exceptions[id]?.count ?? 0) > 0);
@@ -33,14 +35,14 @@ export default function TodayOperationsPage() {
   return (
     <ListPage
       title="Today"
-      description={boardData ? `Your order work, in order. Updated ${formatStoreTime(boardData.generatedAt)}.` : "Your order work, in order."}
+      description={boardData ? t("Your order work, in order. Updated {time}.").replace("{time}", formatStoreTime(boardData.generatedAt)) : "Your order work, in order."}
       action={
         <div className="flex flex-wrap gap-2">
           <Link href="/admin/orders/dispatch" className={buttonVariants({ variant: "outline", size: "sm" })}>
-            <ScanLine size={14} /> Dispatch scan
+            <ScanLine size={14} /> <UiText>Dispatch scan</UiText>
           </Link>
           <Link href="/admin/orders/product-labels" className={buttonVariants({ variant: "outline", size: "sm" })}>
-            <Tag size={14} /> Labels
+            <Tag size={14} /> <UiText>Labels</UiText>
           </Link>
         </div>
       }
@@ -58,7 +60,7 @@ export default function TodayOperationsPage() {
           <section aria-labelledby="exceptions-title" className="space-y-3">
             <div className="flex items-baseline justify-between gap-3">
               <h2 id="exceptions-title" className="ui-heading">
-                Things that don&apos;t add up
+                <UiText>Things that don&apos;t add up</UiText>
               </h2>
               {boardData && open.length > 0 && <p className="text-sm text-fg-subtle">{open.length} to look at</p>}
             </div>
@@ -72,7 +74,7 @@ export default function TodayOperationsPage() {
               {!loading && open.length === 0 && (
                 <div className="flex items-center gap-3 p-4 text-sm text-fg-muted">
                   <Check size={18} className="text-success-fg" aria-hidden="true" />
-                  Order, courier and stock records agree.
+                  <UiText>Order, courier and stock records agree.</UiText>
                 </div>
               )}
               {open.map((id) => (
@@ -82,7 +84,7 @@ export default function TodayOperationsPage() {
           </section>
 
           <p className="flex items-center gap-1.5 text-xs text-fg-subtle">
-            <ClipboardList size={13} aria-hidden="true" /> Picking several orders? Select them on the list and choose Pick list.
+            <ClipboardList size={13} aria-hidden="true" /> <UiText>Picking several orders? Select them on the list and choose Pick list.</UiText>
           </p>
         </>
       )}

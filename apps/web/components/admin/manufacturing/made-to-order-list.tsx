@@ -23,7 +23,7 @@ export function MadeToOrderList() {
   if (!allowed) return null;
   if (q.isLoading) return <Skeleton className="h-32 w-full" />;
   if (q.isError) {
-    return <Alert variant="danger" title="Made-to-order list couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
+    return <Alert variant="danger" loadFailed title="Made-to-order list couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
   }
   const rows = q.data?.demands ?? [];
   if (!rows.length) return null;

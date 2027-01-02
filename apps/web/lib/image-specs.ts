@@ -2,6 +2,7 @@ import tokens from "@clothing-brand/ui-tokens";
 import { publicRuntimeConfig } from "@/lib/runtime-config";
 import { resolveThemeId } from "@/lib/theme";
 import { storeLayout } from "@/lib/theme-layout";
+import { fill } from "@/lib/ui-words";
 
 /**
  * The shape and size every storefront image slot is drawn at — one list, so the admin can ask for exactly the picture
@@ -98,24 +99,27 @@ export type FitVerdict =
   | { kind: "shape"; message: string; short: string };
 
 /** How a picture of this size will sit in the frame. A ratio within 4% is a fit (the crop is a sliver); otherwise it
- * says which edges get cut. Too small is reported before shape, because a soft photo is the worse problem. */
-export function checkFit(spec: ImageSpec, width: number, height: number): FitVerdict {
+ * says which edges get cut. Too small is reported before shape, because a soft photo is the worse problem. `t` gives it in the
+ * reader's language. */
+export function checkFit(spec: ImageSpec, width: number, height: number, t: (phrase: string) => string = (phrase) => phrase): FitVerdict {
+  const size = t(`${width} × ${height} px`);
+  const ideal = t(`${spec.width} × ${spec.height} px`);
   if (width < spec.minWidth) {
     return {
       kind: "small",
-      message: `${width} × ${height} px is small for ${spec.usedIn}; it may look blurry. Use at least ${spec.minWidth} px wide (${spec.width} × ${spec.height} is ideal).`,
-      short: `${width} × ${height} px — too small, may look blurry`,
+      message: fill(t("{size} is small for {place}; it may look blurry. Use at least {min} px wide ({ideal} is ideal)."), { size, place: t(spec.usedIn), min: spec.minWidth, ideal }),
+      short: fill(t("{size} — too small, may look blurry"), { size }),
     };
   }
   const target = spec.ratio[0] / spec.ratio[1];
   const actual = width / height;
   if (Math.abs(actual - target) / target <= 0.04) return { kind: "ok" };
-  const cut = actual > target ? "the left and right sides" : "the top and bottom";
+  const cut = t(actual > target ? "the left and right sides" : "the top and bottom");
   const lost = Math.round((1 - Math.min(actual, target) / Math.max(actual, target)) * 100);
   return {
     kind: "shape",
-    message: `${width} × ${height} px is ${ratioLabel(simplify(width, height))}, but this frame is ${ratioLabel(spec.ratio)} — about ${lost}% of the picture (${cut}) will be cut off. Export it at ${spec.width} × ${spec.height} px.`,
-    short: `${width} × ${height} px — not ${ratioLabel(spec.ratio)} ${shapeName(spec.ratio)}, ${actual > target ? "sides" : "top and bottom"} cut off`,
+    message: fill(t("{size} is {ratio}, but this frame is {frame} — about {lost}% of the picture ({cut}) will be cut off. Export it at {ideal}."), { size, ratio: ratioLabel(simplify(width, height)), frame: ratioLabel(spec.ratio), lost, cut, ideal }),
+    short: fill(t(actual > target ? "{size} — not {frame} {shape}, sides cut off" : "{size} — not {frame} {shape}, top and bottom cut off"), { size, frame: ratioLabel(spec.ratio), shape: t(shapeName(spec.ratio)) }),
   };
 }
 

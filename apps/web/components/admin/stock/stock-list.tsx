@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { FilterChip, SavedViews } from "@/components/admin/filters";
 import { writeStockQuery } from "@/components/admin/stock/stock-url";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { ArrowUpDown, PauseCircle } from "lucide-react";
@@ -18,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { Highlight, ItemThumb } from "./item-thumb";
 import { figureOf, quickActionOf, type QuickAction } from "./stock-search-box";
 import { num, spacedUnit, variantWords } from "./stock-shared";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 /**
  * Every stock item in one list (docs/STOCK_HUB.md §7), each with its picture, what needs doing, value/pace and how long
@@ -38,11 +40,11 @@ const GROUP_LABEL: Record<StockGroupKey, string> = { FILL_TO_ORDER: "Attar", MAT
 
 function StatusPill({ item }: { item: StockListItem }) {
   // sold past the shelf: an attar size waits to be filled, a bought item waits for stock
-  if (item.status === "NEEDS_FILL") return item.group === "FILL_TO_ORDER" ? <Badge variant="info">Fill {num(item.figures.owed)}</Badge> : <Badge variant="danger">Owed {num(item.figures.owed)}</Badge>;
-  if (item.status === "OUT") return <Badge variant="danger">Out</Badge>;
-  if (item.status === "LOW") return <Badge variant="warning">Running low</Badge>;
-  if (item.status === "EMPTY") return <Badge variant="outline">None in stock</Badge>;
-  return <Badge variant="neutral">OK</Badge>;
+  if (item.status === "NEEDS_FILL") return item.group === "FILL_TO_ORDER" ? <Badge variant="info"><UiText>Fill {num(item.figures.owed)}</UiText></Badge> : <Badge variant="danger"><UiText>Owed {num(item.figures.owed)}</UiText></Badge>;
+  if (item.status === "OUT") return <Badge variant="danger"><UiText>Out</UiText></Badge>;
+  if (item.status === "LOW") return <Badge variant="warning"><UiText>Running low</UiText></Badge>;
+  if (item.status === "EMPTY") return <Badge variant="outline"><UiText>None in stock</UiText></Badge>;
+  return <Badge variant="neutral"><UiText>OK</UiText></Badge>;
 }
 
 function isIdleItem(i: StockListItem): boolean {
@@ -51,17 +53,18 @@ function isIdleItem(i: StockListItem): boolean {
 
 /** How long it lasts against the days of stock it should keep: a full bar is a full cover. Nothing to show without use. */
 function Lasts({ item, compact = false }: { item: StockListItem; compact?: boolean }) {
+  const words = useUiWords();
   if (item.group === "FILL_TO_ORDER" || item.daysLeft === null) {
-    return <span className="text-xs text-fg-subtle">{item.group === "FILL_TO_ORDER" ? "" : "no 30d use"}</span>;
+    return <span className="text-xs text-fg-subtle"><UiText>{item.group === "FILL_TO_ORDER" ? "" : "no 30d use"}</UiText></span>;
   }
   const share = Math.max(0, Math.min(1, item.daysLeft / Math.max(1, item.settings.coverDays)));
   const tone = item.status === "OUT" || item.daysLeft === 0 ? "bg-danger-600" : item.daysLeft <= item.settings.leadTimeDays + 7 ? "bg-warning-600" : "bg-success-600";
   return (
-    <span className="inline-flex items-center gap-1.5" title={`${num(item.daysLeft)} days at the last 30 days' pace`}>
+    <span className="inline-flex items-center gap-1.5" title={words(`${num(item.daysLeft)} days at the last 30 days' pace`)}>
       <span className={cn("h-1.5 overflow-hidden rounded-full bg-accent/[0.07]", compact ? "w-10" : "w-12")} aria-hidden="true">
         <span className={cn("block h-full origin-left rounded-full", tone)} style={{ transform: `scaleX(${share})` }} />
       </span>
-      <span className="whitespace-nowrap text-xs tabular-nums text-fg-muted">{item.daysLeft === 0 ? (item.figures.freeToSell > 0 ? "under a day" : "none left") : `${num(item.daysLeft)}d`}</span>
+      <span className="whitespace-nowrap text-xs tabular-nums text-fg-muted"><UiText>{item.daysLeft === 0 ? (item.figures.freeToSell > 0 ? "under a day" : "none left") : `${num(item.daysLeft)}d`}</UiText></span>
     </span>
   );
 }
@@ -95,6 +98,7 @@ export function StockList({
   onOpen: (item: StockListItem) => void;
   onQuickAction?: (item: StockListItem, action: QuickAction) => void;
 }) {
+  const words = useUiWords();
   // Status, kind, sort and idle filters live in the URL (?status=&kind=&sort=&idle=1),
   // synced bidirectionally so Back, shared links and top KPI cards all stay consistent.
   const params = useSearchParams();
@@ -165,7 +169,7 @@ export function StockList({
     <section aria-labelledby="stock-all" className="space-y-3" data-testid="stock-list">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h2 id="stock-all" className="ui-heading">
-          {q ? <>Matches for “{q}”</> : idle ? "Idle stock (30d)" : "All stock"}{" "}
+          {q ? <>Matches for “{q}”</> : <UiText>{idle ? "Idle stock (30d)" : "All stock"}</UiText>}{" "}
           {counts && <span className="ml-1 text-sm font-normal tabular-nums text-fg-muted">{num(idle ? idleCount : counts.ALL)}</span>}
         </h2>
         <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
@@ -187,29 +191,22 @@ export function StockList({
             options={statuses.map((s) => ({
               value: s,
               testId: `stock-filter-${s}`,
-              label: <>{STATUS_LABEL[s]}{counts && <span className="tabular-nums text-fg-subtle">{num(counts[s])}</span>}</>,
+              label: <><UiText>{STATUS_LABEL[s]}</UiText>{counts && <span className="tabular-nums text-fg-subtle">{num(counts[s])}</span>}</>,
             }))}
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {(idleCount > 0 || idle) && (
-            <button
-              type="button"
-              aria-pressed={idle}
+            <FilterChip
+              on={idle}
+              count={idleCount > 0 ? num(idleCount) : undefined}
               onClick={() => pushUrl({ idle: !idle, status: !idle ? "ALL" : status, sort: !idle && showCost && sort === "urgency" ? "value_desc" : sort })}
               data-testid="stock-filter-idle"
-              className={cn(
-                "inline-flex h-control items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-fast",
-                idle
-                  ? "border-warning-500/35 bg-warning-100 text-warning-fg"
-                  : "border-line-subtle bg-surface text-fg-muted hover:border-line hover:text-fg",
-              )}
             >
               <PauseCircle className="h-3.5 w-3.5" aria-hidden="true" />
-              Idle
-              {idleCount > 0 && <span className="tabular-nums opacity-80">{num(idleCount)}</span>}
-            </button>
+              <UiText>Idle</UiText>
+            </FilterChip>
           )}
           <div className="relative flex items-center">
             <ArrowUpDown className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-fg-subtle" aria-hidden="true" />
@@ -220,15 +217,19 @@ export function StockList({
               className="min-w-[10.5rem] pl-8 text-xs"
               data-testid="stock-sort"
             >
-              <option value="urgency">Urgent first</option>
-              <option value="days_asc">Days left (low → high)</option>
-              {showCost && <option value="value_desc">Highest value</option>}
-              <option value="pace_desc">Fastest moving</option>
-              <option value="stock_asc">Lowest stock</option>
-              <option value="name_asc">Name (A–Z)</option>
+              <option value="urgency"><UiText>Urgent first</UiText></option>
+              <option value="days_asc"><UiText>Days left (low → high)</UiText></option>
+              {showCost && <option value="value_desc"><UiText>Highest value</UiText></option>}
+              <option value="pace_desc"><UiText>Fastest moving</UiText></option>
+              <option value="stock_asc"><UiText>Lowest stock</UiText></option>
+              <option value="name_asc"><UiText>Name (A–Z)</UiText></option>
             </Select>
           </div>
         </div>
+      </div>
+
+      <div className="flex items-center gap-1.5 overflow-x-auto py-0.5 empty:hidden [scrollbar-width:none]">
+        <SavedViews listKey="stock" />
       </div>
 
       <div className="overflow-hidden rounded-2xl bg-surface shadow">
@@ -247,18 +248,18 @@ export function StockList({
         ) : list.isError ? (
           <p className="px-4 py-6 text-sm text-fg-muted max-sm:py-5">
             {getErrorMessage(list.error, "The stock list couldn't be loaded.")}{" "}
-            <button type="button" onClick={() => list.refetch()} className="font-medium text-fg underline underline-offset-4">Try again</button>
+            <button type="button" onClick={() => list.refetch()} className="font-medium text-fg underline underline-offset-4"><UiText>Try again</UiText></button>
           </p>
         ) : items.length === 0 ? (
           <p className="px-4 py-10 text-center text-sm text-fg-muted" data-testid="stock-list-empty">
             {q ? (
               <>Nothing matches “{q}”. Try fewer words, or check the kind and status above.</>
             ) : idle ? (
-              <>No idle items right now — everything in stock has recent movement.</>
+              <><UiText>No idle items right now — everything in stock has recent movement.</UiText></>
             ) : status !== "ALL" ? (
               <>Nothing is {STATUS_LABEL[status].toLowerCase()} right now.</>
             ) : (
-              "No stock-tracked items yet."
+              <UiText>No stock-tracked items yet.</UiText>
             )}
           </p>
         ) : (
@@ -282,18 +283,18 @@ export function StockList({
                         <Highlight text={i.productName} query={q} />
                       </span>
                       <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-fg-muted">
-                        <span className="truncate"><Highlight text={metaOf(i)} query={q} /></span>
-                        {idleRow && <span className="rounded-full bg-warning-100 px-1.5 py-px font-medium text-warning-fg">Idle</span>}
+                        <span className="truncate"><Highlight text={words(metaOf(i))} query={q} /></span>
+                        {idleRow && <span className="rounded-full bg-warning-100 px-1.5 py-px font-medium text-warning-fg"><UiText>Idle</UiText></span>}
                       </span>
                     </span>
 
                     {/* Desktop stock figure */}
                     <span className="hidden min-w-0 text-right md:block">
-                      <span className="block truncate text-sm font-medium tabular-nums text-fg">{figureOf(i).split(" · ")[0]}</span>
+                      <span className="block truncate text-sm font-medium tabular-nums text-fg"><UiText>{figureOf(i).split(" · ")[0]}</UiText></span>
                       {i.reserved > 0 ? (
-                        <span className="block truncate text-xs tabular-nums text-fg-muted">{num(i.reserved)} on orders</span>
+                        <span className="block truncate text-xs tabular-nums text-fg-muted"><UiText>{num(i.reserved)} on orders</UiText></span>
                       ) : pace ? (
-                        <span className="block truncate text-xs tabular-nums text-fg-subtle">{pace}</span>
+                        <span className="block truncate text-xs tabular-nums text-fg-subtle"><UiText>{pace}</UiText></span>
                       ) : null}
                     </span>
 
@@ -324,7 +325,7 @@ export function StockList({
                     {/* Mobile 375px second row: crisp stock count + value + days-left bar */}
                     <span className="col-span-2 col-start-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-0.5 md:hidden">
                       <span className="text-xs font-medium tabular-nums text-fg">
-                        {figureOf(i)}
+                        <UiText>{figureOf(i)}</UiText>
                         {showCost && i.worth != null && <span className="ml-1.5 font-normal text-fg-muted">· {formatPriceWhole(i.worth)}</span>}
                       </span>
                       <Lasts item={i} compact />
@@ -338,7 +339,7 @@ export function StockList({
                       className="ui-stock-quick-btn"
                       data-testid={`stock-quick-${qa.action}-${i.sku}`}
                     >
-                      {qa.label}
+                      <UiText>{qa.label}</UiText>
                     </button>
                   )}
                 </li>

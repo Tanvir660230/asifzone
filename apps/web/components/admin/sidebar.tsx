@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { MoreHorizontal, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 import * as settingsApi from "@/lib/api/settings";
 import { resolveImageUrl } from "@/lib/image-url";
 import { ancestryOf, moduleOf, navTree, resolveNavNode, type NavItem } from "@/lib/admin/navigation";
@@ -13,6 +14,7 @@ import { useNavAccess, useNavBadges } from "@/hooks/use-nav-access";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { StoreLogoImage } from "@/components/store-logo-image";
 import { NAV_ICONS } from "./nav-icons";
+import { FRAME_QUERY } from "@/lib/admin/load-failures";
 
 /**
  * The admin sidebar — rendered entirely from the navigation manifest (lib/admin/navigation.ts): modules grouped by
@@ -42,7 +44,7 @@ function formatBadge(count: number) {
 
 /** The store this console belongs to (Blueprint V2 §E): its logo and name from settings, never a fixed product name. */
 export function StoreIdentity({ collapse }: { collapse: boolean }) {
-  const { data } = useQuery({ queryKey: ["settings"], queryFn: settingsApi.getSettings, staleTime: 5 * 60 * 1000 });
+  const { data } = useQuery({ queryKey: ["settings"], queryFn: settingsApi.getSettings, staleTime: 5 * 60 * 1000, meta: FRAME_QUERY });
   const settings = data?.settings;
   const name = settings?.storeName ?? "Store";
   const monogram = (
@@ -60,7 +62,7 @@ export function StoreIdentity({ collapse }: { collapse: boolean }) {
       {!collapse && (
         <div className="min-w-0 leading-tight">
           <p className="truncate text-sm font-semibold text-fg">{name}</p>
-          <p className="text-xs text-fg-muted">Store Console</p>
+          <p className="text-xs text-fg-muted"><UiText>Store Console</UiText></p>
         </div>
       )}
     </div>
@@ -125,7 +127,7 @@ export function Sidebar({ collapsed, onToggleCollapsed: toggleCollapsed, mobileO
           {access.ready &&
             mainGroups.map((group) => (
               <div key={group.domain}>
-                {group.label && !collapse && <p className="mb-1 px-2.5 text-xs font-semibold text-fg-subtle">{group.label}</p>}
+                {group.label && !collapse && <p className="mb-1 px-2.5 text-xs font-semibold text-fg-subtle"><UiText>{group.label}</UiText></p>}
                 {group.label && collapse && <div className="mx-4 mb-2 border-t border-accent/[0.08]" aria-hidden />}
                 <div className={collapse ? "space-y-0.5" : "space-y-px"}>{group.modules.map((m) => moduleRow(m, collapse, mobileDrawer))}</div>
               </div>
@@ -148,7 +150,7 @@ export function Sidebar({ collapsed, onToggleCollapsed: toggleCollapsed, mobileO
               {collapse ? <PanelLeftOpen size={18} className="shrink-0" /> : <PanelLeftClose size={16} className="shrink-0" />}
               {!collapse && (
                 <>
-                  <span className="min-w-0 truncate">Collapse sidebar</span>
+                  <span className="min-w-0 truncate"><UiText>Collapse sidebar</UiText></span>
                   <kbd className="ml-auto hidden shrink-0 font-sans text-xs text-fg-subtle group-hover/toggle:inline">Ctrl \</kbd>
                 </>
               )}
@@ -275,10 +277,10 @@ function ModuleRow({
         )}
         {collapse && (
           <span className={cn("max-w-full truncate text-2xs leading-none tracking-[-0.005em]", active ? "text-fg" : "text-fg-muted group-hover:text-fg")} aria-hidden>
-            {node.shortLabel ?? node.label}
+            <UiText>{node.shortLabel ?? node.label}</UiText>
           </span>
         )}
-        {!collapse && <span className="truncate">{node.label}</span>}
+        {!collapse && <span className="truncate"><UiText>{node.label}</UiText></span>}
         {!collapse && badge > 0 && (
           <span className="ml-auto shrink-0 rounded-full bg-accent/[0.07] px-1.5 text-xs font-semibold tabular-nums text-fg-muted" aria-label={`${badge} waiting`}>
             {formatBadge(badge)}
@@ -301,7 +303,7 @@ function ModuleRow({
                   childActive ? "bg-accent/[0.06] font-medium text-fg" : "text-fg-muted hover:bg-accent/[0.04] hover:text-fg",
                 )}
               >
-                <span className="truncate">{child.node.label}</span>
+                <span className="truncate"><UiText>{child.node.label}</UiText></span>
                 {childBadge(child) > 0 && (
                   <span className="ml-auto shrink-0 text-xs font-semibold tabular-nums text-fg-muted" aria-label={`${childBadge(child)} waiting`}>
                     {formatBadge(childBadge(child))}
@@ -316,12 +318,12 @@ function ModuleRow({
       {collapse && flyoutTop !== null && (
         <div role="group" aria-label={node.label} style={{ top: flyoutTop }} className="ui-floating fixed left-sidebar-collapsed z-overlay ml-1.5 min-w-48 animate-pop-in p-1.5 text-fg">
           <Link href={href} onClick={onNavigate} className="ui-menu-item justify-between font-semibold">
-            {node.label}
+            <UiText>{node.label}</UiText>
             {badge > 0 && <span className="text-xs tabular-nums opacity-70">{formatBadge(badge)}</span>}
           </Link>
           {children.map((child) => (
             <Link key={child.node.id} href={child.href} onClick={onNavigate} aria-current={trail.has(child.node.id) ? "page" : undefined} className="ui-menu-item justify-between">
-              {child.node.label}
+              <UiText>{child.node.label}</UiText>
               {childBadge(child) > 0 && <span className="text-xs tabular-nums opacity-70">{formatBadge(childBadge(child))}</span>}
             </Link>
           ))}
@@ -379,7 +381,7 @@ export function MobileBottomNav({ onOpenMore }: { onOpenMore: () => void }) {
                 )}
               </span>
             )}
-            {node.shortLabel ?? node.breadcrumb ?? node.label}
+            <UiText>{node.shortLabel ?? node.breadcrumb ?? node.label}</UiText>
           </Link>
         );
       })}
@@ -391,7 +393,7 @@ export function MobileBottomNav({ onOpenMore }: { onOpenMore: () => void }) {
         className="flex h-[49px] flex-1 flex-col items-center justify-center gap-[3px] pt-1 text-2xs font-medium tracking-[0.01em] text-fg-muted active:opacity-60"
       >
         <MoreHorizontal size={24} strokeWidth={1.7} aria-hidden />
-        More
+        <UiText>More</UiText>
       </button>
     </nav>
   );

@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
+import { UiText } from "@/components/ui/ui-text";
 
 interface BundleFormProps {
   categories: Category[];
@@ -55,26 +56,26 @@ export function BundleForm({ categories, initial, onSubmit, onCancel }: BundleFo
       <div>
         <Label htmlFor="name">Name</Label>
         <Input id="name" placeholder="e.g. Panjabi Essentials" {...register("name")} />
-        {errors.name && <p className="ui-field-error">{errors.name.message}</p>}
+        {errors.name && <p className="ui-field-error"><UiText>{errors.name.message}</UiText></p>}
       </div>
 
       <div>
         <Label htmlFor="anchorCategoryId">Anchor category (buying from this triggers the bundle)</Label>
         <Select id="anchorCategoryId" {...register("anchorCategoryId")}>
-          <option value="">— Select a category —</option>
+          <option value=""><UiText>— Select a category —</UiText></option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
           ))}
         </Select>
-        {errors.anchorCategoryId && <p className="ui-field-error">{errors.anchorCategoryId.message}</p>}
+        {errors.anchorCategoryId && <p className="ui-field-error"><UiText>{errors.anchorCategoryId.message}</UiText></p>}
       </div>
 
       <div>
         <Label>Suggested categories</Label>
         <div className="ui-inset mt-1 grid grid-cols-2 gap-2 p-3 sm:grid-cols-3">
-          {suggestionOptions.length === 0 && <p className="col-span-full text-xs text-fg-subtle">No other categories yet.</p>}
+          {suggestionOptions.length === 0 && <p className="col-span-full text-xs text-fg-subtle"><UiText>No other categories yet.</UiText></p>}
           {suggestionOptions.map((c) => (
             <label key={c.id} className="flex items-center gap-2 text-sm text-fg">
               <Checkbox checked={suggestionCategoryIds.includes(c.id)} onChange={() => toggleSuggestion(c.id)} />
@@ -83,7 +84,7 @@ export function BundleForm({ categories, initial, onSubmit, onCancel }: BundleFo
           ))}
         </div>
         {errors.suggestionCategoryIds && (
-          <p className="ui-field-error">Pick at least one suggested category</p>
+          <p className="ui-field-error"><UiText>Pick at least one suggested category</UiText></p>
         )}
       </div>
 
@@ -91,14 +92,14 @@ export function BundleForm({ categories, initial, onSubmit, onCancel }: BundleFo
         <div>
           <Label htmlFor="discountType">Discount type</Label>
           <Select id="discountType" {...register("discountType")}>
-            <option value="PERCENTAGE">Percentage</option>
-            <option value="FIXED">Fixed amount</option>
+            <option value="PERCENTAGE"><UiText>Percentage</UiText></option>
+            <option value="FIXED"><UiText>Fixed amount</UiText></option>
           </Select>
         </div>
         <div>
           <Label htmlFor="discountValue">Discount value</Label>
           <Input id="discountValue" type="number" step="0.01" {...register("discountValue", { valueAsNumber: true })} />
-          {errors.discountValue && <p className="ui-field-error">{errors.discountValue.message}</p>}
+          {errors.discountValue && <p className="ui-field-error"><UiText>{errors.discountValue.message}</UiText></p>}
         </div>
       </div>
 
@@ -111,7 +112,7 @@ export function BundleForm({ categories, initial, onSubmit, onCancel }: BundleFo
             min={1}
             {...register("minSuggestedCategories", { valueAsNumber: true })}
           />
-          <p className="mt-1 text-xs text-fg-subtle">How many of the suggested categories must also be bought to unlock the discount.</p>
+          <p className="mt-1 text-xs text-fg-subtle"><UiText>How many of the suggested categories must also be bought to unlock the discount.</UiText></p>
         </div>
         <div>
           <Label htmlFor="sortOrder">Sort order</Label>
@@ -121,7 +122,7 @@ export function BundleForm({ categories, initial, onSubmit, onCancel }: BundleFo
 
       <label className="flex items-center gap-2 text-sm text-fg">
         <Checkbox {...register("isActive")} />
-        Active
+        <UiText>Active</UiText>
       </label>
 
       <div className="flex justify-end gap-2 pt-2">

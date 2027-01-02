@@ -13,6 +13,7 @@ import { ProductBuilder } from "@/components/admin/product-builder/builder";
 import { DuplicateProductDialog } from "@/components/admin/duplicate-product-dialog";
 import * as categoriesApi from "@/lib/api/categories";
 import * as productsApi from "@/lib/api/products";
+import { UiText } from "@/components/ui/ui-text";
 
 export default function EditProductPage() {
   const { id } = useParams<{ id: string }>();
@@ -44,11 +45,11 @@ export default function EditProductPage() {
           <>
             {/* Preview renders the storefront page for any status (drafts included) and needs the admin session. */}
             <Link href={`/preview/${product.id}`} target="_blank" rel="noreferrer" className={pill}>
-              <Eye size={14} aria-hidden="true" /> Preview
+              <Eye size={14} aria-hidden="true" /> <UiText>Preview</UiText>
             </Link>
             {product.status === "PUBLISHED" && (
               <Link prefetch={false} href={`/product/${product.slug}`} target="_blank" rel="noreferrer" className={pill}>
-                <ExternalLink size={14} aria-hidden="true" /> View on site
+                <ExternalLink size={14} aria-hidden="true" /> <UiText>View on site</UiText>
               </Link>
             )}
             <Button type="button" variant="outline" size="sm" onClick={() => setDuplicating(true)}>

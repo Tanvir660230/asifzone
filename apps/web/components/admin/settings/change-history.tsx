@@ -11,6 +11,7 @@ import { toast } from "@/components/ui/toast";
 import { describeApiError } from "@/lib/api-client";
 import type { ConfigRevision } from "@/lib/api/settings";
 import { formatStoreDateTime } from "@/lib/format";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 export type ChangeKind = "added" | "removed" | "changed";
 
@@ -34,11 +35,12 @@ interface Props {
   /** Refreshed after a put-back (the list the history belongs to). */
   invalidate: QueryKey;
   label: (field: string) => string;
-  format: (field: string, value: unknown) => string;
+  /** `t` puts the fixed words in the reader's language; what someone typed stays as it is. */
+  format: (field: string, value: unknown, t: (phrase: string) => string) => string;
   /** Per-row scopes: what the change is about ("Inside Dhaka"). Leave out for one settings page. */
   title?: (rev: ConfigRevision) => string;
   /** Per-row scopes: "zone", "rule" — enables added / removed / bring back. */
-  noun?: string;
+  noun?: "zone" | "rule";
   empty: string;
   heading?: ReactNode;
   testId: string;
@@ -51,6 +53,7 @@ interface Props {
 export function ChangeHistory({ queryKey, load, restore, invalidate, label, format, title, noun, empty, heading = "Recent changes", testId }: Props) {
   const queryClient = useQueryClient();
   const { confirm, dialog } = useConfirmDialog();
+  const t = useUiWords();
   const query = useInfiniteQuery({
     queryKey,
     queryFn: ({ pageParam }) => load(pageParam),
@@ -72,7 +75,7 @@ export function ChangeHistory({ queryKey, load, restore, invalidate, label, form
   async function ask(rev: ConfigRevision) {
     const kind = noun ? changeKind(rev) : "changed";
     const removed = kind === "removed";
-    const ok = await confirm(removed ? `The ${noun} comes back as it was and works straight away.` : "These go back to how they were before this change, straight away. You can undo this here too.", {
+    const ok = await confirm(removed ? (noun === "zone" ? "The zone comes back as it was and works straight away." : "The rule comes back as it was and works straight away.") : "These go back to how they were before this change, straight away. You can undo this here too.", {
       title: removed ? `Bring back ${title?.(rev) ?? `this ${noun}`}?` : "Put this change back?",
       confirmLabel: removed ? "Bring back" : "Put back",
       tone: "default",
@@ -80,11 +83,11 @@ export function ChangeHistory({ queryKey, load, restore, invalidate, label, form
         <ul className="space-y-1.5 text-sm">
           {rev.changes.map((c) => (
             <li key={c.field} className="ui-inset px-3 py-2">
-              <span className="font-medium text-fg">{label(c.field)}</span>
+              <span className="font-medium text-fg"><UiText>{label(c.field)}</UiText></span>
               <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-fg-muted">
-                <span className="break-words">{format(c.field, c.after)}</span>
+                <span className="break-words">{format(c.field, c.after, t)}</span>
                 <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="break-words font-medium text-fg">{format(c.field, c.before)}</span>
+                <span className="break-words font-medium text-fg">{format(c.field, c.before, t)}</span>
               </span>
             </li>
           ))}
@@ -98,11 +101,11 @@ export function ChangeHistory({ queryKey, load, restore, invalidate, label, form
     <section className="mt-8" aria-labelledby={`${testId}-title`} data-testid={testId}>
       {dialog}
       <h2 id={`${testId}-title`} className="ui-subheading mb-3">
-        {heading}
+        <UiText>{heading}</UiText>
       </h2>
       {query.isLoading && <div className="ui-skeleton h-24 w-full rounded-2xl" aria-busy="true" aria-label="Loading changes" />}
       {query.isError && <ErrorState title="Couldn't load the changes" onRetry={() => query.refetch()} variant="bordered" />}
-      {query.data && items.length === 0 && <p className="text-sm text-fg-muted">{empty}</p>}
+      {query.data && items.length === 0 && <p className="text-sm text-fg-muted"><UiText>{empty}</UiText></p>}
       {items.length > 0 && (
         <ol className="ui-card divide-y divide-line-subtle">
           {items.map((rev) => {
@@ -112,17 +115,17 @@ export function ChangeHistory({ queryKey, load, restore, invalidate, label, form
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-fg">
-                      {title ? title(rev) : (rev.adminName ?? "System")}
-                      {title && <span className="font-normal text-fg-muted"> · {kind}</span>}
+                      {title ? title(rev) : (rev.adminName ?? t("System"))}
+                      {title && <span className="font-normal text-fg-muted"> · <UiText>{kind}</UiText></span>}
                       {rev.restoredFromId && (
                         <Badge variant="info" className="ml-2">
-                          Restored
+                          <UiText>Restored</UiText>
                         </Badge>
                       )}
                     </p>
                     <p className="mt-0.5 text-xs text-fg-muted">
-                      {title ? `${rev.adminName ?? "System"} · ` : ""}
-                      {formatStoreDateTime(rev.createdAt)}
+                      <UiText>{title ? `${rev.adminName ?? "System"} · ` : ""}
+                      {formatStoreDateTime(rev.createdAt)}</UiText>
                     </p>
                   </div>
                   {kind !== "added" && (
@@ -136,10 +139,10 @@ export function ChangeHistory({ queryKey, load, restore, invalidate, label, form
                   <ul className="mt-2 space-y-1">
                     {rev.changes.map((c) => (
                       <li key={c.field} className="min-w-0 text-sm">
-                        <span className="text-fg-muted">{label(c.field)}: </span>
-                        <span className="break-words text-fg-muted line-through decoration-fg-subtle/60">{format(c.field, c.before)}</span>
+                        <span className="text-fg-muted"><UiText>{label(c.field)}</UiText>: </span>
+                        <span className="break-words text-fg-muted line-through decoration-fg-subtle/60">{format(c.field, c.before, t)}</span>
                         <ArrowRight className="mx-1 inline h-3.5 w-3.5 align-[-2px] text-fg-subtle" aria-hidden="true" />
-                        <span className="break-words text-fg">{format(c.field, c.after)}</span>
+                        <span className="break-words text-fg">{format(c.field, c.after, t)}</span>
                       </li>
                     ))}
                   </ul>

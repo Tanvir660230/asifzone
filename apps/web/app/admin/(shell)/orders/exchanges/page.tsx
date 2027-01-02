@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState, ErrorState } from "@/components/ui/empty-state";
 import { listDoorSwaps, type DoorSwapBoardRow } from "@/lib/api/door-swap";
 import { formatPrice, formatStoreDate } from "@/lib/format";
+import { SegmentedControl } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
 const STATUS: Record<SwapStatusValue, { label: string; variant: "success" | "warning" | "neutral" | "danger" | "info" }> = {
@@ -50,18 +51,16 @@ export default function ExchangesPage() {
       description="Size and colour swaps at the customer's door. Open each order to set what happened."
       className="max-w-3xl"
     >
-      <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Show">
-        {(["open", "all"] as const).map((f) => (
-          <button
-            key={f}
-            type="button"
-            aria-pressed={filter === f}
-            onClick={() => setFilter(f)}
-            className={cn("min-h-10 rounded-full border px-4 text-sm", filter === f ? "border-accent bg-accent text-accent-fg" : "border-line-strong bg-surface hover:border-line-strong")}
-          >
-            {f === "open" ? "Needs attention" : "All exchanges"}
-          </button>
-        ))}
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <SegmentedControl
+          aria-label="Show"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "open", label: "Needs attention" },
+            { value: "all", label: "All exchanges" },
+          ]}
+        />
         {(counts.check > 0 || counts.late > 0) && (
           <p className="ml-auto text-sm text-fg-muted" data-testid="exchange-board-counts">
             {counts.check > 0 && `${counts.check} to check`}

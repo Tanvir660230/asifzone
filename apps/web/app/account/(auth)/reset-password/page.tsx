@@ -12,6 +12,7 @@ import { PasswordInput } from "@/components/account/password-input";
 import { PasswordStrengthMeter } from "@/components/account/password-strength-meter";
 import { resetPassword } from "@/lib/customer-auth";
 import { ApiError } from "@/lib/api-client";
+import { useHydrated } from "@/hooks/use-hydrated";
 
 export default function ResetPasswordPage() {
   return (
@@ -22,6 +23,7 @@ export default function ResetPasswordPage() {
 }
 
 function ResetPasswordForm() {
+  const hydrated = useHydrated();
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("token") ?? "";
@@ -95,7 +97,7 @@ function ResetPasswordForm() {
           </p>
         )}
 
-        <Button type="submit" variant="brass" className="w-full" disabled={isSubmitting}>
+        <Button type="submit" variant="brass" className="w-full" disabled={!hydrated || isSubmitting}>
           {isSubmitting ? "Updating…" : "Update password"}
         </Button>
       </form>

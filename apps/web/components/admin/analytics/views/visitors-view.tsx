@@ -14,6 +14,8 @@ import { publicRuntimeConfig } from "@/lib/runtime-config";
 import { formatDuration } from "@/lib/format";
 import { useBiDateRange } from "@/components/admin/bi-date-range-context";
 import { DISPLAY_LOCALE } from "@clothing-brand/shared";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { channelName } from "@/lib/admin/sentence-words";
 
 function countryName(code: string): string {
   try {
@@ -34,6 +36,7 @@ function timeAgo(iso: string): string {
 }
 
 export default function VisitorAnalyticsPage() {
+  const t = useUiWords();
   // Driven by the shared BI date-range picker (app/admin/(shell)/bi/layout.tsx) rather than a
   // local pill picker — an explicit dateFrom/dateTo always wins over the legacy `days` lookback
   // (see resolveDateRange in analytics.service.ts), so `days` is left undefined everywhere below.
@@ -102,13 +105,13 @@ export default function VisitorAnalyticsPage() {
   return (
     <div className="space-y-8 max-sm:space-y-4">
       <div>
-        <h2 className="ui-heading">Visitor analytics</h2>
-        <p className="mt-1 text-sm text-fg-muted">Who&apos;s coming to the site, where from, and what they do once they&apos;re here.</p>
+        <h2 className="ui-heading"><UiText>Visitor analytics</UiText></h2>
+        <p className="mt-1 text-sm text-fg-muted"><UiText>Who&apos;s coming to the site, where from, and what they do once they&apos;re here.</UiText></p>
       </div>
 
       {/* Visitors & sessions */}
       <section>
-        <h2 className="ui-group-label mb-3">Visitors &amp; Sessions</h2>
+        <h2 className="ui-group-label mb-3"><UiText>Visitors &amp; Sessions</UiText></h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
           {!overview || !funnel || !loggedInVsGuest ? (
             Array.from({ length: 10 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -124,7 +127,7 @@ export default function VisitorAnalyticsPage() {
               />
               <StatTile label="Sessions" value={funnel.totalSessions.toLocaleString(DISPLAY_LOCALE)} icon={<Radio size={18} />} />
               <StatTile label="Pages Viewed" value={totalPageViews.toLocaleString(DISPLAY_LOCALE)} icon={<FileText size={18} />} />
-              <StatTile label="Logged In" value={loggedInVsGuest.loggedIn.toLocaleString(DISPLAY_LOCALE)} icon={<LogIn size={18} />} />
+              <StatTile label="Logged in" value={loggedInVsGuest.loggedIn.toLocaleString(DISPLAY_LOCALE)} icon={<LogIn size={18} />} />
               <StatTile label="Guest" value={loggedInVsGuest.guest.toLocaleString(DISPLAY_LOCALE)} icon={<Users size={18} />} />
               <StatTile label="Live Right Now" value={(activeVisitors?.count ?? 0).toLocaleString(DISPLAY_LOCALE)} icon={<Radio size={18} />} tone="warning" />
               <ConversionMetricCard label="Bounce Rate" value={`${funnel.bounceRate.toFixed(1)}%`} icon={<Globe2 size={18} />} pct={funnel.bounceRate} />
@@ -142,7 +145,7 @@ export default function VisitorAnalyticsPage() {
 
       {/* Engagement */}
       <section>
-        <h2 className="ui-group-label mb-3">Engagement</h2>
+        <h2 className="ui-group-label mb-3"><UiText>Engagement</UiText></h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
           {!engagement ? (
             Array.from({ length: 5 }).map((_, i) => <StatTileSkeleton key={i} />)
@@ -162,7 +165,7 @@ export default function VisitorAnalyticsPage() {
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
-            <CardTitle>Landing pages</CardTitle>
+            <CardTitle><UiText>Landing pages</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList items={toBarItems(entryExit?.entryPages, (r) => r.path)} emptyLabel="No data yet for this range." />
@@ -170,7 +173,7 @@ export default function VisitorAnalyticsPage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Exit pages</CardTitle>
+            <CardTitle><UiText>Exit pages</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList items={toBarItems(entryExit?.exitPages, (r) => r.path)} emptyLabel="No data yet for this range." />
@@ -180,15 +183,15 @@ export default function VisitorAnalyticsPage() {
 
       {/* Geography */}
       <section>
-        <h2 className="ui-group-label mb-2">Geography</h2>
+        <h2 className="ui-group-label mb-2"><UiText>Geography</UiText></h2>
         <p className="mb-3 text-xs text-fg-subtle">
-          From an offline IP-to-location lookup — country is reliable, but region/city accuracy is rough, especially for mobile-carrier
-          IPs, which often resolve to the same city regardless of the visitor&apos;s actual location.
+          <UiText>From an offline IP-to-location lookup — country is reliable, but region/city accuracy is rough, especially for mobile-carrier
+          IPs, which often resolve to the same city regardless of the visitor&apos;s actual location.</UiText>
         </p>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 max-sm:gap-4">
           <Card>
             <CardHeader>
-              <CardTitle>Countries</CardTitle>
+              <CardTitle><UiText>Countries</UiText></CardTitle>
             </CardHeader>
             <CardContent>
               <RankedBarList
@@ -204,7 +207,7 @@ export default function VisitorAnalyticsPage() {
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>Regions</CardTitle>
+              <CardTitle><UiText>Regions</UiText></CardTitle>
             </CardHeader>
             <CardContent>
               <RankedBarList items={toBarItems(geo?.regions, (r) => r.region)} emptyLabel="No location data yet." />
@@ -212,7 +215,7 @@ export default function VisitorAnalyticsPage() {
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>Cities</CardTitle>
+              <CardTitle><UiText>Cities</UiText></CardTitle>
             </CardHeader>
             <CardContent>
               <RankedBarList items={toBarItems(geo?.cities, (r) => r.city)} emptyLabel="No location data yet." />
@@ -225,18 +228,18 @@ export default function VisitorAnalyticsPage() {
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2 max-sm:gap-4">
         <Card>
           <CardHeader>
-            <CardTitle>Devices</CardTitle>
+            <CardTitle><UiText>Devices</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
-              items={(devices?.devices ?? []).map((r, i) => ({ key: `${r.device}-${i}`, label: r.device, value: r.sessions, valueLabel: r.sessions.toLocaleString(DISPLAY_LOCALE) }))}
+              items={(devices?.devices ?? []).map((r, i) => ({ key: `${r.device}-${i}`, label: t(r.device), value: r.sessions, valueLabel: r.sessions.toLocaleString(DISPLAY_LOCALE) }))}
               emptyLabel="No data yet."
             />
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Browsers</CardTitle>
+            <CardTitle><UiText>Browsers</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList
@@ -247,7 +250,7 @@ export default function VisitorAnalyticsPage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Operating system</CardTitle>
+            <CardTitle><UiText>Operating system</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList items={toBarItems(os?.os, (r) => r.os)} emptyLabel="No data yet." />
@@ -255,7 +258,7 @@ export default function VisitorAnalyticsPage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Language</CardTitle>
+            <CardTitle><UiText>Language</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <RankedBarList items={toBarItems(languages?.languages, (r) => r.language)} emptyLabel="No data yet." />
@@ -263,10 +266,10 @@ export default function VisitorAnalyticsPage() {
         </Card>
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>Referral sources</CardTitle>
+            <CardTitle><UiText>Referral sources</UiText></CardTitle>
           </CardHeader>
           <CardContent>
-            <RankedBarList items={toBarItems(trafficSources?.sources, (r) => r.source)} emptyLabel="No data yet." />
+            <RankedBarList items={toBarItems(trafficSources?.sources, (r) => channelName(t, r.source))} emptyLabel="No data yet." />
           </CardContent>
         </Card>
       </section>
@@ -275,14 +278,14 @@ export default function VisitorAnalyticsPage() {
       <section>
         <Card>
           <CardHeader>
-            <CardTitle>Returning visitor frequency</CardTitle>
+            <CardTitle><UiText>Returning visitor frequency</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <p className="mb-4 text-xs text-fg-subtle">
-              Distinct days each known visitor has been active on, lifetime — how sticky the audience is, not just how many show up once.
+              <UiText>Distinct days each known visitor has been active on, lifetime — how sticky the audience is, not just how many show up once.</UiText>
             </p>
             <RankedBarList
-              items={(frequency?.buckets ?? []).map((b) => ({ key: b.bucket, label: b.bucket, value: b.visitors, valueLabel: b.visitors.toLocaleString(DISPLAY_LOCALE) }))}
+              items={(frequency?.buckets ?? []).map((b) => ({ key: b.bucket, label: t(b.bucket), value: b.visitors, valueLabel: b.visitors.toLocaleString(DISPLAY_LOCALE) }))}
               emptyLabel="No returning-visitor data yet."
             />
           </CardContent>
@@ -293,34 +296,34 @@ export default function VisitorAnalyticsPage() {
       <section>
         <Card>
           <CardHeader>
-            <CardTitle>Recent sessions</CardTitle>
+            <CardTitle><UiText>Recent sessions</UiText></CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto">
             {!recentSessions || recentSessions.sessions.length === 0 ? (
-              <p className="py-8 text-center text-sm text-fg-subtle">No sessions recorded yet.</p>
+              <p className="py-8 text-center text-sm text-fg-subtle"><UiText>No sessions recorded yet.</UiText></p>
             ) : (
               <Table className="min-w-[720px]">
                 <thead>
                   <tr className="ui-card-table-head">
-                    <th className="pb-2 pr-4">Started</th>
-                    <th className="pb-2 pr-4">Visitor</th>
-                    <th className="pb-2 pr-4">Entry page</th>
-                    <th className="pb-2 pr-4">Exit page</th>
-                    <th className="pb-2 pr-4">Pages</th>
-                    <th className="pb-2 pr-4">Duration</th>
-                    <th className="pb-2">Device</th>
+                    <th className="pb-2 pr-4"><UiText>Started</UiText></th>
+                    <th className="pb-2 pr-4"><UiText>Visitor</UiText></th>
+                    <th className="pb-2 pr-4"><UiText>Entry page</UiText></th>
+                    <th className="pb-2 pr-4"><UiText>Exit page</UiText></th>
+                    <th className="pb-2 pr-4"><UiText>Pages</UiText></th>
+                    <th className="pb-2 pr-4"><UiText>Duration</UiText></th>
+                    <th className="pb-2"><UiText>Device</UiText></th>
                   </tr>
                 </thead>
                 <tbody>
                   {recentSessions.sessions.map((s) => (
                     <tr key={s.sessionId} className="border-b border-surface-muted last:border-0">
-                      <td className="py-2 pr-4 text-fg-muted">{timeAgo(s.startedAt)}</td>
+                      <td className="py-2 pr-4 text-fg-muted"><UiText>{timeAgo(s.startedAt)}</UiText></td>
                       <td className="py-2 pr-4 font-mono text-xs text-fg-muted">{s.visitorId ? s.visitorId.slice(0, 8) : "—"}</td>
                       <td className="max-w-[180px] truncate py-2 pr-4 text-fg">{s.entryPath}</td>
                       <td className="max-w-[180px] truncate py-2 pr-4 text-fg">{s.exitPath}</td>
                       <td className="py-2 pr-4 text-fg">{s.pageCount}</td>
                       <td className="py-2 pr-4 text-fg">{formatDuration(s.totalDurationMs)}</td>
-                      <td className="py-2 text-fg">{s.device}</td>
+                      <td className="py-2 text-fg"><UiText>{s.device}</UiText></td>
                     </tr>
                   ))}
                 </tbody>
@@ -333,7 +336,7 @@ export default function VisitorAnalyticsPage() {
       {/* Moved here from the dashboard's old "Marketing & Traffic" tab. */}
       <Card>
         <CardHeader>
-          <CardTitle>When visitors show up (Bangladesh time, 30d)</CardTitle>
+          <CardTitle><UiText>When visitors show up (Bangladesh time, 30d)</UiText></CardTitle>
         </CardHeader>
         <CardContent>{heatmap && <TrafficHeatmap cells={heatmap.cells} />}</CardContent>
       </Card>
@@ -341,15 +344,15 @@ export default function VisitorAnalyticsPage() {
       <Card className="flex items-start gap-3 p-4 text-sm text-fg-muted">
         <Flame size={18} className="mt-0.5 shrink-0 text-fg-muted" />
         {clarityEnabled ? (
-          <span>Click/scroll heatmaps and session recordings are active via Microsoft Clarity.</span>
+          <span><UiText>Click/scroll heatmaps and session recordings are active via Microsoft Clarity.</UiText></span>
         ) : (
           <span>
-            Click/scroll heatmaps are wired up but off — set <code className="rounded bg-surface-hover px-1 py-0.5 text-xs">CLARITY_ID</code>{" "}
+            <UiText>Click and scroll heatmaps are off. To turn them on, set <code className="rounded bg-surface-hover px-1 py-0.5 text-xs">CLARITY_ID</code>{" "}
             (a free{" "}
             <a href="https://clarity.microsoft.com" target="_blank" rel="noreferrer" className="underline">
               Microsoft Clarity
             </a>{" "}
-            project id) at build time to turn on heatmaps and session recordings.
+            project id) in the website&apos;s setup.</UiText>
           </span>
         )}
       </Card>
@@ -357,9 +360,8 @@ export default function VisitorAnalyticsPage() {
       <Card className="flex items-start gap-3 border-info-100 bg-info-soft/60 p-4">
         <Info size={18} className="mt-0.5 shrink-0 text-info-fg" />
         <p className="text-sm text-info-fg">
-          Network/ISP isn&apos;t shown — the offline geo-IP lookup this store uses doesn&apos;t carry that data. A dedicated per-visitor
-          drill-down (searching a single visitor&apos;s full history) isn&apos;t built yet either; the Recent Sessions table above covers
-          the most recent activity in the meantime.
+          <UiText>Network/ISP isn&apos;t shown — the offline geo-IP lookup this store uses doesn&apos;t carry that data. The table above holds the latest
+          visits; one visitor&apos;s whole history can&apos;t be searched yet.</UiText>
         </p>
       </Card>
     </div>

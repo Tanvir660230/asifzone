@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 interface AttributeFormProps {
   initial?: Attribute;
@@ -16,6 +17,7 @@ interface AttributeFormProps {
 }
 
 export function AttributeForm({ initial, onSubmit, onCancel }: AttributeFormProps) {
+  const say = useUiWords();
   const {
     register,
     control,
@@ -52,7 +54,7 @@ export function AttributeForm({ initial, onSubmit, onCancel }: AttributeFormProp
       <div>
         <Label>Values</Label>
         <p className="mb-2 text-xs text-fg-subtle">
-          The color swatch field only matters for a &ldquo;Color&rdquo; attribute — leave it blank for others.
+          <UiText>The color swatch field only matters for a &ldquo;Color&rdquo; attribute — leave it blank for others.</UiText>
         </p>
         <div className="space-y-2">
           {fields.map((field, index) => {
@@ -72,7 +74,7 @@ export function AttributeForm({ initial, onSubmit, onCancel }: AttributeFormProp
                   type="button"
                   onClick={() => remove(index)}
                   className="text-fg-subtle hover:text-danger-fg"
-                  aria-label="Remove value"
+                  aria-label={say("Remove value")}
                   disabled={fields.length === 1}
                 >
                   <Trash2 size={16} />
@@ -81,7 +83,7 @@ export function AttributeForm({ initial, onSubmit, onCancel }: AttributeFormProp
             );
           })}
         </div>
-        {errors.values && <p className="ui-field-error">Every value needs text.</p>}
+        {errors.values && <p className="ui-field-error"><UiText>Every value needs text.</UiText></p>}
 
         <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => append({ value: "", sortOrder: fields.length })}>
           <Plus size={14} /> Add value

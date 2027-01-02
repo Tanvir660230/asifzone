@@ -13,6 +13,8 @@ import { callBackChoices } from "@/lib/admin/caller-order";
 import { formatStoreDateTime } from "@/lib/format";
 import { getStoreConfig } from "@/lib/store-config";
 import { invalidateOrderQueries, orderKeys, useOrderPermissions } from "@/components/admin/orders/order-domain";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 /**
  * After a call that got through, while its order still waits for confirmation: what happened, in one tap, right in the
@@ -30,6 +32,7 @@ export function CallOutcomeQuick({
   /** The question is answered — close the panel after `delayMs`. */
   onSaved?: (delayMs: number) => void;
 }) {
+  const t = useUiWords();
   const perms = useOrderPermissions();
   const queryClient = useQueryClient();
   const [picking, setPicking] = useState(false);
@@ -39,7 +42,7 @@ export function CallOutcomeQuick({
     onSuccess: (state, input) => {
       queryClient.setQueryData(orderKeys.confirmation(order.id), state);
       invalidateOrderQueries(queryClient, order.id);
-      const text = input.outcome === "CONFIRMED" ? `${order.orderNumber} confirmed` : `Call again ${formatStoreDateTime(state.callbackAt ?? input.callbackAt!)}`;
+      const text = input.outcome === "CONFIRMED" ? fill(t("{order} confirmed"), { order: order.orderNumber }) : fill(t("Call again {when}"), { when: formatStoreDateTime(state.callbackAt ?? input.callbackAt!) });
       setSaved(text);
       setPicking(false);
       toast.success(text);
@@ -71,17 +74,17 @@ export function CallOutcomeQuick({
 
   const choices = picking ? callBackChoices(new Date(), getStoreConfig().timezone) : [];
   return (
-    <section className="ui-inset mt-3 p-3" aria-label={`What happened with ${order.orderNumber}`} data-testid="call-outcome">
+    <section className="ui-inset mt-3 p-3" aria-label={fill(t("What happened with {order}"), { order: order.orderNumber })} data-testid="call-outcome">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-medium text-fg-muted">
-          What happened with <span className="tabular-nums text-fg">{order.orderNumber}</span>?
+          <UiText>What happened with <span className="tabular-nums text-fg">{order.orderNumber}</span>?</UiText>
         </p>
         <Link href={`/admin/orders/${order.id}`} className="inline-flex min-h-[32px] items-center gap-1 text-xs font-medium text-fg-muted hover:text-fg">
-          Open <ExternalLink size={12} aria-hidden="true" />
+          <UiText>Open</UiText> <ExternalLink size={12} aria-hidden="true" />
         </Link>
       </div>
       {picking ? (
-        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Call back when">
+        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={t("Call back when")}>
           {choices.map((c) => (
             <Button
               key={c.label}
@@ -107,7 +110,7 @@ export function CallOutcomeQuick({
           </Button>
         </div>
       )}
-      {!picking && <p className="mt-2 text-xs text-fg-subtle">Declined or wrong number? Open the order.</p>}
+      {!picking && <p className="mt-2 text-xs text-fg-subtle"><UiText>Declined or wrong number? Open the order.</UiText></p>}
     </section>
   );
 }

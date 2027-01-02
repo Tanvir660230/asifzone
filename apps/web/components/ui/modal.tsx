@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { IconButton } from "./icon-button";
 
@@ -52,11 +53,11 @@ export function Modal({ open, onClose, title, description, children, footer, wid
         <div className="flex items-start justify-between gap-4 border-b border-line-subtle px-6 py-4">
           <div className="min-w-0">
             <h2 id={titleId} className="font-display text-lg tracking-tight text-fg">
-              {title}
+              <UiText>{title}</UiText>
             </h2>
             {description && (
               <p id={descriptionId} className="mt-0.5 text-sm text-fg-muted">
-                {description}
+                <UiText>{description}</UiText>
               </p>
             )}
           </div>

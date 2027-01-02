@@ -19,6 +19,7 @@ import { getStockOverview } from "@/lib/api/stock";
 import * as countApi from "@/lib/api/stock-count";
 import { formatStoreDateTime, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 /** Stock › Stock count: counts in progress (continue on any phone), a new one (full, today's cycle, or chosen items), and the
  * last finished ones. */
@@ -47,7 +48,7 @@ export function CountHome() {
         <div className="space-y-8 max-sm:space-y-4">
           <section aria-labelledby="count-drafts">
             <h2 id="count-drafts" className="ui-subheading mb-2.5">
-              In progress
+              <UiText>In progress</UiText>
             </h2>
             {q.data.drafts.length === 0 ? (
               <EmptyState icon={ClipboardList} title="No count in progress" description="Start one — a full count, today's cycle count, or just a few items." action={<Button onClick={() => setCreating(true)}>New count</Button>} />
@@ -62,7 +63,7 @@ export function CountHome() {
           {q.data.recent.length > 0 && (
             <section aria-labelledby="count-recent">
               <h2 id="count-recent" className="ui-subheading mb-2.5">
-                Finished
+                <UiText>Finished</UiText>
               </h2>
               <ul className="space-y-2">
                 {q.data.recent.map((d) => (
@@ -173,8 +174,8 @@ function NewCountSheet({ onClose }: { onClose: () => void }) {
                 <c.icon size={18} aria-hidden="true" />
               </span>
               <span className="min-w-0">
-                <span className="block text-sm font-semibold text-fg">{c.title}</span>
-                <span className="block truncate text-xs text-fg-muted">{c.text}</span>
+                <span className="block text-sm font-semibold text-fg"><UiText>{c.title}</UiText></span>
+                <span className="block truncate text-xs text-fg-muted"><UiText>{c.text}</UiText></span>
               </span>
             </button>
           ))}
@@ -187,7 +188,7 @@ function NewCountSheet({ onClose }: { onClose: () => void }) {
               {overview.isLoading ? (
                 <Skeleton className="m-3 h-20 rounded-lg" />
               ) : products.length === 0 ? (
-                <p className="px-3 py-6 text-center text-sm text-fg-muted max-sm:py-5">No products match.</p>
+                <p className="px-3 py-6 text-center text-sm text-fg-muted max-sm:py-5"><UiText>No products match.</UiText></p>
               ) : (
                 <ul className="divide-y divide-line-subtle">
                   {products.map((p) => (

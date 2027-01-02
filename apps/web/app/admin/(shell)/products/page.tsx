@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -20,7 +20,7 @@ import { SegmentedControl } from "@/components/ui/tabs";
 import { Table, TableCell, TableContainer, TableHead, TableHeaderCell, TableMessageRow, TableRow, TableSkeleton } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
 import { ListPage } from "@/components/admin/patterns/list-page";
-import { FilterBar, useFilterState } from "@/components/admin/filters";
+import { FilterBar, SavedViews, useFilterState } from "@/components/admin/filters";
 import { ProductStatusBadge, PRODUCT_STATUS_LABELS } from "@/components/admin/product-status-badge";
 import { DuplicateProductDialog } from "@/components/admin/duplicate-product-dialog";
 import type { FilterDefinition } from "@/lib/admin/filters";
@@ -36,6 +36,7 @@ import { formatCount, formatPrice, timeAgo } from "@/lib/format";
 import { landingPageUrl } from "@/lib/landing";
 import { cn } from "@/lib/utils";
 import { Thumbnail } from "@/components/admin/thumbnail";
+import { UiText } from "@/components/ui/ui-text";
 
 type ListedProduct = Product & ProductListExtras & { type?: { id: string; name: string } | null };
 
@@ -107,7 +108,7 @@ function StockLine({ p }: { p: ListedProduct }) {
   return (
     <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium", STOCK_TONE[s.variant])}>
       <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", STOCK_DOT[s.variant])} />
-      {p.stockState === "OUT_OF_STOCK" ? "Out" : s.label(p.totalStock)}
+      <UiText>{p.stockState === "OUT_OF_STOCK" ? "Out" : s.label(p.totalStock)}</UiText>
     </span>
   );
 }
@@ -116,7 +117,7 @@ function StockBadge({ p }: { p: ListedProduct }) {
   const s = STOCK_BADGE[p.stockState];
   return (
     <Badge variant={s.variant} dot>
-      {s.label(p.totalStock)}
+      <UiText>{s.label(p.totalStock)}</UiText>
     </Badge>
   );
 }
@@ -181,6 +182,8 @@ export default function ProductsPage() {
   );
   const filters = useFilterState(filterDefs, { pageSizes: [20, 50, 100], defaultPageSize: 20 });
   const [view, setView] = useUrlState(VIEW_SCHEMA);
+  // A saved view can also move between Products and Trash: what was ticked belongs to the other list.
+  useEffect(() => setSelected(new Set()), [view.view]);
   const { values } = filters;
   const trash = view.view === "trash";
 
@@ -366,7 +369,7 @@ export default function ProductsPage() {
                     <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-fg-subtle">
                       <StockLine p={p} />
                       <span aria-hidden="true">·</span>
-                      <span className="truncate">{`${sizes} variant${sizes === 1 ? "" : "s"}`}</span>
+                      <span className="truncate"><UiText>{`${sizes} variant${sizes === 1 ? "" : "s"}`}</UiText></span>
                     </span>
                     </span>
                     {p.status !== "PUBLISHED" && (
@@ -465,7 +468,7 @@ export default function ProductsPage() {
               <Select className="h-9 w-44 max-sm:w-10 max-sm:bg-none max-sm:px-0 max-sm:text-transparent" value={view.sort} onChange={(e) => setView({ sort: e.target.value as (typeof SORTS)[number]["value"] })} aria-label="Sort products">
                 {SORTS.map((s) => (
                   <option key={s.value} value={s.value}>
-                    {s.label}
+                    <UiText>{s.label}</UiText>
                   </option>
                 ))}
               </Select>
@@ -496,6 +499,9 @@ export default function ProductsPage() {
             </>
           }
         />
+        <div className="flex items-center gap-1.5 overflow-x-auto py-0.5 empty:hidden [scrollbar-width:none]">
+          <SavedViews listKey="products" keepView />
+        </div>
 
         {isError && !data ? (
           <ErrorState onRetry={() => refetch()} />
@@ -519,7 +525,7 @@ export default function ProductsPage() {
                   <TableHeaderCell>Status</TableHeaderCell>
                   <TableHeaderCell className="hidden xl:table-cell">Edited</TableHeaderCell>
                   <TableHeaderCell className="w-12">
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only"><UiText>Actions</UiText></span>
                   </TableHeaderCell>
                 </tr>
               </TableHead>
@@ -545,7 +551,7 @@ export default function ProductsPage() {
                               </Link>
                             )}
                             <p className="truncate text-xs text-fg-subtle">
-                              {[p.type?.name, `${variantCount} variant${variantCount === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}
+                              <UiText>{[p.type?.name, `${variantCount} variant${variantCount === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}</UiText>
                             </p>
                           </div>
                         </div>
@@ -563,7 +569,7 @@ export default function ProductsPage() {
                       <TableCell>
                         <ProductStatusBadge status={p.status} />
                       </TableCell>
-                      <TableCell className="hidden whitespace-nowrap text-fg-muted xl:table-cell">{timeAgo(p.updatedAt)}</TableCell>
+                      <TableCell className="hidden whitespace-nowrap text-fg-muted xl:table-cell"><UiText>{timeAgo(p.updatedAt)}</UiText></TableCell>
                       <TableCell onClick={(e) => e.stopPropagation()}>
                         <RowMenu items={rowMenu(p)} />
                       </TableCell>
@@ -579,7 +585,7 @@ export default function ProductsPage() {
         {data && data.total > data.pageSize && (
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-muted">
             <span className="tabular-nums">
-              {formatCount((data.page - 1) * data.pageSize + 1)}–{formatCount(Math.min(data.page * data.pageSize, data.total))} of {formatCount(data.total)}
+              <UiText>{formatCount((data.page - 1) * data.pageSize + 1)}–{formatCount(Math.min(data.page * data.pageSize, data.total))} of {formatCount(data.total)}</UiText>
             </span>
             <Pagination page={values.page} totalPages={totalPages} onChange={filters.setPage} className="mt-0" />
           </div>
@@ -616,7 +622,7 @@ export default function ProductsPage() {
               Move to draft
             </Button>
             <Select className="h-8 w-44" value={bulkCategoryId} onChange={(e) => setBulkCategoryId(e.target.value)} aria-label="Move to category">
-              <option value="">Move to category…</option>
+              <option value=""><UiText>Move to category…</UiText></option>
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}

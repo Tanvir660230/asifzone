@@ -10,6 +10,7 @@ import * as analyticsApi from "@/lib/api/admin-analytics";
 import type { DeliveryOutcomes, OutcomeRow } from "@/lib/api/admin-analytics";
 import { formatBusinessDate, formatCount, formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 const pct = (r: number) => `${Math.round(r * 100)}%`;
 const days = (d: number | null) => (d === null ? "—" : `${d.toFixed(1)}d`);
@@ -24,43 +25,44 @@ function Tile({ label, value, note, tone }: { label: string; value: string; note
     <Card className="p-3.5 sm:p-4">
       <p className="flex items-center gap-2 text-sm font-medium text-fg-muted">
         {tone === "danger" && <span className="h-2 w-2 rounded-full bg-danger-solid" aria-hidden />}
-        {label}
+        <UiText>{label}</UiText>
       </p>
-      <p className="pt-1 text-xl font-semibold leading-tight tracking-tight tabular-nums text-fg sm:text-2xl">{value}</p>
-      {note && <p className="mt-1 text-xs text-fg-muted">{note}</p>}
+      <p className="pt-1 text-xl font-semibold leading-tight tracking-tight tabular-nums text-fg sm:text-2xl"><UiText>{value}</UiText></p>
+      {note && <p className="mt-1 text-xs text-fg-muted"><UiText>{note}</UiText></p>}
     </Card>
   );
 }
 
 /** Change of a rate between two periods, in percentage points. `goodWhenUp` picks the colour. */
 function PointsChange({ now, before, goodWhenUp }: { now: number; before: number | null; goodWhenUp: boolean }) {
-  if (before === null) return <span>no earlier period to compare</span>;
+  if (before === null) return <span><UiText>no earlier period to compare</UiText></span>;
   const pts = Math.round((now - before) * 100);
-  if (Math.abs(pts) < 2) return <span>about the same as the period before</span>;
+  if (Math.abs(pts) < 2) return <span><UiText>about the same as the period before</UiText></span>;
   const good = goodWhenUp ? pts > 0 : pts < 0;
   return (
     <span>
       <span className={cn("font-semibold", good ? "text-success-fg" : "text-danger-fg")}>
-        {pts > 0 ? "+" : "−"}
-        {Math.abs(pts)} pts
+        <UiText>{pts > 0 ? "+" : "−"}{Math.abs(pts)} pts</UiText>
       </span>{" "}
-      vs the period before
+      <UiText>vs the period before</UiText>
     </span>
   );
 }
 
 /** Success per week as bars, refusals stacked on top — the trend at a glance. */
 function WeeklyBars({ weeks }: { weeks: DeliveryOutcomes["weekly"] }) {
-  if (weeks.length === 0) return <p className="py-6 text-center text-sm text-fg-muted max-sm:py-5">No parcels finished in this period.</p>;
+  const t = useUiWords();
+  const week = (w: DeliveryOutcomes["weekly"][number]) => `${t(`Week of ${formatBusinessDate(w.week)}`)}: ${t(`${w.parcels} parcels · ${pct(w.successRate)} delivered · ${w.refused} refused`)}`;
+  if (weeks.length === 0) return <p className="py-6 text-center text-sm text-fg-muted max-sm:py-5"><UiText>No parcels finished in this period.</UiText></p>;
   const max = Math.max(...weeks.map((w) => w.parcels));
   return (
     <figure>
       <figcaption className="sr-only">
-        Parcels finished per week: {weeks.map((w) => `week of ${formatBusinessDate(w.week)}, ${w.parcels} parcels, ${pct(w.successRate)} delivered`).join("; ")}
+        <UiText>Parcels finished per week</UiText>: {weeks.map(week).join("; ")}
       </figcaption>
       <div aria-hidden className="flex h-36 items-end gap-1.5">
         {weeks.map((w) => (
-          <div key={w.week} className="flex h-full flex-1 flex-col justify-end" title={`Week of ${formatBusinessDate(w.week)}: ${w.parcels} parcels · ${pct(w.successRate)} delivered · ${w.refused} refused`}>
+          <div key={w.week} className="flex h-full flex-1 flex-col justify-end" title={week(w)}>
             <div className="w-full rounded-t-[3px] bg-danger-400" style={{ height: `${(w.refused / max) * 100}%` }} />
             <div className="w-full bg-warning-200" style={{ height: `${(w.partial / max) * 100}%` }} />
             <div className="w-full rounded-b-[2px] bg-success-solid" style={{ height: `${(w.delivered / max) * 100}%` }} />
@@ -76,13 +78,13 @@ function WeeklyBars({ weeks }: { weeks: DeliveryOutcomes["weekly"] }) {
       </div>
       <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-success-solid" aria-hidden /> Delivered
+          <span className="h-2.5 w-2.5 rounded-sm bg-success-solid" aria-hidden /> <UiText>Delivered</UiText>
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-warning-200" aria-hidden /> Part delivered
+          <span className="h-2.5 w-2.5 rounded-sm bg-warning-200" aria-hidden /> <UiText>Part delivered</UiText>
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-danger-400" aria-hidden /> Refused / returned
+          <span className="h-2.5 w-2.5 rounded-sm bg-danger-400" aria-hidden /> <UiText>Refused / returned</UiText>
         </span>
       </p>
     </figure>
@@ -95,12 +97,12 @@ function OutcomeTable({ title, rows, overall, minParcels, showDays = true, note 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{title}</CardTitle>
+        <CardTitle><UiText>{title}</UiText></CardTitle>
       </CardHeader>
       <CardContent>
         <TableContainer className="max-h-[26rem] overflow-auto">
           <Table>
-            <caption className="sr-only">{title}</caption>
+            <caption className="sr-only"><UiText>{title}</UiText></caption>
             <TableHead className="sticky top-0 z-[1] bg-surface">
               <tr>
                 <TableHeaderCell>Name</TableHeaderCell>
@@ -113,7 +115,7 @@ function OutcomeTable({ title, rows, overall, minParcels, showDays = true, note 
               {rows.length === 0 ? (
                 <tr>
                   <td colSpan={showDays ? 4 : 3} className="px-4 py-6 text-center text-sm text-fg-muted max-sm:py-5">
-                    Not enough finished parcels yet.
+                    <UiText>Not enough finished parcels yet.</UiText>
                   </td>
                 </tr>
               ) : (
@@ -126,10 +128,10 @@ function OutcomeTable({ title, rows, overall, minParcels, showDays = true, note 
                       </TableCell>
                       <TableCell align="right">{formatCount(r.parcels)}</TableCell>
                       <TableCell align="right" className={cn(hot && "font-semibold text-danger-fg")}>
-                        {hot && <span className="sr-only">High: </span>}
+                        {hot && <span className="sr-only"><UiText>High:</UiText> </span>}
                         {pct(r.refusalRate)}
                       </TableCell>
-                      {showDays && <TableCell align="right">{days(r.avgDaysToDeliver)}</TableCell>}
+                      {showDays && <TableCell align="right"><UiText>{days(r.avgDaysToDeliver)}</UiText></TableCell>}
                     </TableRow>
                   );
                 })
@@ -137,7 +139,7 @@ function OutcomeTable({ title, rows, overall, minParcels, showDays = true, note 
             </tbody>
           </Table>
         </TableContainer>
-        {note && <p className="mt-3 text-xs text-fg-muted">{note}</p>}
+        {note && <p className="mt-3 text-xs text-fg-muted"><UiText>{note}</UiText></p>}
       </CardContent>
     </Card>
   );
@@ -145,35 +147,35 @@ function OutcomeTable({ title, rows, overall, minParcels, showDays = true, note 
 
 /** A small "who refuses more" card: each group's refusal rate as a bar against the store's own rate. */
 function RefusalBars({ title, rows, overall }: { title: string; rows: OutcomeRow[]; overall: number }) {
+  const t = useUiWords();
   const max = Math.max(overall, ...rows.map((r) => r.refusalRate), 0.01);
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{title}</CardTitle>
+        <CardTitle><UiText>{title}</UiText></CardTitle>
       </CardHeader>
       <CardContent>
         {rows.length === 0 ? (
-          <p className="py-6 text-center text-sm text-fg-muted max-sm:py-5">No parcels finished in this period.</p>
+          <p className="py-6 text-center text-sm text-fg-muted max-sm:py-5"><UiText>No parcels finished in this period.</UiText></p>
         ) : (
           <ul className="space-y-3">
             {rows.map((r) => (
               <li key={r.key}>
                 <div className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className="min-w-0 truncate text-fg">{r.key}</span>
+                  <span className="min-w-0 truncate text-fg"><UiText>{r.key}</UiText></span>
                   <span className="shrink-0 tabular-nums text-fg-muted">
-                    <span className={cn("font-semibold", r.refusalRate > overall * 1.5 && r.refused > 0 ? "text-danger-fg" : "text-fg")}>{pct(r.refusalRate)}</span> refused ·{" "}
-                    {formatCount(r.parcels)}
+                    <UiText><span className={cn("font-semibold", r.refusalRate > overall * 1.5 && r.refused > 0 ? "text-danger-fg" : "text-fg")}>{pct(r.refusalRate)}</span> refused</UiText> · {formatCount(r.parcels)}
                   </span>
                 </div>
                 <div className="relative mt-1.5 h-1.5 overflow-hidden rounded-full bg-accent/[0.06]">
                   <div className="h-full rounded-full bg-danger-400" style={{ width: `${(r.refusalRate / max) * 100}%` }} />
-                  <div className="absolute inset-y-0 w-[2px] bg-accent/50" style={{ left: `${(overall / max) * 100}%` }} title="Store average" />
+                  <div className="absolute inset-y-0 w-[2px] bg-accent/50" style={{ left: `${(overall / max) * 100}%` }} title={t("Store average")} />
                 </div>
               </li>
             ))}
           </ul>
         )}
-        <p className="mt-3 text-xs text-fg-muted">The dark tick is the store&apos;s average refusal rate ({pct(overall)}).</p>
+        <p className="mt-3 text-xs text-fg-muted"><UiText>The dark tick is the store&apos;s average refusal rate ({pct(overall)}).</UiText></p>
       </CardContent>
     </Card>
   );
@@ -183,15 +185,15 @@ function RepeatRefusers({ list }: { list: DeliveryOutcomes["repeatRefusers"] }) 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Customers who refused twice or more</CardTitle>
+        <CardTitle><UiText>Customers who refused twice or more</UiText></CardTitle>
       </CardHeader>
       <CardContent>
         {list.length === 0 ? (
-          <p className="py-6 text-center text-sm text-fg-muted max-sm:py-5">No customer refused more than one parcel in this period.</p>
+          <p className="py-6 text-center text-sm text-fg-muted max-sm:py-5"><UiText>No customer refused more than one parcel in this period.</UiText></p>
         ) : (
           <TableContainer>
             <Table>
-              <caption className="sr-only">Customers who refused two or more parcels</caption>
+              <caption className="sr-only"><UiText>Customers who refused two or more parcels</UiText></caption>
               <TableHead>
                 <tr>
                   <TableHeaderCell>Customer</TableHeaderCell>
@@ -272,7 +274,7 @@ export default function DeliveriesView() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 max-sm:gap-4">
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>Week by week</CardTitle>
+            <CardTitle><UiText>Week by week</UiText></CardTitle>
           </CardHeader>
           <CardContent>
             <WeeklyBars weeks={data.weekly} />
@@ -301,8 +303,8 @@ export default function DeliveriesView() {
       <RepeatRefusers list={data.repeatRefusers} />
 
       <p className="text-xs text-fg-muted">
-        A parcel counts in the period it finished: delivered, part delivered, or refused (the courier cancelled it after booking, or it
-        came back). A delivered parcel the customer returns later stays a delivery.
+        <UiText>A parcel counts in the period it finished: delivered, part delivered, or refused (the courier cancelled it after booking, or it
+        came back). A delivered parcel the customer returns later stays a delivery.</UiText>
       </p>
     </div>
   );

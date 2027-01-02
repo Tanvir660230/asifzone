@@ -1,8 +1,12 @@
 import { apiFetch } from "../api-client";
+import type { RuleTriggerName } from "@clothing-brand/shared";
 import type { ConfigRevision } from "./settings";
 
-/** Rules (ERP redesign 2026-12-17): the owner's "when / if / then" for orders (api modules/automation). */
-export type RuleTrigger = "PLACED" | "STATUS" | "WAITING";
+/** Rules (ERP redesign 2026-12-17): the owner's "when / if / then" (api modules/automation). Which conditions and steps
+ * fit which start is in packages/shared/src/rule-kinds.ts. */
+export type RuleTrigger = RuleTriggerName;
+/** The other triggers name no status. */
+export const triggerNamesStatus = (t: RuleTrigger) => t === "STATUS" || t === "WAITING";
 export type RuleStatus = "PENDING" | "CONFIRMED" | "PROCESSING" | "PACKED" | "SHIPPED" | "DELIVERED" | "PARTIALLY_DELIVERED" | "CANCELLED" | "RETURNED";
 /** Statuses a status-change rule can wait for. */
 export const CHANGE_STATUSES: RuleStatus[] = ["CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "PARTIALLY_DELIVERED", "CANCELLED", "RETURNED"];
@@ -19,6 +23,12 @@ export interface RuleConditions {
   dhaka?: "inside" | "outside";
   customer?: "new" | "repeat";
   risk?: "medium" | "high";
+  minPieces?: number;
+  tagId?: string;
+  /** Stock rules. */
+  soldOut?: true;
+  categoryId?: string;
+  minSold?: number;
 }
 
 export type RuleAction =
@@ -26,6 +36,8 @@ export type RuleAction =
   | { type: "assign_calls"; adminId: string }
   | { type: "hold"; hours: number; note?: string }
   | { type: "note"; text: string }
+  | { type: "tag"; on: "order" | "customer"; tagId: string }
+  | { type: "sms"; text: string }
   | { type: "alert"; title: string };
 
 export interface Rule {
@@ -65,8 +77,12 @@ export interface RulePreview {
 export interface RuleRun {
   id: string;
   ruleId: string;
-  orderId: string;
-  orderNumber: string;
+  orderId: string | null;
+  orderNumber: string | null;
+  /** What a run that isn't about an order was about. */
+  subjectType: "ORDER" | "PRODUCT" | "LEAD";
+  subjectId: string | null;
+  subjectLabel: string | null;
   outcome: "DONE" | "PARTLY" | "FAILED";
   detail: string[];
   createdAt: string;

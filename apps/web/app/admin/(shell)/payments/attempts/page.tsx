@@ -13,6 +13,7 @@ import { FilterBar, useFilterState } from "@/components/admin/filters";
 import type { FilterDefinition } from "@/lib/admin/filters";
 import * as paymentsApi from "@/lib/api/payments-admin";
 import { PAYMENT_PROVIDER_LABEL, formatCount, formatPrice, formatStoreDateTime } from "@/lib/format";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 const STATUS: Record<PaymentSessionRow["status"], { label: string; variant: "success" | "danger" | "warning" | "neutral" }> = {
   ACTIVE: { label: "Waiting for payment", variant: "warning" },
@@ -54,6 +55,7 @@ const FILTERS: readonly FilterDefinition[] = [
 /** Finance › Online attempts (Blueprint V2 P5): every gateway checkout — including the storefront ones that failed or
  * were abandoned before an order existed — for "I paid but there's no order" questions. Read-only. */
 export default function PaymentAttemptsPage() {
+  const t = useUiWords();
   const filters = useFilterState(FILTERS, { pageSizes: [20, 50, 100], defaultPageSize: 50 });
   const { values } = filters;
   const params = {
@@ -86,7 +88,7 @@ export default function PaymentAttemptsPage() {
           onClearAll={filters.clearAll}
         />
         <TableContainer>
-          <Table aria-label="Online payment attempts">
+          <Table aria-label={t("Online payment attempts")}>
             <TableHead>
               <tr>
                 <TableHeaderCell>Started</TableHeaderCell>
@@ -121,17 +123,17 @@ export default function PaymentAttemptsPage() {
                           {s.order.orderNumber}
                         </Link>
                       ) : (
-                        "no order"
+                        t("No order")
                       )}
                     </span>
                   </TableCell>
                   <TableCell>
-                    <span className="block whitespace-nowrap">{PAYMENT_PROVIDER_LABEL[s.provider]}</span>
-                    <span className="block text-xs text-fg-subtle">{SOURCE[s.source]}</span>
+                    <span className="block whitespace-nowrap"><UiText>{PAYMENT_PROVIDER_LABEL[s.provider]}</UiText></span>
+                    <span className="block text-xs text-fg-subtle"><UiText>{SOURCE[s.source]}</UiText></span>
                   </TableCell>
                   <TableCell>
                     <Badge variant={STATUS[s.status].variant} dot>
-                      {STATUS[s.status].label}
+                      <UiText>{STATUS[s.status].label}</UiText>
                     </Badge>
                   </TableCell>
                   <TableCell className="max-w-[260px]">
@@ -152,7 +154,7 @@ export default function PaymentAttemptsPage() {
         </TableContainer>
         {data && data.total > data.pageSize && (
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-muted">
-            <span className="tabular-nums">{formatCount(data.total)} attempts</span>
+            <span className="tabular-nums"><UiText>{formatCount(data.total)} attempts</UiText></span>
             <Pagination page={values.page} totalPages={totalPages} onChange={filters.setPage} className="mt-0" />
           </div>
         )}

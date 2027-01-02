@@ -7,7 +7,8 @@ import { EmptyState, ErrorState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableCell, TableContainer, TableHead, TableHeaderCell, TableRow } from "@/components/ui/table";
 import * as analyticsApi from "@/lib/api/admin-analytics";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, orderStatusLabel } from "@/lib/format";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 function minutes(m: number | null) {
   if (m === null) return "—";
@@ -22,15 +23,16 @@ function minutes(m: number | null) {
  * and automations are the last row. Owner only.
  */
 export function TeamActivityCard({ days }: { days?: number }) {
+  const t = useUiWords();
   const q = useQuery({ queryKey: ["bi-team-activity", days], queryFn: () => analyticsApi.getTeamActivity(days), staleTime: 60_000 });
   const cols = ["confirmed", "cancelled", "packed", "shipped", "delivered", "returned"] as const;
-  const LABEL: Record<(typeof cols)[number], string> = { confirmed: "Confirmed", cancelled: "Cancelled", packed: "Packed", shipped: "Shipped", delivered: "Delivered", returned: "Returned" };
+  const LABEL: Record<(typeof cols)[number], string> = { confirmed: orderStatusLabel("CONFIRMED"), cancelled: orderStatusLabel("CANCELLED"), packed: orderStatusLabel("PACKED"), shipped: orderStatusLabel("SHIPPED"), delivered: orderStatusLabel("DELIVERED"), returned: orderStatusLabel("RETURNED") };
 
   return (
     <Card data-testid="team-activity">
       <CardHeader>
-        <CardTitle>Team</CardTitle>
-        <p className="text-sm text-fg-muted">Orders each person moved in this period, how soon after an order came in they confirmed it, and how much price they took off on the orders they confirmed.</p>
+        <CardTitle><UiText>Team</UiText></CardTitle>
+        <p className="text-sm text-fg-muted"><UiText>Orders each person moved in this period, how soon after an order came in they confirmed it, and how much price they took off on the orders they confirmed.</UiText></p>
       </CardHeader>
       <CardContent>
         {q.isError ? (
@@ -41,7 +43,7 @@ export function TeamActivityCard({ days }: { days?: number }) {
           <EmptyState icon={Users} title="No order moves in this period" />
         ) : (
           <TableContainer>
-            <Table aria-label="Team activity">
+            <Table aria-label={t("Team activity")}>
               <TableHead>
                 <tr>
                   <TableHeaderCell>Person</TableHeaderCell>
@@ -63,13 +65,13 @@ export function TeamActivityCard({ days }: { days?: number }) {
                         {p[c] || "—"}
                       </TableCell>
                     ))}
-                    <TableCell align="right">{minutes(p.medianMinutesToConfirm)}</TableCell>
+                    <TableCell align="right"><UiText>{minutes(p.medianMinutesToConfirm)}</UiText></TableCell>
                     <TableCell align="right" className="tabular-nums">
                       {p.discountGiven ? (
                         <>
                           {formatPrice(p.discountGiven)}
                           <span className="block text-xs text-fg-muted">
-                            {p.discountedOrders} order{p.discountedOrders === 1 ? "" : "s"}
+                            <UiText>{p.discountedOrders} order{p.discountedOrders === 1 ? "" : "s"}</UiText>
                           </span>
                         </>
                       ) : (
@@ -80,7 +82,7 @@ export function TeamActivityCard({ days }: { days?: number }) {
                 ))}
                 {q.data.automatic.total > 0 && (
                   <TableRow>
-                    <TableCell className="text-fg-muted">Courier updates &amp; automatic</TableCell>
+                    <TableCell className="text-fg-muted"><UiText>Courier updates &amp; automatic</UiText></TableCell>
                     {cols.map((c) => (
                       <TableCell key={c} align="right" className="text-fg-muted">
                         {q.data.automatic[c] || "—"}

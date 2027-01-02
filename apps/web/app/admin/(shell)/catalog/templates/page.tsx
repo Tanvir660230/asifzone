@@ -23,6 +23,8 @@ import { useCanManageCatalog } from "@/hooks/use-can-manage-catalog";
 import * as catalogApi from "@/lib/api/catalog";
 import { describeApiError } from "@/lib/api-client";
 import { cn, ICON_BUTTON_HIT } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 interface DimensionDraft {
   enabled: boolean;
@@ -81,6 +83,7 @@ function toDimensions(draft: Draft): VariantDimension[] {
 }
 
 export default function TemplatesPage() {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const canManage = useCanManageCatalog();
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
@@ -161,7 +164,7 @@ export default function TemplatesPage() {
   }
 
   async function handleDelete(t: catalogApi.TemplateRow) {
-    if (!(await confirm(`Delete the "${t.name}" template? This cannot be undone.`))) return;
+    if (!(await confirm(fill(say("Delete “{name}”? This cannot be undone."), { name: t.name })))) return;
     try {
       await catalogApi.deleteTemplate(t.id);
       refresh();
@@ -192,17 +195,17 @@ export default function TemplatesPage() {
       <div className="ui-inset p-3">
         <label className="flex items-center gap-2 text-sm font-medium text-fg">
           <Checkbox checked={dim.enabled} onChange={(e) => onChange({ ...dim, enabled: e.target.checked })} />
-          {title}
+          {say(title)}
         </label>
         {dim.enabled && (
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <Label className="text-xs">Label shown to customers</Label>
-              <Input value={dim.label} onChange={(e) => onChange({ ...dim, label: e.target.value })} aria-label={`${title} label`} />
+              <Input value={dim.label} onChange={(e) => onChange({ ...dim, label: e.target.value })} aria-label={fill(say("{name} label"), { name: say(title) })} />
             </div>
             <div className="sm:col-span-2">
               <Label className="text-xs">Suggested values (comma-separated)</Label>
-              <Input value={dim.optionsText} onChange={(e) => onChange({ ...dim, optionsText: e.target.value })} placeholder="S, M, L, XL" aria-label={`${title} values`} />
+              <Input value={dim.optionsText} onChange={(e) => onChange({ ...dim, optionsText: e.target.value })} placeholder="S, M, L, XL" aria-label={fill(say("{name} values"), { name: say(title) })} />
             </div>
           </div>
         )}
@@ -218,10 +221,10 @@ export default function TemplatesPage() {
         cell: (t) => (
           <div className="min-w-0">
             <div className={cn("font-medium text-fg", t.isArchived && "text-fg-muted")}>
-              {t.name} {t.isArchived && <Badge>Archived</Badge>}
+              {t.name} {t.isArchived && <Badge><UiText>Archived</UiText></Badge>}
             </div>
             <div className="text-xs text-fg-subtle">
-              {SIZE_GUIDE_MODE_LABELS[t.sizeGuideMode]}
+              {say(SIZE_GUIDE_MODE_LABELS[t.sizeGuideMode])}
               {t.sizeGuidePreset ? ` · ${t.sizeGuidePreset.name}` : ""}
             </div>
           </div>
@@ -248,8 +251,8 @@ export default function TemplatesPage() {
       }
       intro={
         <>
-          A template bundles what a product type collects: which attributes, whether variants have a size and/or colour, and which size
-          guide applies. Several product types can share one template.
+          <UiText>A template bundles what a product type collects: which attributes, whether variants have a size and/or colour, and which size
+          guide applies. Several product types can share one template.</UiText>
         </>
       }
       footnote={!canManage && "Only the store owner can change catalog setup."}
@@ -268,8 +271,8 @@ export default function TemplatesPage() {
         rowActions={canManage ? rowActions : undefined}
       />
 
-      <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Add template" : `Edit ${editing ? editing.name : ""}`} widthClassName="max-w-3xl">
-        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
+      <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Add template" : fill(say("Edit {name}"), { name: editing?.name ?? "" })} widthClassName="max-w-3xl">
+        {error && <p className="mb-3 text-sm text-danger-fg"><UiText>{error}</UiText></p>}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -303,7 +306,7 @@ export default function TemplatesPage() {
                 <Select id="tpl-sg-mode" value={draft.sizeGuideMode} onChange={(e) => setDraft({ ...draft, sizeGuideMode: e.target.value as SizeGuideMode })}>
                   {(Object.keys(SIZE_GUIDE_MODE_LABELS) as SizeGuideMode[]).map((m) => (
                     <option key={m} value={m}>
-                      {SIZE_GUIDE_MODE_LABELS[m]}
+                      {say(SIZE_GUIDE_MODE_LABELS[m])}
                     </option>
                   ))}
                 </Select>
@@ -312,11 +315,11 @@ export default function TemplatesPage() {
                 <div>
                   <Label htmlFor="tpl-sg-preset">Size guide</Label>
                   <Select id="tpl-sg-preset" value={draft.sizeGuidePresetId} onChange={(e) => setDraft({ ...draft, sizeGuidePresetId: e.target.value })}>
-                    <option value="">Generic apparel chart</option>
+                    <option value=""><UiText>Generic apparel chart</UiText></option>
                     {usableGuides.map((g) => (
                       <option key={g.id} value={g.id}>
                         {g.name}
-                        {g.isArchived ? " (archived)" : ""}
+                        {g.isArchived ? ` (${say("archived")})` : ""}
                       </option>
                     ))}
                   </Select>
@@ -326,12 +329,12 @@ export default function TemplatesPage() {
           </FormSection>
 
           <FormSection title="Care guide" description="Products of this type show this care guide unless they pick another or write their own.">
-            <Select value={draft.carePresetId} onChange={(e) => setDraft({ ...draft, carePresetId: e.target.value })} aria-label="Default care guide">
-              <option value="">No default care guide</option>
+            <Select value={draft.carePresetId} onChange={(e) => setDraft({ ...draft, carePresetId: e.target.value })} aria-label={say("Default care guide")}>
+              <option value=""><UiText>No default care guide</UiText></option>
               {usableCare.map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.name}
-                  {g.isArchived ? " (archived)" : ""}
+                  {g.isArchived ? ` (${say("archived")})` : ""}
                 </option>
               ))}
             </Select>
@@ -349,11 +352,11 @@ export default function TemplatesPage() {
                     onChange={(e) =>
                       setDraft((d) => ({ ...d, requiredChecks: e.target.checked ? [...d.requiredChecks, c.key] : d.requiredChecks.filter((k) => k !== c.key) }))
                     }
-                    aria-label={`Require ${c.label}`}
+                    aria-label={fill(say("Require {name}"), { name: say(c.label) })}
                   />
                   <span>
-                    {c.label}
-                    <span className="block text-xs text-fg-subtle">{c.hint}</span>
+                    {say(c.label)}
+                    <span className="block text-xs text-fg-subtle"><UiText>{c.hint}</UiText></span>
                   </span>
                 </label>
               ))}
@@ -373,7 +376,7 @@ export default function TemplatesPage() {
           </FormSection>
 
           <FormSection title="Attributes" description="The fields products of this type collect, in display order.">
-            {draft.attributes.length === 0 && <p className="text-sm text-fg-subtle">No attributes yet — add one below.</p>}
+            {draft.attributes.length === 0 && <p className="text-sm text-fg-subtle"><UiText>No attributes yet — add one below.</UiText></p>}
             <div className="space-y-2">
               {draft.attributes.map((a, i) => {
                 const def = defById.get(a.definitionId);
@@ -381,18 +384,18 @@ export default function TemplatesPage() {
                   <div key={a.definitionId} className="ui-inset p-3">
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <span className="text-sm font-medium text-fg">{def?.label ?? "Unknown attribute"}</span>
-                        {def && <span className="ml-2 text-xs text-fg-subtle">{ATTRIBUTE_DATA_TYPE_LABELS[def.dataType]}</span>}
-                        {def?.isArchived && <Badge className="ml-2">Archived</Badge>}
+                        <span className="text-sm font-medium text-fg"><UiText>{def?.label ?? "Unknown attribute"}</UiText></span>
+                        {def && <span className="ml-2 text-xs text-fg-subtle">{say(ATTRIBUTE_DATA_TYPE_LABELS[def.dataType])}</span>}
+                        {def?.isArchived && <Badge className="ml-2"><UiText>Archived</UiText></Badge>}
                       </div>
                       <div className="flex items-center gap-4 pr-2">
-                        <button type="button" onClick={() => moveAttr(i, -1)} disabled={i === 0} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg disabled:opacity-30")} aria-label={`Move ${def?.label} up`}>
+                        <button type="button" onClick={() => moveAttr(i, -1)} disabled={i === 0} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg disabled:opacity-30")} aria-label={fill(say("Move {name} up"), { name: def?.label ?? "" })}>
                           <ArrowUp size={15} />
                         </button>
-                        <button type="button" onClick={() => moveAttr(i, 1)} disabled={i === draft.attributes.length - 1} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg disabled:opacity-30")} aria-label={`Move ${def?.label} down`}>
+                        <button type="button" onClick={() => moveAttr(i, 1)} disabled={i === draft.attributes.length - 1} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg disabled:opacity-30")} aria-label={fill(say("Move {name} down"), { name: def?.label ?? "" })}>
                           <ArrowDown size={15} />
                         </button>
-                        <button type="button" onClick={() => setDraft((d) => ({ ...d, attributes: d.attributes.filter((_, ai) => ai !== i) }))} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-danger-fg")} aria-label={`Remove ${def?.label}`}>
+                        <button type="button" onClick={() => setDraft((d) => ({ ...d, attributes: d.attributes.filter((_, ai) => ai !== i) }))} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-danger-fg")} aria-label={fill(say("Remove {name}"), { name: def?.label ?? "" })}>
                           <X size={15} />
                         </button>
                       </div>
@@ -400,8 +403,8 @@ export default function TemplatesPage() {
                     <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div>
                         <Label className="text-xs">Shown on product page under</Label>
-                        <Select value={a.specGroupId} onChange={(e) => patchAttr(i, { specGroupId: e.target.value })} aria-label={`${def?.label} spec group`}>
-                          <option value="">Specifications (default)</option>
+                        <Select value={a.specGroupId} onChange={(e) => patchAttr(i, { specGroupId: e.target.value })} aria-label={fill(say("{name} spec group"), { name: def?.label ?? "" })}>
+                          <option value=""><UiText>Specifications (default)</UiText></option>
                           {specGroups.map((g) => (
                             <option key={g.id} value={g.id}>
                               {g.name}
@@ -411,17 +414,17 @@ export default function TemplatesPage() {
                       </div>
                       <div>
                         <Label className="text-xs">Placeholder for this template</Label>
-                        <Input value={a.placeholder} onChange={(e) => patchAttr(i, { placeholder: e.target.value })} aria-label={`${def?.label} placeholder`} />
+                        <Input value={a.placeholder} onChange={(e) => patchAttr(i, { placeholder: e.target.value })} aria-label={fill(say("{name} placeholder"), { name: def?.label ?? "" })} />
                       </div>
                     </div>
                     <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-fg">
                       <label className="flex items-center gap-2">
                         <Checkbox checked={a.required} onChange={(e) => patchAttr(i, { required: e.target.checked })} />
-                        Required
+                        <UiText>Required</UiText>
                       </label>
                       <label className="flex items-center gap-2">
                         <Checkbox checked={a.showOnStorefront} onChange={(e) => patchAttr(i, { showOnStorefront: e.target.checked })} />
-                        Show on product page
+                        <UiText>Show on product page</UiText>
                       </label>
                     </div>
                   </div>
@@ -429,11 +432,11 @@ export default function TemplatesPage() {
               })}
             </div>
             <div className="flex gap-2">
-              <Select value={toAdd} onChange={(e) => setToAdd(e.target.value)} aria-label="Field to add">
-                <option value="">Add an attribute…</option>
+              <Select value={toAdd} onChange={(e) => setToAdd(e.target.value)} aria-label={say("Field to add")}>
+                <option value=""><UiText>Add an attribute…</UiText></option>
                 {addable.map((d) => (
                   <option key={d.id} value={d.id}>
-                    {d.label} ({ATTRIBUTE_DATA_TYPE_LABELS[d.dataType]})
+                    {d.label} ({say(ATTRIBUTE_DATA_TYPE_LABELS[d.dataType])})
                   </option>
                 ))}
               </Select>
@@ -454,7 +457,7 @@ export default function TemplatesPage() {
           {editing !== "new" && (
             <label className="flex items-center gap-2 text-sm text-fg">
               <Checkbox checked={draft.isArchived} onChange={(e) => setDraft({ ...draft, isArchived: e.target.checked })} />
-              Archived — can&rsquo;t be chosen for new product types
+              <UiText>Archived — can&rsquo;t be chosen for new product types</UiText>
             </label>
           )}
 

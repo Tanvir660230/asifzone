@@ -3,6 +3,7 @@
 import { AudioLines, CloudOff, Volume2, VolumeX } from "lucide-react";
 import type { ParcelScanKind } from "@clothing-brand/shared";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 /**
  * The scanner's status strip, the same in both modes: whether the scanner can type into the scan box right now, the last
@@ -41,19 +42,19 @@ export function ScannerBar({
       >
         {!online ? (
           <>
-            <CloudOff size={13} aria-hidden="true" /> Offline
+            <CloudOff size={13} aria-hidden="true" /> <UiText>Offline</UiText>
           </>
         ) : (
           <>
             <span className={cn("h-2 w-2 rounded-full", ready ? "bg-success-solid" : "bg-warning-solid")} aria-hidden="true" />
-            {ready ? "Scanner ready" : "Tap the scan box to scan"}
+            <UiText>{ready ? "Scanner ready" : "Tap the scan box to scan"}</UiText>
           </>
         )}
       </span>
 
       {lastCode && (
         <span className="min-w-0 max-w-full truncate text-xs text-fg-muted" title={lastCode}>
-          Last: <span className="font-mono text-fg">{lastCode.length > 40 ? `${lastCode.slice(0, 40)}…` : lastCode}</span>
+          <UiText>Last:</UiText> <span className="font-mono text-fg">{lastCode.length > 40 ? `${lastCode.slice(0, 40)}…` : lastCode}</span>
         </span>
       )}
       </div>
@@ -71,7 +72,7 @@ export function ScannerBar({
             data-testid="scanner-voice"
           >
             <AudioLines size={15} aria-hidden="true" />
-            Voice {voice ? "on" : "off"}
+            <UiText>{voice ? "Voice on" : "Voice off"}</UiText>
           </button>
         )}
         <button
@@ -82,7 +83,7 @@ export function ScannerBar({
           data-testid="scanner-sound"
         >
           {sound ? <Volume2 size={15} aria-hidden="true" /> : <VolumeX size={15} aria-hidden="true" />}
-          Sound {sound ? "on" : "off"}
+          <UiText>{sound ? "Sound on" : "Sound off"}</UiText>
         </button>
       </div>
     </div>

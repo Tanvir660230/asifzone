@@ -23,12 +23,13 @@ import { useCapabilities } from "@/hooks/use-capability";
 import { getErrorMessage } from "@/lib/api-client";
 import * as financeApi from "@/lib/api/finance";
 import type { AttendanceDay, AttendanceStatus, PayrollRule } from "@/lib/api/finance";
+import { UiText } from "@/components/ui/ui-text";
 
 const todayKey = () => new Date().toLocaleDateString("en-CA");
 const shift = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 const dayLabel = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 type Mark = AttendanceStatus | "NONE";
-const MARKS: Array<{ value: Mark; label: string }> = [{ value: "PRESENT", label: "Present" }, { value: "ABSENT", label: "Absent" }, { value: "LEAVE", label: "Leave" }, { value: "UNPAID_LEAVE", label: "Unpaid" }];
+const MARKS: Array<{ value: Mark; label: string }> = [{ value: "PRESENT", label: "Present" }, { value: "ABSENT", label: "Absent" }, { value: "LEAVE", label: "Leave" }, { value: "UNPAID_LEAVE", label: "No pay" }];
 
 /**
  * Staff › Attendance (human-use track step 4): one day, everyone who works that day, one tap each — saved as it is
@@ -74,7 +75,7 @@ export default function AttendancePage() {
       title="Attendance"
       description="Mark each person once a day. It is saved as you tap."
       className="space-y-6 max-sm:space-y-4"
-      action={<Link href="/admin/finance/payroll?view=employees" className={buttonVariants({ variant: "outline", size: "sm" })}>Staff list</Link>}
+      action={<Link href="/admin/finance/payroll?view=employees" className={buttonVariants({ variant: "outline", size: "sm" })}><UiText>Staff list</UiText></Link>}
     >
       <div className="flex flex-wrap items-center gap-2">
         <IconButton aria-label="The day before" variant="outline" onClick={() => setDate(shift(date, -1))}><ChevronLeft className="h-4 w-4" aria-hidden="true" /></IconButton>
@@ -89,13 +90,13 @@ export default function AttendancePage() {
       <section className="space-y-3" aria-label={dayLabel(date)}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="ui-subheading">{dayLabel(date)}</h2>
-          {live && t && t.people > 0 && <p className="text-sm text-fg-muted" data-testid="attendance-totals">{live.present} present · {live.absent} absent · {live.leave} on leave{live.unmarked ? ` · ${live.unmarked} not marked` : ""}</p>}
+          {live && t && t.people > 0 && <p className="text-sm text-fg-muted" data-testid="attendance-totals"><UiText>{live.present} present · {live.absent} absent · {live.leave} on leave{live.unmarked ? ` · ${live.unmarked} not marked` : ""}</UiText></p>}
         </div>
-        {d?.locked && <Alert variant="info" title={`${payMonthLabel(month)} is closed`}>Pay for this month is posted ({d.locked}), so its attendance can no longer change.</Alert>}
+        {d?.locked && <Alert variant="info" title={`${payMonthLabel(month)} is closed`}><UiText>Pay for this month is posted ({d.locked}), so its attendance can no longer change.</UiText></Alert>}
         {day.isLoading ? (
           <Skeleton className="h-56 w-full rounded-xl" />
         ) : day.isError || !d ? (
-          <Alert variant="danger" title="The day couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => void day.refetch()}>Retry</Button>}>{getErrorMessage(day.error, "")}</Alert>
+          <Alert variant="danger" loadFailed title="The day couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => void day.refetch()}>Retry</Button>}>{getErrorMessage(day.error, "")}</Alert>
         ) : d.people.length ? (
           <Card className="divide-y divide-line p-0">
             {d.people.map((p) => (
@@ -114,16 +115,16 @@ export default function AttendancePage() {
             ))}
           </Card>
         ) : (
-          <EmptyState icon={CalendarCheck} title="Nobody works on this day" description="Add your staff first, with the day each of them joined." action={<Link href="/admin/finance/payroll?view=employees" className={buttonVariants({ size: "sm" })}>Open the staff list</Link>} />
+          <EmptyState icon={CalendarCheck} title="Nobody works on this day" description="Add your staff first, with the day each of them joined." action={<Link href="/admin/finance/payroll?view=employees" className={buttonVariants({ size: "sm" })}><UiText>Open the staff list</UiText></Link>} />
         )}
       </section>
 
       <section className="space-y-3" aria-label="The month so far">
-        <h2 className="ui-subheading">{payMonthLabel(month)} so far</h2>
+        <h2 className="ui-subheading"><UiText>{payMonthLabel(month)} so far</UiText></h2>
         {summary.isLoading ? (
           <Skeleton className="h-40 w-full rounded-xl" />
         ) : summary.isError || !summary.data ? (
-          <Alert variant="danger" title="The month couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => void summary.refetch()}>Retry</Button>}>{getErrorMessage(summary.error, "")}</Alert>
+          <Alert variant="danger" loadFailed title="The month couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => void summary.refetch()}>Retry</Button>}>{getErrorMessage(summary.error, "")}</Alert>
         ) : summary.data.people.length ? (
           <Card className="overflow-hidden p-0">
             <HScrollShadow>
@@ -146,14 +147,14 @@ export default function AttendancePage() {
             </HScrollShadow>
           </Card>
         ) : (
-          <p className="text-sm text-fg-muted">Nobody worked in this month.</p>
+          <p className="text-sm text-fg-muted"><UiText>Nobody worked in this month.</UiText></p>
         )}
       </section>
 
       <section className="space-y-3" aria-label="Rules" data-testid="attendance-rules">
         <div>
-          <h2 className="ui-subheading">Which days are not paid</h2>
-          <p className="text-sm text-fg-muted">Your store&apos;s own rule. It is used when a month&apos;s pay run is started: days paid = days worked here − days not paid.</p>
+          <h2 className="ui-subheading"><UiText>Which days are not paid</UiText></h2>
+          <p className="text-sm text-fg-muted"><UiText>Your store&apos;s own rule. It is used when a month&apos;s pay run is started: days paid = days worked here − days not paid.</UiText></p>
         </div>
         <Card className="divide-y divide-line p-0 text-sm">
           <RuleRow label="An unpaid leave day is not paid" checked={(d?.rule ?? summary.data?.rule)?.unpaidLeaveCutsPay ?? true} disabled={rule.isPending || (!d && !summary.data)} onChange={(v) => rule.mutate({ unpaidLeaveCutsPay: v })} />
@@ -167,7 +168,7 @@ export default function AttendancePage() {
 function RuleRow({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled: boolean; onChange: (v: boolean) => void }) {
   return (
     <div className="flex items-center justify-between gap-4 px-4 py-3">
-      <span className="min-w-0 text-fg">{label}</span>
+      <span className="min-w-0 text-fg"><UiText>{label}</UiText></span>
       <Switch aria-label={label} checked={checked} disabled={disabled} onChange={onChange} />
     </div>
   );

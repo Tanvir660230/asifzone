@@ -8,6 +8,7 @@ import { useSoftphone } from "@/components/admin/softphone/softphone-provider";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { dialledAt, rememberInRun } from "./calling-run";
+import { UiText } from "@/components/ui/ui-text";
 
 /** Small pieces calling mode's two queues share. */
 
@@ -35,7 +36,7 @@ export function DoneFlash({ flash }: { flash: Flash }) {
         >
           <Check size={30} strokeWidth={2.5} aria-hidden="true" />
         </span>
-        <p className="text-lg font-semibold tracking-tight text-fg">{flash.title}</p>
+        <p className="text-lg font-semibold tracking-tight text-fg"><UiText>{flash.title}</UiText></p>
         {flash.detail && <p className="text-sm text-fg-muted">{flash.detail}</p>}
       </div>
     </div>
@@ -69,7 +70,7 @@ export function AutoDialSwitch({ on, onChange }: { on: boolean; onChange: (on: b
   return (
     <label className="flex min-h-[40px] cursor-pointer items-center gap-2 text-sm text-fg">
       <Switch checked={on} onChange={onChange} aria-label="Dial by itself" />
-      <span className="max-sm:sr-only">Dial by itself</span>
+      <span className="max-sm:sr-only"><UiText>Dial by itself</UiText></span>
     </label>
   );
 }
