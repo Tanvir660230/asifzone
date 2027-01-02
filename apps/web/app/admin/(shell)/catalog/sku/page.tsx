@@ -16,15 +16,18 @@ import { ListPage } from "@/components/admin/patterns/list-page";
 import { useCanManageCatalog } from "@/hooks/use-can-manage-catalog";
 import * as catalogApi from "@/lib/api/catalog";
 import { describeApiError } from "@/lib/api-client";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 function TypeCodeRow({ type, canManage, onSaved }: { type: catalogApi.ManagedType; canManage: boolean; onSaved: () => void }) {
+  const say = useUiWords();
   const [value, setValue] = useState(type.skuCode ?? "");
   useEffect(() => setValue(type.skuCode ?? ""), [type.skuCode]);
 
   const save = useMutation({
     mutationFn: () => catalogApi.updateType(type.id, { skuCode: value }),
     onSuccess: () => {
-      toast.success(`SKU code saved for ${type.name}`);
+      toast.success(fill(say("SKU code saved for {name}"), { name: type.name }));
       onSaved();
     },
     onError: (err) => {
@@ -45,7 +48,7 @@ function TypeCodeRow({ type, canManage, onSaved }: { type: catalogApi.ManagedTyp
           disabled={!canManage}
           maxLength={6}
           className="h-8 w-28 font-mono text-xs"
-          aria-label={`SKU code for ${type.name}`}
+          aria-label={fill(say("SKU code for {name}"), { name: type.name })}
         />
       </TableCell>
     </TableRow>
@@ -53,6 +56,7 @@ function TypeCodeRow({ type, canManage, onSaved }: { type: catalogApi.ManagedTyp
 }
 
 export default function SkuSettingsPage() {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const canManage = useCanManageCatalog();
   const { data } = useQuery({ queryKey: ["catalog-sku-settings"], queryFn: catalogApi.getSkuSettings });
@@ -84,8 +88,10 @@ export default function SkuSettingsPage() {
   return (
     <ListPage title="SKUs">
       <p data-page-intro="" className="mb-4 text-sm text-fg-muted">
-        SKUs are generated from a pattern when you click <strong>Generate</strong> next to a variant&rsquo;s SKU. Numbers are counted per product type and never
+        <UiText>
+        SKUs are generated from a pattern when you click <strong><UiText>Generate</UiText></strong> next to a variant&rsquo;s SKU. Numbers are counted per product type and never
         reused, so two products can&rsquo;t end up with the same SKU. Existing SKUs are never changed.
+        </UiText>
       </p>
 
       <div className="space-y-8 max-sm:space-y-4">
@@ -98,14 +104,14 @@ export default function SkuSettingsPage() {
             <div>
               <Label htmlFor="sku-pattern">Pattern</Label>
               <Input id="sku-pattern" value={pattern} onChange={(e) => setPattern(e.target.value)} disabled={!canManage} className="font-mono" aria-invalid={Boolean(patternError)} />
-              {patternError && <p className="ui-field-error">{patternError}</p>}
+              {patternError && <p className="ui-field-error"><UiText>{patternError}</UiText></p>}
             </div>
           </div>
 
           {canManage && (
-            <div className="flex flex-wrap gap-1.5" aria-label="Insert a token">
+            <div className="flex flex-wrap gap-1.5" aria-label={say("Insert a token")}>
               {SKU_TOKEN_HELP.map((t) => (
-                <button key={t.token} type="button" title={t.meaning} onClick={() => setPattern((p) => `${p}${p && !p.endsWith("-") ? "-" : ""}${t.token}`)} className="rounded-full border border-line px-2.5 py-0.5 font-mono text-xs text-fg-muted hover:border-line-strong hover:text-fg">
+                <button key={t.token} type="button" title={say(t.meaning)} onClick={() => setPattern((p) => `${p}${p && !p.endsWith("-") ? "-" : ""}${t.token}`)} className="rounded-full border border-line px-2.5 py-0.5 font-mono text-xs text-fg-muted hover:border-line-strong hover:text-fg">
                   {t.token}
                 </button>
               ))}
@@ -121,7 +127,7 @@ export default function SkuSettingsPage() {
           </ul>
 
           <div className="ui-card p-3" data-testid="sku-example">
-            <p className="mb-1 text-xs font-medium text-fg-muted">Examples</p>
+            <p className="mb-1 text-xs font-medium text-fg-muted"><UiText>Examples</UiText></p>
             {example ? (
               <p className="font-mono text-sm text-fg">
                 {example} <span className="text-line-strong">·</span> {example2}
@@ -136,13 +142,13 @@ export default function SkuSettingsPage() {
               {save.isPending ? "Saving…" : "Save"}
             </Button>
           ) : (
-            <p className="text-xs text-fg-subtle">Only the store owner can change the SKU pattern.</p>
+            <p className="text-xs text-fg-subtle"><UiText>Only the store owner can change the SKU pattern.</UiText></p>
           )}
         </FormSection>
 
         <FormSection title="SKU code per product type" description="Used by {TYPE}. Leave blank to use the first three letters of the type's name (shown greyed).">
           <TableContainer>
-            <Table aria-label="SKU code per product type">
+            <Table aria-label={say("SKU code per product type")}>
               <TableHead>
                 <tr>
                   <TableHeaderCell>Product type</TableHeaderCell>

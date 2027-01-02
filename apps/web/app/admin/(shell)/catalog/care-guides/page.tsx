@@ -18,6 +18,8 @@ import * as catalogApi from "@/lib/api/catalog";
 import { describeApiError } from "@/lib/api-client";
 import { cn, ICON_BUTTON_HIT } from "@/lib/utils";
 import { countLabel } from "@/lib/format";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { fill } from "@/lib/ui-words";
 
 interface Draft {
   name: string;
@@ -28,6 +30,7 @@ interface Draft {
 const parseSteps = (text: string) => text.split("\n").map((s) => s.trim()).filter(Boolean);
 
 export default function CareGuidesPage() {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const canManage = useCanManageCatalog();
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
@@ -75,8 +78,8 @@ export default function CareGuidesPage() {
 
   async function handleDelete(g: catalogApi.CareGuideRow) {
     const uses = g.templateCount + g.productCount;
-    const note = uses > 0 ? ` It is used by ${countLabel(g.templateCount, "template")} and ${countLabel(g.productCount, "product")}, which will fall back to no care guide.` : "";
-    if (!(await confirm(`Delete the "${g.name}" care guide?${note}`))) return;
+    const note = uses > 0 ? ` ${say(`It is used by ${countLabel(g.templateCount, "template")} and ${countLabel(g.productCount, "product")}, which will fall back to no care guide.`)}` : "";
+    if (!(await confirm(fill(say("Delete “{name}”?"), { name: g.name }) + note))) return;
     await run(() => catalogApi.deleteCareGuide(g.id), "Care guide deleted");
   }
 
@@ -93,11 +96,11 @@ export default function CareGuidesPage() {
     >
 
       <p className="mb-4 text-sm text-fg-muted">
-        Reusable care instructions (&ldquo;Cotton care&rdquo;, &ldquo;Leather care&rdquo;). Set a default on a template, choose another per
-        product, or let a product write its own. Editing a guide updates every product that uses it.
+        <UiText>Reusable care instructions (&ldquo;Cotton care&rdquo;, &ldquo;Leather care&rdquo;). Set a default on a template, choose another per
+        product, or let a product write its own. Editing a guide updates every product that uses it.</UiText>
       </p>
 
-      {isLoading && <p className="text-fg-subtle">Loading…</p>}
+      {isLoading && <p className="text-fg-subtle"><UiText>Loading…</UiText></p>}
       {data && guides.length === 0 && <EmptyState icon={Droplets} title="No care guides yet" description="Create one, then attach it to a template or a product." />}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -106,28 +109,28 @@ export default function CareGuidesPage() {
             <div className="mb-2 flex items-start justify-between gap-2">
               <div>
                 <h3 className="font-medium text-fg">
-                  {g.name} {g.isArchived && <Badge>Archived</Badge>}
+                  {g.name} {g.isArchived && <Badge><UiText>Archived</UiText></Badge>}
                 </h3>
                 <p className="text-xs text-fg-subtle">
-                  {g.steps.length} step{g.steps.length === 1 ? "" : "s"} · {g.templateCount} template{g.templateCount === 1 ? "" : "s"} · {g.productCount} product{g.productCount === 1 ? "" : "s"}
+                  <UiText>{g.steps.length} step{g.steps.length === 1 ? "" : "s"} · {g.templateCount} template{g.templateCount === 1 ? "" : "s"} · {g.productCount} product{g.productCount === 1 ? "" : "s"}</UiText>
                 </p>
               </div>
               {canManage && (
                 <div className="flex shrink-0 items-center gap-4 pr-2">
-                  <button onClick={() => openEditor(g)} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg")} aria-label={`Edit ${g.name}`}>
+                  <button onClick={() => openEditor(g)} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg")} aria-label={fill(say("Edit {name}"), { name: g.name })}>
                     <Pencil size={16} />
                   </button>
-                  <button onClick={() => run(() => catalogApi.duplicateCareGuide(g.id), "Care guide duplicated")} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg")} aria-label={`Duplicate ${g.name}`}>
+                  <button onClick={() => run(() => catalogApi.duplicateCareGuide(g.id), "Care guide duplicated")} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg")} aria-label={fill(say("Duplicate {name}"), { name: g.name })}>
                     <Copy size={16} />
                   </button>
                   <button
                     onClick={() => run(() => catalogApi.archiveCareGuide(g.id, !g.isArchived), g.isArchived ? "Care guide restored" : "Care guide archived")}
                     className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg")}
-                    aria-label={g.isArchived ? `Restore ${g.name}` : `Archive ${g.name}`}
+                    aria-label={g.isArchived ? fill(say("Restore {name}"), { name: g.name }) : fill(say("Archive {name}"), { name: g.name })}
                   >
                     {g.isArchived ? <ArchiveRestore size={16} /> : <Archive size={16} />}
                   </button>
-                  <button onClick={() => handleDelete(g)} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-danger-fg")} aria-label={`Delete ${g.name}`}>
+                  <button onClick={() => handleDelete(g)} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-danger-fg")} aria-label={fill(say("Delete {name}"), { name: g.name })}>
                     <Trash2 size={16} />
                   </button>
                 </div>
@@ -138,14 +141,14 @@ export default function CareGuidesPage() {
                 <li key={i}>{s}</li>
               ))}
             </ol>
-            {g.steps.length > 5 && <p className="mt-1 text-xs text-fg-subtle">+ {g.steps.length - 5} more</p>}
+            {g.steps.length > 5 && <p className="mt-1 text-xs text-fg-subtle"><UiText>+ {g.steps.length - 5} more</UiText></p>}
           </div>
         ))}
       </div>
-      {!canManage && <p className="mt-3 text-xs text-fg-subtle">Only the store owner can change catalog setup.</p>}
+      {!canManage && <p className="mt-3 text-xs text-fg-subtle"><UiText>Only the store owner can change catalog setup.</UiText></p>}
 
-      <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Add care guide" : `Edit ${editing ? editing.name : ""}`} widthClassName="max-w-xl">
-        {error && <p className="mb-3 text-sm text-danger-fg">{error}</p>}
+      <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Add care guide" : fill(say("Edit {name}"), { name: editing?.name ?? "" })} widthClassName="max-w-xl">
+        {error && <p className="mb-3 text-sm text-danger-fg"><UiText>{error}</UiText></p>}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -165,7 +168,7 @@ export default function CareGuidesPage() {
           <div>
             <Label htmlFor="care-steps">Care steps (one per line)</Label>
             <Textarea id="care-steps" rows={7} value={draft.stepsText} onChange={(e) => setDraft({ ...draft, stepsText: e.target.value })} placeholder={"Machine wash cold\nDo not bleach\nTumble dry low\nIron on low heat"} />
-            <p className="mt-1 text-xs text-fg-subtle">{countLabel(parseSteps(draft.stepsText).length, "step")}. Shown to customers as a list, in this order.</p>
+            <p className="mt-1 text-xs text-fg-subtle"><UiText>{countLabel(parseSteps(draft.stepsText).length, "step")}. Shown to customers as a list, in this order.</UiText></p>
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={() => setEditing(null)}>

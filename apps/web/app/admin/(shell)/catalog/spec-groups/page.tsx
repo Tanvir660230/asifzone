@@ -15,8 +15,12 @@ import { describeApiError } from "@/lib/api-client";
 import { cn, ICON_BUTTON_HIT } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/empty-state";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
+import { countLabel } from "@/lib/format";
+import { fill } from "@/lib/ui-words";
 
 export default function SpecGroupsPage() {
+  const say = useUiWords();
   const queryClient = useQueryClient();
   const canManage = useCanManageCatalog();
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
@@ -53,8 +57,8 @@ export default function SpecGroupsPage() {
   });
 
   async function handleDelete(g: catalogApi.SpecGroupRow) {
-    const note = g.usageCount > 0 ? ` ${g.usageCount} attribute${g.usageCount === 1 ? "" : "s"} in templates will move to "Specifications".` : "";
-    if (!(await confirm(`Delete the "${g.name}" spec group?${note}`))) return;
+    const note = g.usageCount > 0 ? ` ${say(`${countLabel(g.usageCount, "field")} in templates will move to “Specifications”.`)}` : "";
+    if (!(await confirm(fill(say("Delete “{name}”?"), { name: g.name }) + note))) return;
     try {
       await catalogApi.deleteSpecGroup(g.id);
       refresh();
@@ -67,8 +71,8 @@ export default function SpecGroupsPage() {
   return (
     <ListPage title="Spec groups">
       <p data-page-intro="" className="mb-4 text-sm text-fg-muted">
-        A spec group is a titled block on the product page (&ldquo;Watch Details&rdquo;, &ldquo;Warranty &amp; Support&rdquo;). In a template you
-        choose which attributes appear in which group.
+        <UiText>A spec group is a titled block on the product page (&ldquo;Watch Details&rdquo;, &ldquo;Warranty &amp; Support&rdquo;). In a template you
+        choose which attributes appear in which group.</UiText>
       </p>
 
       {canManage && (
@@ -79,7 +83,7 @@ export default function SpecGroupsPage() {
           }}
           className="mb-4 flex max-w-md gap-2"
         >
-          <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="New spec group name" aria-label="New spec group name" />
+          <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="New spec group name" aria-label={say("New spec group name")} />
           <Button type="submit" variant="brass" size="sm" disabled={!newName.trim() || createMutation.isPending}>
             <Plus size={16} /> Add
           </Button>
@@ -106,11 +110,11 @@ export default function SpecGroupsPage() {
                   if (renaming.name.trim()) renameMutation.mutate(renaming);
                 }}
               >
-                <Input value={renaming.name} onChange={(e) => setRenaming({ ...renaming, name: e.target.value })} autoFocus aria-label="Spec group name" />
-                <button type="submit" className={cn(ICON_BUTTON_HIT, "text-success-fg")} aria-label="Save name">
+                <Input value={renaming.name} onChange={(e) => setRenaming({ ...renaming, name: e.target.value })} autoFocus aria-label={say("Spec group name")} />
+                <button type="submit" className={cn(ICON_BUTTON_HIT, "text-success-fg")} aria-label={say("Save name")}>
                   <Check size={16} />
                 </button>
-                <button type="button" onClick={() => setRenaming(null)} className={cn(ICON_BUTTON_HIT, "text-fg-muted")} aria-label="Cancel">
+                <button type="button" onClick={() => setRenaming(null)} className={cn(ICON_BUTTON_HIT, "text-fg-muted")} aria-label={say("Cancel")}>
                   <X size={16} />
                 </button>
               </form>
@@ -119,15 +123,15 @@ export default function SpecGroupsPage() {
                 <div>
                   <span className="font-medium text-fg">{g.name}</span>
                   <span className="ml-2 text-xs text-fg-subtle">
-                    {g.usageCount} attribute{g.usageCount === 1 ? "" : "s"}
+                    <UiText>{g.usageCount} attribute{g.usageCount === 1 ? "" : "s"}</UiText>
                   </span>
                 </div>
                 {canManage && (
                   <div className="flex gap-4">
-                    <button onClick={() => setRenaming({ id: g.id, name: g.name })} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg")} aria-label={`Rename ${g.name}`}>
+                    <button onClick={() => setRenaming({ id: g.id, name: g.name })} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-fg")} aria-label={fill(say("Rename {name}"), { name: g.name })}>
                       <Pencil size={16} />
                     </button>
-                    <button onClick={() => handleDelete(g)} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-danger-fg")} aria-label={`Delete ${g.name}`}>
+                    <button onClick={() => handleDelete(g)} className={cn(ICON_BUTTON_HIT, "text-fg-muted hover:text-danger-fg")} aria-label={fill(say("Delete {name}"), { name: g.name })}>
                       <Trash2 size={16} />
                     </button>
                   </div>
@@ -137,7 +141,7 @@ export default function SpecGroupsPage() {
           </div>
         ))}
       </div>
-      {!canManage && <p className="mt-3 text-xs text-fg-subtle">Only the store owner can change catalog setup.</p>}
+      {!canManage && <p className="mt-3 text-xs text-fg-subtle"><UiText>Only the store owner can change catalog setup.</UiText></p>}
       {confirmDialog}
     </ListPage>
   );

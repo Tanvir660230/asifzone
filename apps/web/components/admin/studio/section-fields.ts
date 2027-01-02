@@ -286,7 +286,7 @@ export const SECTION_FIELDS: Record<HomepageSectionType, SectionFields> = {
       { key: "heading", label: "Heading", kind: "text", max: 200, placeholder: "What We Stand For" },
       {
         key: "items",
-        label: "Values",
+        label: "Our values",
         kind: "items",
         itemLabel: "value",
         min: 1,
