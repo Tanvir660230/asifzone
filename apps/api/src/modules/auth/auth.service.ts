@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
 import { googleOAuthClient } from "../../lib/google-oauth";
-import { ADMIN_ROLES, permissionsForAdmin, permissionsForRole, type AdminLoginInput, type AdminRoleName, type AdminPhoneLineInput, type CreateAdminInviteInput, type UpdateAdminInput } from "@clothing-brand/shared";
+import { ADMIN_ROLES, adminLanguageOf, permissionsForAdmin, permissionsForRole, type AdminLoginInput, type AdminRoleName, type AdminPhoneLineInput, type CreateAdminInviteInput, type UpdateAdminInput } from "@clothing-brand/shared";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../lib/app-error";
@@ -37,10 +37,10 @@ const withOwnRole = { ownRole: PERMISSION_FIELDS.ownRole } as const;
 /** What the admin console learns about the signed-in admin: its role and the permissions that role resolves to (Phase
  * 10) — the web decides visibility from `permissions`, never by comparing role strings. */
 function sessionAdmin(admin: Omit<SignInAdmin, "totpEnabledAt"> & { totpEnabledAt?: Date | null }) {
-  return { id: admin.id, name: admin.name, email: admin.email, role: admin.role, ownRole: ownRoleName(admin.ownRole), permissions: permissionsForAdmin(admin), twoStepEnabled: Boolean(admin.totpEnabledAt) };
+  return { id: admin.id, name: admin.name, email: admin.email, role: admin.role, ownRole: ownRoleName(admin.ownRole), permissions: permissionsForAdmin(admin), twoStepEnabled: Boolean(admin.totpEnabledAt), language: adminLanguageOf(admin.language) };
 }
 
-type SignInAdmin = { id: string; name: string; email: string; role: AdminRoleName; ownRole: { id: string; name: string; permissions: string[] } | null; totpEnabledAt: Date | null };
+type SignInAdmin = { id: string; name: string; email: string; role: AdminRoleName; ownRole: { id: string; name: string; permissions: string[] } | null; totpEnabledAt: Date | null; language: string | null };
 
 /** The session for an admin who has passed every step. */
 async function issueSession(admin: SignInAdmin, userAgent?: string) {
@@ -380,7 +380,7 @@ export async function acceptAdminInvite(token: string, password: string) {
   const [admin] = await prisma.$transaction([
     prisma.adminUser.create({
       data: { name: invite.name, email: invite.email, passwordHash, role: invite.role, ownRoleId: invite.ownRoleId },
-      select: { id: true, name: true, email: true, ...PERMISSION_FIELDS },
+      select: { id: true, name: true, email: true, language: true, ...PERMISSION_FIELDS },
     }),
     prisma.adminInvite.update({ where: { id: invite.id }, data: { acceptedAt: new Date() } }),
   ]);

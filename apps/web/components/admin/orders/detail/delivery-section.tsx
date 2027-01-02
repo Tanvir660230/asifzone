@@ -24,6 +24,7 @@ import { AlternateCourierBooking } from "./alternate-courier";
 import { CourierNotePanel } from "./courier-note-panel";
 import { UnitStepper } from "./unit-stepper";
 import type { OrderDetailCommands } from "./use-order-detail-commands";
+import { UiText } from "@/components/ui/ui-text";
 
 const LOSS_REASON = { CANCELLED_POST_BOOKING: "Cancelled after booking", PARTIAL_RETURN: "Partial return" } as const;
 
@@ -58,7 +59,7 @@ function PartialDelivery({ order, detail, canManage }: { order: Order; detail: O
             </div>
             <div className="flex shrink-0 flex-wrap items-center justify-end gap-3">
               <label className="flex items-center gap-1.5 text-xs text-fg-muted">
-                Returned
+                <UiText>Returned</UiText>
                 <Input
                   type="number"
                   min={0}
@@ -180,11 +181,11 @@ function ParcelComingBack({ order, detail, canManage }: { order: Order; detail: 
               {canManage && (
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-fg-muted">
                   <span className="flex items-center gap-2">
-                    <span className="w-[4.5rem] sm:w-auto">Came back</span>
+                    <span className="w-[4.5rem] sm:w-auto"><UiText>Came back</UiText></span>
                     <UnitStepper label={`Units of ${item.productNameSnapshot} that came back`} value={l.back} max={units} onChange={(v) => set(item.id, units, { back: v })} />
                   </span>
                   <span className="flex items-center gap-2">
-                    <span className="w-[4.5rem] sm:w-auto">Damaged</span>
+                    <span className="w-[4.5rem] sm:w-auto"><UiText>Damaged</UiText></span>
                     <UnitStepper label={`Damaged units of ${item.productNameSnapshot}`} value={l.damaged} max={l.back} onChange={(v) => set(item.id, units, { damaged: v })} />
                   </span>
                 </div>
@@ -323,7 +324,7 @@ function ParcelStageLine({ order }: { order: Order }) {
   return (
     <div data-testid="parcel-stage" className={cn("rounded-xl border p-3.5 text-sm", late ? "border-warning-line bg-warning-soft/50" : "border-line-subtle")}>
       <p className="flex flex-wrap items-baseline gap-x-2">
-        <span className="font-medium text-fg">{v.label}</span>
+        <span className="font-medium text-fg"><UiText>{v.label}</UiText></span>
         {v.since && <span className="text-xs text-fg-subtle">{timeAgo(v.since.toISOString())}</span>}
       </p>
       <p className="mt-0.5 text-fg-muted">{v.meaning}</p>
@@ -414,7 +415,7 @@ export function DeliverySection({
               {order.courierTrackingLink && (
                 <Fact label="Tracking page">
                   <a href={order.courierTrackingLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-info-fg hover:underline">
-                    Open <ExternalLink size={12} aria-hidden="true" />
+                    <UiText>Open</UiText> <ExternalLink size={12} aria-hidden="true" />
                   </a>
                 </Fact>
               )}

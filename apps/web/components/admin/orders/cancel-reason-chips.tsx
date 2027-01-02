@@ -3,6 +3,7 @@
 import { cancelNoteFor, pickedCancelReason, type StaffReason } from "@clothing-brand/shared";
 import { useStaffReasons } from "@/hooks/use-staff-reasons";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 /** One tap writes a reason the Cancellations report understands; what staff typed stays after it. */
 export function CancelReasonChips({ note, onChange }: { note: string; onChange: (note: string) => void }) {
@@ -26,7 +27,7 @@ export function CancelReasonChips({ note, onChange }: { note: string; onChange: 
             chosen?.id === r.id ? "border-accent bg-accent text-accent-fg" : "border-line-strong bg-surface text-fg hover:border-accent",
           )}
         >
-          {r.label}
+          <UiText>{r.label}</UiText>
         </button>
       ))}
     </div>

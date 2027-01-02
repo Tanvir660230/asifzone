@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { AlertTriangle, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 import { Button } from "./button";
 
 interface EmptyStateProps {
@@ -36,8 +37,8 @@ export function EmptyState({ icon: Icon, title, description, action, variant = "
         <Icon size={22} aria-hidden="true" />
       </div>
       <div>
-        <p className="font-display text-base tracking-tight text-fg">{title}</p>
-        {description && <p className="mx-auto mt-1 max-w-sm text-sm text-fg-muted">{description}</p>}
+        <p className="font-display text-base tracking-tight text-fg"><UiText>{title}</UiText></p>
+        {description && <p className="mx-auto mt-1 max-w-sm text-sm text-fg-muted"><UiText>{description}</UiText></p>}
       </div>
       {action}
     </div>

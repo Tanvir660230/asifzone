@@ -9,6 +9,7 @@ import type {
   UpdateOwnRoleInput,
   Permission,
   AdminRoleName,
+  AdminLanguage,
 } from "@clothing-brand/shared";
 import { apiFetch } from "./api-client";
 import { clearAdminHint } from "./admin-hint";
@@ -25,6 +26,8 @@ export interface AdminUser {
   permissions: Permission[];
   /** 2-step sign-in is on for this admin (admin audit phase 2). */
   twoStepEnabled?: boolean;
+  /** The language this person reads the console in (docs/ADMIN_LANGUAGE.md). */
+  language?: AdminLanguage;
 }
 
 /** A sign-in either finishes (session cookies set) or, with 2-step sign-in on, waits for the code. */
@@ -108,6 +111,9 @@ export function logoutAllDevices() {
   void clearConsoleCache();
   return apiFetch<void>("/api/auth/logout-all", { method: "POST" });
 }
+
+/** The language of this person's own console; `current-admin` carries it back. */
+export const saveAdminLanguage = (language: AdminLanguage) => apiFetch<{ language: AdminLanguage }>("/api/v1/admin/language", { method: "PUT", body: { language } });
 
 export interface AdminSession {
   id: string;

@@ -48,7 +48,7 @@ Size: S is about one sitting, M a few, L should be split into several PRs.
 | A8 | **Document design** | One layout for invoice, voucher, payslip, receipt and statement: logo, footer note, which parts show, paper size, live preview. Switches, not code | L | **In review**. Left: own fields on the invoice, a payment receipt |
 | A9 | **Rules that do more** | New triggers (stock low, return asked, lead left, payment received), new actions (add a tag, send an SMS, move to a person), and ready-made rules to start from | L | **In review** (payment received, return asked, pieces, tags, SMS). Left: stock low, lead left |
 | A10 | **New order form, your way** | Hide, require or reorder the optional parts of New order, per store | M | After A5 |
-| A11 | **Bangla admin** | A Bangla / English switch per person, starting with the pages staff use daily. Own words for a few terms, such as what each order status is called | L | |
+| A11 | **Bangla admin** | A Bangla / English switch per person, starting with the pages staff use daily. Own words for a few terms, such as what each order status is called | L | **In review** (the switch, the menu, statuses, Home, Orders, one order, New order). Left: the other pages, own words for a status |
 | A12 | **Settings you can find** | One page listing every rule, its value now, what it was originally, who changed it, and "put it back" | M | After A1, A4 |
 | A13 | **Own reports** | Choose the figures, grouping and dates, save it, get it by message each morning | L | |
 
@@ -229,6 +229,16 @@ Suggested order: A1, B1, A2, A3, B2, A4, A6, B4, A5, B3, A8, A7, A9, B5, A11, A1
   Money paid before delivery is listed apart: the shop owes those customers goods, not money.
 - Left as it is: the Overview's own figure still takes advances off; the new page says so.
 - Details: [FINANCE_SIMPLE.md](../FINANCE_SIMPLE.md).
+
+### A11 Bangla admin
+
+- Shopify keeps the language on [the person's own account](https://help.shopify.com/en/manual/your-account/languages): it changes what that person sees, never the shop.
+- The [Joomla](https://docs.sandbox.joomla.org/Bengali_Style_Guide) guide for Bangla warns against bookish language and keeps short forms (SKU, COD) as they are.
+- Found here: 550 screens with their words written straight into them, about 2,200 different phrases in the shared parts alone. Rewriting them all at once would be risky.
+- Chosen: one list of phrases and the shared buttons, labels, tables and dialogs looking theirs up. A phrase not in the list stays English,
+  so the rest can follow page by page. English is unchanged for everybody who doesn't pick Bangla.
+- Left for later: the other pages, sentences with a number or a name in them, own words for a status.
+- Details: [ADMIN_LANGUAGE.md](../ADMIN_LANGUAGE.md).
 
 ### B3 Inbox
 

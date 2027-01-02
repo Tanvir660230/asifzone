@@ -11,6 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { getHomeLayout, saveHomeLayout } from "@/lib/api/admin-home";
 import { getErrorMessage } from "@/lib/api-client";
+import { UiText } from "@/components/ui/ui-text";
 
 const KEY = ["admin", "home-layout"];
 const LABEL = Object.fromEntries(HOME_CARDS.map((c) => [c.id, c.label])) as Record<HomeCardId, string>;
@@ -99,7 +100,7 @@ export function ArrangeHomeButton({ home, available, className }: { home: HomeAr
               </IconButton>
               <span className={card.hidden ? "min-w-0 flex-1 text-sm text-fg-subtle" : "min-w-0 flex-1 text-sm font-medium text-fg"}>{LABEL[card.id]}</span>
               {isFixedHomeCard(card.id) ? (
-                <span className="text-xs text-fg-muted">Always shown</span>
+                <span className="text-xs text-fg-muted"><UiText>Always shown</UiText></span>
               ) : (
                 <Switch
                   aria-label={`Show ${LABEL[card.id]}`}

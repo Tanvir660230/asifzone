@@ -33,6 +33,7 @@ import { cn } from "@/lib/utils";
 import { ExchangeReplacement } from "./exchange-replacement";
 import { orderKeys, type OrderPermissions } from "../order-domain";
 import { DetailSection } from "./detail-section";
+import { UiText } from "@/components/ui/ui-text";
 
 const keys = {
   exchanges: (id: string) => [...orderKeys.detail(id), "exchanges"] as const,
@@ -419,7 +420,7 @@ function ExchangeDialog({ order, issueId, issues, onClose }: { order: Order; iss
           />
         )}
         <fieldset>
-          <legend className="mb-1.5 text-sm font-medium text-fg">Why</legend>
+          <legend className="mb-1.5 text-sm font-medium text-fg"><UiText>Why</UiText></legend>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {EXCHANGE_REASONS.map((r) => (
               <button

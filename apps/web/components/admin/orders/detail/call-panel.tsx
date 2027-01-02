@@ -45,6 +45,7 @@ import { CustomerHistoryButton } from "@/components/admin/softphone/customer-tim
 import { CancelReasonChips } from "@/components/admin/orders/cancel-reason-chips";
 import { useStaffReasons } from "@/hooks/use-staff-reasons";
 import { useCallEnded } from "@/components/admin/softphone/softphone-provider";
+import { UiText } from "@/components/ui/ui-text";
 
 /** Big, thumb-sized outcome buttons in the order an operator reaches for them. */
 type OutcomeButton = { outcome: ConfirmationOutcome; icon?: typeof Check; tone?: "primary" | "danger" };
@@ -186,7 +187,7 @@ export function CallPanel({
         <p className="text-sm text-danger-fg">
           Couldn&apos;t load the calls.{" "}
           <button type="button" className="underline" onClick={() => void refetch()}>
-            Try again
+            <UiText>Try again</UiText>
           </button>
         </p>
       ) : (
@@ -318,7 +319,7 @@ function ReadBack({
   const atDoor = order.paymentMethod === "COD" && order.payment ? Number(order.payment.codToCollect) : null;
   return (
     <div className="ui-inset bg-surface-muted p-3" data-testid="call-readback">
-      <p className="text-xs font-semibold text-fg-muted">Read back to the customer</p>
+      <p className="text-xs font-semibold text-fg-muted"><UiText>Read back to the customer</UiText></p>
       <ul className="mt-1.5 space-y-1 text-sm">
         {order.items.map((item) => {
           const variant = formatVariantLabel(item.sizeSnapshot, item.colorSnapshot, " / ");
@@ -507,14 +508,14 @@ function AssignRow({ state, disabled, onAssign }: { state: OrderConfirmationStat
   if (!isSuccess) return state.assignee ? <p className="text-xs text-fg-muted">Assigned to {state.assignee.name}</p> : null;
   return (
     <label className="flex items-center gap-2 text-xs text-fg-muted">
-      Assigned to
+      <UiText>Assigned to</UiText>
       <Select
         className="h-8 w-auto py-0 text-xs"
         value={state.assignee?.id ?? ""}
         disabled={disabled}
         onChange={(e) => onAssign(e.target.value || null)}
       >
-        <option value="">Anyone</option>
+        <option value=""><UiText>Anyone</UiText></option>
         {callers.map((a) => (
           <option key={a.id} value={a.id}>
             {a.name}

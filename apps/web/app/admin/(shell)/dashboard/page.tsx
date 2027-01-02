@@ -33,6 +33,7 @@ import * as booksApi from "@/lib/api/finance-books";
 import { addDays } from "@/lib/profit-period";
 import { computeTrendPct, formatPrice, formatPriceWhole, formatStoreDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 function firstName(fullName: string): string {
   return fullName.trim().split(/\s+/)[0] ?? fullName;
@@ -69,7 +70,7 @@ function ShortcutRow({ items }: { items: Array<{ href: string; icon: typeof Plus
           className="ui-hit flex min-h-12 items-center gap-3 rounded-xl bg-surface px-4 py-3 text-sm font-medium text-fg shadow ring-1 ring-line transition-colors hover:bg-accent/[0.03]"
         >
           <item.icon size={17} className="shrink-0 text-fg-muted" aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate">{item.label}</span>
+          <span className="min-w-0 flex-1 truncate"><UiText>{item.label}</UiText></span>
           {item.count ? <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold tabular-nums text-warning-fg">{item.count}</span> : null}
         </Link>
       ))}
@@ -410,7 +411,7 @@ export default function DashboardPage() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold leading-tight tracking-tight text-fg sm:leading-10">
-            {greeting}
+            <UiText>{greeting}</UiText>
             {admin ? `, ${firstName(admin.name)}` : ""}
           </h1>
           <p className="mt-0.5 text-sm text-fg-muted">{dateLabel || " "}</p>
@@ -432,7 +433,7 @@ export default function DashboardPage() {
           {(everything || focus === "calls") && (
             <PermissionGate capability="orders.manage">
               <Link href="/admin/orders/new" className={buttonVariants({ variant: "primary" })}>
-                <Plus size={16} aria-hidden="true" /> Create order
+                <Plus size={16} aria-hidden="true" /> <UiText>Create order</UiText>
               </Link>
             </PermissionGate>
           )}

@@ -11,6 +11,7 @@ import { useNavAccess, useNavBadges } from "@/hooks/use-nav-access";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { transitions } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 import { NAV_ICONS } from "./nav-icons";
 import { StoreIdentity } from "./sidebar";
 
@@ -25,6 +26,7 @@ export function MoreSheet({ open, onClose, onSearch }: { open: boolean; onClose:
   const panelRef = useFocusTrap<HTMLDivElement>({ active: open, onEscape: onClose });
   const pathname = usePathname();
   const access = useNavAccess();
+  const t = useUiWords();
   const badges = useNavBadges();
   const current = resolveNavNode(pathname);
   const activeModuleId = current ? moduleOf(current).id : null;
@@ -84,14 +86,14 @@ export function MoreSheet({ open, onClose, onSearch }: { open: boolean; onClose:
               {pushed ? (
                 <button type="button" onClick={() => setPushed(null)} className="flex h-11 items-center pr-2 text-ios-body text-accent active:opacity-50">
                   <ChevronLeft size={28} strokeWidth={2.2} className="-mr-0.5" aria-hidden />
-                  Menu
+                  <UiText>Menu</UiText>
                 </button>
               ) : (
                 <span className="w-16" />
               )}
-              <p className="truncate text-ios-body font-semibold text-fg">{pushed ? pushed.node.label : "Menu"}</p>
+              <p className="truncate text-ios-body font-semibold text-fg"><UiText>{pushed ? pushed.node.label : "Menu"}</UiText></p>
               <button type="button" onClick={onClose} className="h-11 w-16 pr-2 text-right text-ios-body font-semibold text-accent active:opacity-50">
-                Done
+                <UiText>Done</UiText>
               </button>
             </div>
             </div>
@@ -99,7 +101,7 @@ export function MoreSheet({ open, onClose, onSearch }: { open: boolean; onClose:
             <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-2">
               {pushed ? (
                 <InsetGroup>
-                  <SheetRow href={pushed.href} label={`All of ${pushed.node.label}`} active={pathname === pushed.href} onNavigate={onClose} />
+                  <SheetRow href={pushed.href} label={t("All of {page}").replace("{page}", t(pushed.node.label))} active={pathname === pushed.href} onNavigate={onClose} />
                   {pushed.children.map((child) => (
                     <SheetRow key={child.node.id} href={child.href} label={child.node.label} active={trail.has(child.node.id)} onNavigate={onClose} />
                   ))}
@@ -118,7 +120,7 @@ export function MoreSheet({ open, onClose, onSearch }: { open: boolean; onClose:
                     className="flex h-10 w-full items-center gap-2 rounded-[10px] bg-accent/[0.06] px-3 text-left text-ios-body text-fg-subtle"
                   >
                     <Search size={17} aria-hidden />
-                    Search
+                    <UiText>Search</UiText>
                   </button>
 
                   {!access.ready && (
@@ -128,7 +130,7 @@ export function MoreSheet({ open, onClose, onSearch }: { open: boolean; onClose:
                   {tree.map((group) =>
                     group.modules.length === 0 ? null : (
                       <section key={group.domain} aria-label={group.label ?? (group.domain === "system" ? "Store administration" : "Overview")}>
-                        {group.label && <h2 className="mb-1.5 px-4 text-ios-footnote text-fg-muted">{group.label}</h2>}
+                        {group.label && <h2 className="mb-1.5 px-4 text-ios-footnote text-fg-muted"><UiText>{group.label}</UiText></h2>}
                         <InsetGroup>
                           {group.modules.map((item) => {
                             const Icon = item.node.icon ? NAV_ICONS[item.node.icon] : undefined;
@@ -139,7 +141,7 @@ export function MoreSheet({ open, onClose, onSearch }: { open: boolean; onClose:
                                 <span className={cn("flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px]", active ? "bg-accent text-accent-fg" : "bg-accent/10 text-accent")}>
                                   {Icon && <Icon size={17} strokeWidth={2} aria-hidden />}
                                 </span>
-                                <span className={cn("min-w-0 flex-1 truncate", active && "font-semibold")}>{item.node.label}</span>
+                                <span className={cn("min-w-0 flex-1 truncate", active && "font-semibold")}><UiText>{item.node.label}</UiText></span>
                                 {badge > 0 && (
                                   <span className="shrink-0 tabular-nums text-fg-muted" aria-label={`${badge} waiting`}>
                                     {badge > 99 ? "99+" : badge}
@@ -168,7 +170,7 @@ export function MoreSheet({ open, onClose, onSearch }: { open: boolean; onClose:
                       <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] bg-accent/[0.07] text-fg">
                         <ExternalLink size={16} strokeWidth={2} aria-hidden />
                       </span>
-                      <span className="flex-1">View store</span>
+                      <span className="flex-1"><UiText>View store</UiText></span>
                     </a>
                   </InsetGroup>
                 </div>
@@ -193,7 +195,7 @@ function InsetGroup({ children }: { children: React.ReactNode }) {
 function SheetRow({ href, label, active, onNavigate }: { href: string; label: string; active: boolean; onNavigate: () => void }) {
   return (
     <Link href={href} onClick={onNavigate} aria-current={active ? "page" : undefined} className={cn(rowClass, "py-2.5 [&:not(:last-child)]:after:left-3.5", active && "font-semibold")}>
-      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <span className="min-w-0 flex-1 truncate"><UiText>{label}</UiText></span>
       {active && <span className="h-2 w-2 shrink-0 rounded-full bg-accent" aria-hidden />}
       <ChevronRight size={18} className="shrink-0 text-line-strong" aria-hidden />
     </Link>

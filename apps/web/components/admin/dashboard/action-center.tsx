@@ -30,6 +30,7 @@ import type { OrderStats } from "@/lib/api/admin-orders";
 import type { PaymentsOverview } from "@/lib/api/payments-admin";
 import type { FinanceAlert } from "@/lib/api/finance";
 import { formatPrice } from "@/lib/format";
+import { UiText } from "@/components/ui/ui-text";
 
 type ActionItem = QueueItemData;
 const SEVERITY_ORDER = QUEUE_SEVERITY_ORDER;
@@ -303,7 +304,7 @@ export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedb
     <Card id="work-queue" className="scroll-mt-20 overflow-hidden" data-testid="work-queue">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle px-5 py-4 sm:px-6">
         <div className="flex items-center gap-2.5">
-          <h2 className="ui-heading">Needs action now</h2>
+          <h2 className="ui-heading"><UiText>Needs action now</UiText></h2>
           {!loading && items.length > 0 && (
             <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold tabular-nums text-accent-fg">{items.length}</span>
           )}
@@ -337,8 +338,8 @@ export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedb
             <CheckCircle2 size={22} />
           </div>
           <div>
-            <p className="font-medium text-fg">All clear</p>
-            <p className="text-sm text-fg-muted">Nothing is waiting on you right now — no refunds, calls, returns or messages pending.</p>
+            <p className="font-medium text-fg"><UiText>All clear</UiText></p>
+            <p className="text-sm text-fg-muted"><UiText>Nothing is waiting on you right now — no refunds, calls, returns or messages pending.</UiText></p>
           </div>
         </div>
       ) : (
@@ -352,7 +353,7 @@ export function ActionCenter({ orderStats, payments, pendingReviews, unreadFeedb
           )}
           {rest.length > 0 && (
             <>
-              <p className={cn("px-5 pb-1.5 text-xs font-medium text-fg-muted sm:px-6", lead.length > 0 ? "border-t border-line-subtle pt-3" : "pt-4")}>{lead.length > 0 ? "Less urgent" : "Waiting on you"}</p>
+              <p className={cn("px-5 pb-1.5 text-xs font-medium text-fg-muted sm:px-6", lead.length > 0 ? "border-t border-line-subtle pt-3" : "pt-4")}><UiText>{lead.length > 0 ? "Less urgent" : "Waiting on you"}</UiText></p>
               {/* gap-px over a tinted background draws hairline dividers between cells in any column count. */}
               <ul className={cn("grid grid-cols-1 gap-px bg-line-subtle", rest.length > 1 && "md:grid-cols-2")}>
                 {rest.map((item) => (

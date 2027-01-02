@@ -49,6 +49,7 @@ import type { OrderOptionalColumn, SortColumn } from "./use-orders-list-state";
 import { Thumbnail } from "@/components/admin/thumbnail";
 import { useShortcut } from "@/hooks/use-shortcut";
 import { CallLink } from "@/components/admin/softphone/call-link";
+import { UiText } from "@/components/ui/ui-text";
 
 export interface OrdersListProps {
   items: AdminOrderListItem[];
@@ -126,7 +127,7 @@ function SortableHeader({
           active ? "text-fg" : "text-fg-muted hover:text-fg",
         )}
       >
-        {label}
+        <UiText>{label}</UiText>
         <Icon size={12} className={active ? "text-fg" : "text-fg-subtle"} aria-hidden="true" />
       </button>
     </TableHeaderCell>
@@ -221,7 +222,7 @@ function StatusPicker({ order, commands, canManage, canCancel, card = false }: {
         )}
       >
         <OrderStatusIcon status={order.status} size={12} className={cn("shrink-0", card && "max-sm:hidden")} />
-        {orderStatusShortLabel(order.status)}
+        <UiText>{orderStatusShortLabel(order.status)}</UiText>
         <ChevronDown size={11} className="opacity-60" aria-hidden="true" />
       </button>
       <Popover open={open} onClose={() => setOpen(false)} anchorRef={ref} align="start" role="menu" aria-label={`Move ${order.orderNumber} to`} className="w-60 p-1.5">
@@ -240,7 +241,7 @@ function StatusPicker({ order, commands, canManage, canCancel, card = false }: {
             className="ui-menu-item"
           >
             <OrderStatusIcon status={s} size={14} className="shrink-0" />
-            {orderStatusLabel(s)}
+            <UiText>{orderStatusLabel(s)}</UiText>
           </button>
         ))}
       </Popover>
@@ -609,7 +610,7 @@ const OrdersListView = memo(function OrdersListView(props: OrdersListProps) {
               {shows("courier") && <TableHeaderCell className="hidden px-3 py-2.5 2xl:table-cell">Courier</TableHeaderCell>}
               {shows("placed") && <SortableHeader column="createdAt" label="Placed" props={props} className="hidden 2xl:table-cell" />}
               <TableHeaderCell align="right" className="px-3 py-2.5">
-                <span className="sr-only">Actions</span>
+                <span className="sr-only"><UiText>Actions</UiText></span>
               </TableHeaderCell>
             </tr>
           </TableHead>

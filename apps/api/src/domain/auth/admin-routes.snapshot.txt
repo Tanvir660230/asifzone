@@ -1006,6 +1006,7 @@ PUT /api/reason-lists/:list → settings.manage
 PUT /api/settings/approval-policy → settings.manage
 PUT /api/targets/:month → settings.manage
 PUT /api/v1/admin/home-layout → (self)
+PUT /api/v1/admin/language → (self)
 PUT /api/v1/admin/list-preferences/:list → (self)
 PUT /api/v1/admin/print-defaults/:surface → settings.manage
 PUT /api/v1/admin/print-preferences/:surface → (self)

@@ -30,6 +30,7 @@ import * as adminOrdersApi from "@/lib/api/admin-orders";
 import { getStoreConfig } from "@/lib/store-config";
 import { cn } from "@/lib/utils";
 import { invalidateOrderQueries, type OrderPermissions } from "../order-domain";
+import { UiText } from "@/components/ui/ui-text";
 
 /** "Sat, 14 Dec" for a "YYYY-MM-DD" day. */
 export function dayWords(day: string, opts: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" }): string {
@@ -146,7 +147,7 @@ export function ScheduleSheet({ order, perms, onClose, onDone }: { order: Order;
                   deliverOn === p.day ? "border-accent bg-accent/[0.04]" : "border-line-subtle bg-surface hover:border-line-strong",
                 )}
               >
-                <span className="text-sm font-semibold text-fg">{p.label}</span>
+                <span className="text-sm font-semibold text-fg"><UiText>{p.label}</UiText></span>
                 <span className="text-xs tabular-nums text-fg-muted">{dayWords(p.day, { day: "numeric", month: "short" })}</span>
               </button>
             ))}
@@ -174,7 +175,7 @@ export function ScheduleSheet({ order, perms, onClose, onDone }: { order: Order;
         )}
 
         <fieldset>
-          <legend className="mb-2 text-sm font-medium text-fg">Why</legend>
+          <legend className="mb-2 text-sm font-medium text-fg"><UiText>Why</UiText></legend>
           <div className="flex flex-wrap gap-1.5">
             {reasons.map((r) => (
               <button
@@ -187,7 +188,7 @@ export function ScheduleSheet({ order, perms, onClose, onDone }: { order: Order;
                   picked.id === r.id ? "border-accent bg-accent text-surface" : "border-line bg-surface text-fg hover:bg-accent/[0.04]",
                 )}
               >
-                {r.label}
+                <UiText>{r.label}</UiText>
               </button>
             ))}
           </div>

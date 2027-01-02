@@ -10,6 +10,7 @@ import { useStaffReasons } from "@/hooks/use-staff-reasons";
 import { formatPrice, storeCurrencySymbol } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { OrderDetailCommands } from "./use-order-detail-commands";
+import { UiText } from "@/components/ui/ui-text";
 
 /** Discounts staff give most often on a confirmation call — one tap fills the amount. */
 const QUICK_DISCOUNTS = [50, 100, 150, 200];
@@ -76,7 +77,7 @@ function PriceAdjustBody({ order, detail, onClose }: { order: Order; detail: Ord
             <p className="mt-0.5 tabular-nums text-fg">{formatPrice(base)}</p>
           </div>
           <div>
-            <p className="text-xs font-medium text-fg-muted">New total</p>
+            <p className="text-xs font-medium text-fg-muted"><UiText>New total</UiText></p>
             <p className="mt-0.5 text-lg font-semibold tabular-nums text-fg" data-testid="price-adjust-total" aria-live="polite">
               {nextTotal === null ? "—" : formatPrice(nextTotal)}
             </p>
@@ -84,7 +85,7 @@ function PriceAdjustBody({ order, detail, onClose }: { order: Order; detail: Ord
         </div>
 
         <div>
-          <p className="mb-1.5 text-xs font-medium text-fg-muted">Discount</p>
+          <p className="mb-1.5 text-xs font-medium text-fg-muted"><UiText>Discount</UiText></p>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Quick discount">
             {QUICK_DISCOUNTS.map((d) => (
               <Button

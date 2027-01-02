@@ -5,7 +5,7 @@ import {
   createSavedViewSchema,
   listPreferencesParamsSchema,
   listPreferencesSchema,
-  updateHomeLayoutSchema,
+  updateAdminLanguageSchema, updateHomeLayoutSchema,
   printPrefsParamsSchema,
   printPrefsQuerySchema,
   savePrintPrefsSchema,
@@ -17,6 +17,7 @@ import {
 } from "@clothing-brand/shared";
 import { validate } from "../../middlewares/validate";
 import { adminAttention } from "./attention.service";
+import { saveAdminLanguage } from "./admin-language.service";
 import { getHomeLayout, saveHomeLayout } from "./home-layout.service";
 import { getListPreferences, updateListPreferences } from "./list-preferences.service";
 import { getPrintPreferences, markPrintPreferencesUsed, savePrintPreferences, setStorePrintDefault } from "./print-preferences.service";
@@ -99,6 +100,14 @@ adminHomeRouter.put(
   "/home-layout", requireSelf, validate(updateHomeLayoutSchema),
   asyncHandler(async (req, res) => {
     res.json({ layout: await saveHomeLayout(req.admin!.adminId, req.body.layout) });
+  }),
+);
+
+/** The language of this person's own console (docs/ADMIN_LANGUAGE.md). */
+adminHomeRouter.put(
+  "/language", requireSelf, validate(updateAdminLanguageSchema),
+  asyncHandler(async (req, res) => {
+    res.json({ language: await saveAdminLanguage(req.admin!.adminId, req.body.language) });
   }),
 );
 

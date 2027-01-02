@@ -1,6 +1,7 @@
 import { Children, useId, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { UiText } from "@/components/ui/ui-text";
 
 /** The card every order-detail section uses: one heading row (icon, title, optional actions), then content. Solid
  * surface — content stays opaque; glass is reserved for chrome. With nothing to say yet (no `children`) it is the heading
@@ -27,7 +28,7 @@ export function DetailSection({
       <div className={cn("flex min-h-[52px] flex-wrap items-center gap-2 px-4 py-2.5 sm:px-5", hasBody && "border-b border-line-subtle")}>
         <Icon size={15} className="shrink-0 text-fg-subtle" aria-hidden="true" />
         <h3 id={headingId} data-card-title="" className="ui-subheading flex-1">
-          {title}
+          <UiText>{title}</UiText>
         </h3>
         {actions && <div className="flex max-w-full shrink-0 items-center gap-1.5">{actions}</div>}
       </div>

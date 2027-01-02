@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { getProductBySlug, getProductFamilies, listStorefrontProducts } from "@/lib/api/storefront";
 import { cn } from "@/lib/utils";
 import { VariantChooser } from "@/components/orders/adjustments/product-picker";
+import { UiText } from "@/components/ui/ui-text";
 
 const tile = (on: boolean) =>
   cn("min-h-11 rounded-xl border px-3 py-1.5 text-left text-sm transition-colors", on ? "border-accent bg-accent text-accent-fg" : "border-line-strong bg-surface hover:border-line-strong");
@@ -73,18 +74,18 @@ export function ExchangeReplacement({
     <div className="space-y-3">
       <div data-testid="exchange-product">
         <p className="mb-1.5 text-sm font-medium text-fg">
-          Which product <span className="font-normal text-fg-muted">(now {now})</span>
+          <UiText>Which product</UiText> <span className="font-normal text-fg-muted">(now {now})</span>
         </p>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Product to give instead">
           {ownSlug && (
             <button type="button" aria-pressed={slug === ownSlug} onClick={() => pick(ownSlug)} className={tile(slug === ownSlug)}>
-              Same product
+              <UiText>Same product</UiText>
             </button>
           )}
           {[...siblings.values()].map((m) => (
             <button key={m.slug} type="button" aria-pressed={slug === m.slug} onClick={() => pick(m.slug)} className={tile(slug === m.slug)} data-testid="exchange-family-member">
-              <span className="block font-medium">{m.label}</span>
-              {!m.available && <span className={cn("block text-xs", slug === m.slug ? "text-accent-fg" : "text-fg-muted")}>Out of stock</span>}
+              <span className="block font-medium"><UiText>{m.label}</UiText></span>
+              {!m.available && <span className={cn("block text-xs", slug === m.slug ? "text-accent-fg" : "text-fg-muted")}><UiText>Out of stock</UiText></span>}
             </button>
           ))}
           {foundElsewhere && picked.data && (
@@ -94,7 +95,7 @@ export function ExchangeReplacement({
           )}
           <button type="button" aria-expanded={searching} onClick={() => setSearching((s) => !s)} className={tile(false)} data-testid="exchange-other-product">
             <Search size={14} className="mr-1 inline-block align-[-2px]" aria-hidden="true" />
-            Another product
+            <UiText>Another product</UiText>
           </button>
         </div>
         {searching && (
@@ -106,11 +107,11 @@ export function ExchangeReplacement({
               <p className="text-xs text-danger-fg">Couldn&apos;t search — try again.</p>
             ) : results.isFetching ? (
               <p className="text-xs text-fg-muted" aria-live="polite">
-                Searching…
+                <UiText>Searching…</UiText>
               </p>
             ) : (results.data?.items.length ?? 0) === 0 ? (
               <p className="text-xs text-fg-muted" aria-live="polite">
-                No products found.
+                <UiText>No products found.</UiText>
               </p>
             ) : (
               <ul className="ui-inset max-h-56 overflow-y-auto" aria-label="Search results">
@@ -136,7 +137,7 @@ export function ExchangeReplacement({
       </div>
 
       <div data-testid="exchange-variant">
-        <p className="mb-1.5 text-sm font-medium text-fg">New size</p>
+        <p className="mb-1.5 text-sm font-medium text-fg"><UiText>New size</UiText></p>
         {!slug ? (
           <p className="text-sm text-fg-muted">This product is no longer in the catalogue — search for the product to give instead.</p>
         ) : picked.isError ? (

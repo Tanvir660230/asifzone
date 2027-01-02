@@ -377,6 +377,8 @@ model AdminUser {
   listPreferences        Json?
   /// This person's own order of the Home cards and the hidden ones. Shape: homeLayoutSchema. Null = the built-in Home.
   homeLayout             Json?
+  /// The language this person reads the console in ("bn"). Null = English. packages/shared admin-language.ts.
+  language               String?
   /// Print settings per print page: { [surface]: { last, devices: { [deviceKey]: { prefs, at } }, recent } }.
   /// Shape: print-preferences.ts in @clothing-brand/shared. Null = nothing remembered yet.
   printPreferences       Json?

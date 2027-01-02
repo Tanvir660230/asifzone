@@ -55,6 +55,7 @@ import { cn } from "@/lib/utils";
 import { idempotencyKeyFor, settleIdempotencyKey } from "@/lib/idempotency";
 import { toast } from "@/components/ui/toast";
 import { safeAdminReturn } from "@/components/admin/calling/calling-href";
+import { UiText, useUiWords } from "@/components/ui/ui-text";
 
 const formSchema = adminCreateOrderSchema.omit({ items: true, couponCode: true, customerId: true, markPaid: true, confirmNow: true });
 type FormValues = ReturnType<typeof formSchema.parse>;
@@ -104,6 +105,7 @@ export interface EmbeddedNewOrder {
 }
 
 export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {}) {
+  const t = useUiWords();
   const router = useRouter();
   // Back to the Orders list as it was left (page, filters, sort) when this page was opened fresh.
   const [backHref, setBackHref] = useState("/admin/orders");
@@ -544,7 +546,7 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
           <div className="ui-card p-5">
             <div className="mb-4 flex min-h-9 items-center gap-2.5">
               <User size={16} className="text-fg-subtle" />
-              <h2 className="ui-heading">Customer</h2>
+              <h2 className="ui-heading"><UiText>Customer</UiText></h2>
               {!linkedCustomerName && !finding && (
                 <Button type="button" variant="ghost" size="sm" className="-mr-2 ml-auto" onClick={() => setFinding(true)}>
                   <Search size={14} aria-hidden="true" /> Find by name
@@ -574,7 +576,7 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
                   <Input
                     id="customerSearch"
                     autoFocus
-                    placeholder="Name, phone or email"
+                    placeholder={t("Name, phone or email")}
                     value={customerQuery}
                     onChange={(e) => setCustomerQuery(e.target.value)}
                     className="pl-8"
@@ -664,7 +666,7 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
           <div className="ui-card p-5">
             <div className="mb-4 flex items-center gap-2.5">
               <MapPin size={16} className="text-fg-subtle" />
-              <h2 className="ui-heading">Delivery address</h2>
+              <h2 className="ui-heading"><UiText>Delivery address</UiText></h2>
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
@@ -673,7 +675,7 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
                   id="shippingAddressLine"
                   autoComplete="off"
                   rows={2}
-                  placeholder="House, road, area, thana, district — Bangla or English"
+                  placeholder={t("House, road, area, thana, district — Bangla or English")}
                   aria-invalid={!!errors.shippingAddressLine}
                   aria-describedby="shippingAddressLine-hint"
                   {...register("shippingAddressLine")}
@@ -682,7 +684,7 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
                   <p className="ui-field-error">{errors.shippingAddressLine.message}</p>
                 ) : (
                   <p id="shippingAddressLine-hint" className="ui-field-hint">
-                    Write the thana and district in it and they fill in below.
+                    <UiText>Write the thana and district in it and they fill in below.</UiText>
                   </p>
                 )}
               </div>
@@ -696,14 +698,14 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
               <div className="sm:col-span-2">
                 <Label htmlFor="heardFrom">Where did they see us? (optional)</Label>
                 <Select id="heardFrom" value={heardFrom} onChange={(e) => setHeardFrom(isOrderHeardFrom(e.target.value) ? e.target.value : "")}>
-                  <option value="">Not asked</option>
+                  <option value=""><UiText>Not asked</UiText></option>
                   {ORDER_HEARD_FROM.map((v) => (
                     <option key={v} value={v}>
                       {ORDER_HEARD_FROM_LABELS[v]}
                     </option>
                   ))}
                 </Select>
-                <p className="ui-field-hint">Ask the customer — it shows which ads bring phone and chat orders.</p>
+                <p className="ui-field-hint"><UiText>Ask the customer — it shows which ads bring phone and chat orders.</UiText></p>
               </div>
               <div className={cn("sm:col-span-2", !showNotes && "hidden")}>
                 <Label htmlFor="notes">Order notes (optional)</Label>
@@ -720,14 +722,14 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
           <div className="ui-card p-5">
             <div className="mb-4 flex items-center gap-2.5">
               <Package size={16} className="text-fg-subtle" />
-              <h2 className="ui-heading">Items</h2>
+              <h2 className="ui-heading"><UiText>Items</UiText></h2>
             </div>
 
             <div className="relative mb-4">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
               <Input
                 aria-label="Search products to add"
-                placeholder="Product name or SKU"
+                placeholder={t("Product name or SKU")}
                 value={productQuery}
                 onChange={(e) => setProductQuery(e.target.value)}
                 className="pl-8"
@@ -788,7 +790,7 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
 
             {items.length === 0 ? (
               <p className="rounded-lg border border-dashed border-line py-6 text-center text-sm text-fg-subtle max-sm:py-5">
-                No items added yet — search a product above.
+                <UiText>No items added yet — search a product above.</UiText>
               </p>
             ) : (
               <div className="space-y-2">
@@ -837,10 +839,10 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
         {/* Summary */}
         <aside className="h-fit space-y-4 lg:sticky lg:top-24 lg:order-2">
           <div className="ui-card space-y-4 p-5">
-            <h2 className="ui-heading">Order summary</h2>
+            <h2 className="ui-heading"><UiText>Order summary</UiText></h2>
 
             <div className="space-y-2 text-sm">
-              {items.length === 0 && <p className="text-fg-subtle">No items yet</p>}
+              {items.length === 0 && <p className="text-fg-subtle"><UiText>No items yet</UiText></p>}
               {items.map((item) => (
                 <div key={item.variantId} className="flex justify-between text-fg-muted">
                   <span className="truncate pr-2">
@@ -857,7 +859,7 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
                 <Input
                   id="couponCode"
                   aria-label="Coupon code"
-                  placeholder="Coupon code"
+                  placeholder={t("Coupon code")}
                   value={couponInput}
                   onChange={(e) => setCouponInput(e.target.value)}
                   className="h-9"
@@ -881,26 +883,26 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
 
             <div className="space-y-1.5 border-t border-line-subtle pt-4 text-sm">
               <div className="flex justify-between text-fg-muted">
-                <span>Subtotal</span>
+                <span><UiText>Subtotal</UiText></span>
                 <span>{items.length === 0 ? formatPrice(0) : money(quote?.subtotal)}</span>
               </div>
               {quote && quote.bundleDiscount > 0 && (
                 <div className="flex justify-between text-success-fg">
-                  <span>Bundle discount</span>
+                  <span><UiText>Bundle discount</UiText></span>
                   <span>−{formatPrice(quote.bundleDiscount)}</span>
                 </div>
               )}
               {quote && quote.couponDiscount > 0 && (
                 <div className="flex justify-between text-success-fg">
-                  <span>Coupon discount</span>
+                  <span><UiText>Coupon discount</UiText></span>
                   <span>−{formatPrice(quote.couponDiscount)}</span>
                 </div>
               )}
               <div className="flex justify-between text-fg-muted">
-                <span>Shipping{quote?.shipping.resolved ? ` (${quote.shipping.zoneName})` : ""}</span>
+                <span><UiText>Shipping</UiText>{quote?.shipping.resolved ? ` (${quote.shipping.zoneName})` : ""}</span>
                 <span>
                   {!quote?.shipping.resolved
-                    ? "Select district"
+                    ? t("Select district")
                     : quote.shipping.waived
                       ? "Free"
                       : formatPrice(quote.shipping.charged)}
@@ -914,7 +916,7 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
               )}
               {ownTotal && waivedHere > 0 && (
                 <div className="flex justify-between text-success-fg">
-                  <span>{inShop ? "No delivery (shop sale)" : "Free delivery"}</span>
+                  <span><UiText>{inShop ? "No delivery (shop sale)" : "Free delivery"}</UiText></span>
                   <span>−{formatPrice(waivedHere)}</span>
                 </div>
               )}
@@ -928,7 +930,7 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
                 </div>
               )}
               <div className="flex justify-between border-t border-line-subtle pt-1.5 text-base text-fg">
-                <span>Total</span>
+                <span><UiText>Total</UiText></span>
                 <span className="font-medium" data-testid="order-total">{items.length === 0 ? formatPrice(0) : ownTotal ? formatPrice(finalTotal) : money(quote?.total)}</span>
               </div>
               {quote?.warnings
@@ -946,7 +948,7 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
                 {!inShop && (
                   <label className="flex items-center gap-2 text-sm text-fg">
                     <Checkbox checked={freeDelivery} onChange={(e) => setFreeDelivery(e.target.checked)} data-testid="free-delivery" />
-                    Free delivery
+                    <UiText>Free delivery</UiText>
                   </label>
                 )}
                 <div>
@@ -960,7 +962,7 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
                     data-testid="customer-pays"
                   />
                   <p className="mt-1 text-xs text-fg-subtle">
-                    {inShop ? "The cash taken, if it differs from the price." : "The order total becomes exactly this — the courier collects it."} Leave empty to keep the price.
+                    {inShop ? "The cash taken, if it differs from the price." : "The order total becomes exactly this — the courier collects it."} <UiText>Leave empty to keep the price.</UiText>
                   </p>
                 </div>
                 {staffPricing && (
@@ -978,15 +980,15 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
                 <span>
                   <span className="flex items-center gap-1.5 font-medium text-fg">
                     <Store size={14} className="text-fg-subtle" aria-hidden />
-                    Sold in the shop
+                    <UiText>Sold in the shop</UiText>
                   </span>
-                  <span className="mt-0.5 block text-xs text-fg-subtle">Paid in cash and handed over now. No courier, no delivery charge.</span>
+                  <span className="mt-0.5 block text-xs text-fg-subtle"><UiText>Paid in cash and handed over now. No courier, no delivery charge.</UiText></span>
                 </span>
               </label>
               {inShop && (
                 <div className="space-y-1.5 pl-6">
                   <p id="cash-to-label" className="text-xs font-medium text-fg-muted">
-                    Where did the cash go?
+                    <UiText>Where did the cash go?</UiText>
                   </p>
                   {canKeepCash ? (
                     <SegmentedControl
@@ -999,7 +1001,7 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
                       ]}
                     />
                   ) : (
-                    <p className="text-sm text-fg">Shop cash box</p>
+                    <p className="text-sm text-fg"><UiText>Shop cash box</UiText></p>
                   )}
                   <p className="text-xs text-fg-subtle">
                     {cashTo === "OWNER" ? "Booked as sale money the owner took home (an owner drawing)." : "The cash box goes up by the total."}
@@ -1011,14 +1013,14 @@ export function NewOrderForm({ embedded }: { embedded?: EmbeddedNewOrder } = {})
               <>
                 <label className="flex items-center gap-2 border-t border-line-subtle pt-4 text-sm text-fg">
                   <Checkbox checked={confirmNow} onChange={(e) => setConfirmNow(e.target.checked)} />
-                  Customer confirmed on the call — create it Confirmed
+                  <UiText>Customer confirmed on the call — create it Confirmed</UiText>
                 </label>
                 <label className="flex items-center gap-2 text-sm text-fg">
                   <Checkbox checked={markPaid} onChange={(e) => setMarkPaid(e.target.checked)} />
-                  Already paid (cash in hand / bKash / Nagad)
+                  <UiText>Already paid (cash in hand / bKash / Nagad)</UiText>
                 </label>
                 <p className="text-xs text-fg-subtle">
-                  Payment method: Cash on Delivery. Leave unchecked to keep this order Unpaid until collected.
+                  <UiText>Payment method: Cash on Delivery. Leave unchecked to keep this order Unpaid until collected.</UiText>
                 </p>
               </>
             )}

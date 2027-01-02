@@ -21,6 +21,7 @@ import { PriceApprovalNotice } from "./price-approval-notice";
 import { cn } from "@/lib/utils";
 import { nextStatusesFor, type OrderPermissions } from "../order-domain";
 import type { OrderCommands } from "../use-order-commands";
+import { UiText } from "@/components/ui/ui-text";
 
 
 /** 1 — identity and status: number, status, when, how it's paid; the next step and the status control; document and
@@ -135,7 +136,7 @@ export function DetailHeader({
               <OwnTagChips tags={order.ownTags} />
               {Boolean(order.customerOwnTags?.length) && (
                 <span className="inline-flex flex-wrap items-center gap-1.5 text-xs text-fg-muted">
-                  Customer <OwnTagChips tags={order.customerOwnTags} />
+                  <UiText>Customer</UiText> <OwnTagChips tags={order.customerOwnTags} />
                 </span>
               )}
             </div>
@@ -160,7 +161,7 @@ export function DetailHeader({
         {canChangeStatus && <ChangeStatusButton order={order} perms={perms} commands={commands} className={variant === "page" ? "md:hidden" : undefined} />}
         {!deleted && <PutOnHoldButton order={order} perms={perms} />}
         <Link href={`/admin/orders/${order.id}/invoice`} target="_blank" className={buttonVariants({ variant: "outline", size: "sm" })}>
-          <FileText size={14} /> Invoice
+          <FileText size={14} /> <UiText>Invoice</UiText>
         </Link>
         {!deleted && (
           <Button variant="outline" size="sm" onClick={() => commands.printLabels([order.id])}>
@@ -170,7 +171,7 @@ export function DetailHeader({
         {canChangeStatus && <OwnTagPicker kind="orders" rows={[order]} />}
         {variant === "drawer" && (
           <Link href={`/admin/orders/${order.id}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
-            <ExternalLink size={14} /> Full page
+            <ExternalLink size={14} /> <UiText>Full page</UiText>
           </Link>
         )}
         {menu.length > 0 && (
@@ -213,7 +214,7 @@ function ChangeStatusButton({ order, perms, commands, className }: { order: Orde
               className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-fg hover:bg-accent/[0.04]"
             >
               <OrderStatusIcon status={s} size={14} className="text-fg-subtle" />
-              {orderStatusLabel(s)}
+              <UiText>{orderStatusLabel(s)}</UiText>
             </button>
           ))}
         </div>
