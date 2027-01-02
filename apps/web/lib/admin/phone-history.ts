@@ -21,7 +21,7 @@ export interface PhoneHistory {
   orders: number;
   delivered: number;
   refused: number;
-  last: Pick<AdminOrderListItem, "customerName" | "shippingDistrict" | "shippingArea" | "shippingAddressLine" | "createdAt">;
+  last: Pick<AdminOrderListItem, "id" | "itemsSummary" | "customerName" | "shippingDistrict" | "shippingArea" | "shippingAddressLine" | "createdAt">;
   /** Every distinct address, newest first — the first one is the latest order's. */
   addresses: PastAddress[];
 }
@@ -65,7 +65,7 @@ export function summarizePhoneHistory(orders: AdminOrderListItem[], phone: strin
     orders: mine.length,
     delivered: mine.filter(isDelivered).length,
     refused: mine.filter((o) => o.status === "RETURNED").length,
-    last: { customerName: last.customerName, shippingDistrict: last.shippingDistrict, shippingArea: last.shippingArea, shippingAddressLine: last.shippingAddressLine, createdAt: last.createdAt },
+    last: { id: last.id, itemsSummary: last.itemsSummary, customerName: last.customerName, shippingDistrict: last.shippingDistrict, shippingArea: last.shippingArea, shippingAddressLine: last.shippingAddressLine, createdAt: last.createdAt },
     addresses: [...byPlace.values()].slice(0, MAX_ADDRESSES),
   };
 }

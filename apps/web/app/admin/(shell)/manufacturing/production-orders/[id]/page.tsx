@@ -60,7 +60,7 @@ export default function ProductionOrderPage() {
 
   if (ready && !allowed) return <PermissionState icon={Factory} page="Manufacturing" />;
   if (mo.isLoading) return <Skeleton className="h-64 w-full" />;
-  if (mo.isError || !mo.data) return <Alert variant="danger" title="This production order couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => mo.refetch()}>Retry</Button>}>{getErrorMessage(mo.error, "")}</Alert>;
+  if (mo.isError || !mo.data) return <Alert variant="danger" loadFailed title="This production order couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => mo.refetch()}>Retry</Button>}>{getErrorMessage(mo.error, "")}</Alert>;
   const o = mo.data;
   const product = { id: o.product.id, name: o.product.name, variants: o.lines.map((l) => ({ id: l.variantId, sku: l.sku, size: l.size, color: l.color, stock: 0 })) };
   const quantities = Object.fromEntries(o.lines.map((l) => [l.variantId, l.plannedQty]));

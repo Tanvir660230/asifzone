@@ -146,6 +146,34 @@ describe("Received goods before costing is live (P1.4 simple mode)", () => {
   });
 });
 
+describe("the units on the bill (packages/shared bill-check.ts)", () => {
+  const rule = (billUnitsCheck: string) => request(app).patch("/api/settings").set("Cookie", [`access_token=${signAccessToken({ adminId: admin, role: "OWNER" })}`, `csrf_token=${CSRF}`]).set("X-CSRF-Token", CSRF).send({ billUnitsCheck });
+  const one = { lines: [{ variantId: "", quantity: 1, amount: 300 }], documentTotal: undefined, extras: [], updateCatalogCost: false };
+  const buy = (body: object, key: string) => api().post("/stock/purchases", purchase(body), `bu-${key}-${RUN}`);
+  const single = () => ({ ...one, lines: [{ ...one.lines[0]!, variantId: cap }] });
+  afterAll(async () => { await rule("SEVERAL"); });
+
+  it("by default one number needs none, several do — refused before anything is written", async () => {
+    expect((await api().get("/stock")).body.billUnitsCheck).toBe("SEVERAL");
+    const before = await stock(cap);
+    expect((await buy(single(), "one")).status).toBe(201);
+    expect(await stock(cap)).toBe(before + 1);
+    const several = await buy({ documentTotal: undefined }, "several");
+    expect(several.status).toBe(400);
+    expect(several.body.details?.code).toBe("BILL_UNITS_REQUIRED");
+    expect(await stock(cap)).toBe(before + 1);
+  });
+
+  it("the store can always ask, or make it optional — a wrong count is refused either way", async () => {
+    await rule("ALWAYS").expect(200);
+    expect((await buy(single(), "always")).body.details?.code).toBe("BILL_UNITS_REQUIRED");
+    await rule("OFF").expect(200);
+    expect((await buy({ documentTotal: 15 }, "off-wrong")).status).toBe(400);
+    expect((await buy({ documentTotal: undefined, updateCatalogCost: false }, "off")).status).toBe(201);
+    await rule("SOMETIMES").expect(400);
+  });
+});
+
 describe("spreadByWeight", () => {
   it("splits exactly, by value, largest remainder first", () => {
     expect(spreadByWeight(100, [1000, 3000])).toEqual([25, 75]);

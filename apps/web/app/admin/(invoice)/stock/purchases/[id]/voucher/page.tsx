@@ -20,9 +20,10 @@ export default function PurchaseVoucherPage() {
   const q = useQuery({ queryKey: stockApi.stockKeys.purchase(id), queryFn: () => stockApi.getStockPurchase(id) });
   const p = q.data?.purchase;
   return (
-    <DocumentPage noun="voucher" loading={q.isLoading} error={q.isError || !p ? getErrorMessage(q.error, "Try again.") : null} onRetry={() => void q.refetch()}>
+    <DocumentPage kind="voucher" noun="voucher" loading={q.isLoading} error={q.isError || !p ? getErrorMessage(q.error, "Try again.") : null} onRetry={() => void q.refetch()}>
       {(paper) => p && (
         <DocumentSheet
+          kind="voucher"
           paper={paper}
           title="Purchase voucher"
           number={p.receipt?.number}

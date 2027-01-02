@@ -2,7 +2,9 @@ import { apiFetch } from "../api-client";
 import type { ConfigRevision } from "./settings";
 
 /** Rules (ERP redesign 2026-12-17): the owner's "when / if / then" for orders (api modules/automation). */
-export type RuleTrigger = "PLACED" | "STATUS" | "WAITING";
+export type RuleTrigger = "PLACED" | "STATUS" | "WAITING" | "PAID" | "RETURN_ASKED";
+/** The other triggers name no status. */
+export const triggerNamesStatus = (t: RuleTrigger) => t === "STATUS" || t === "WAITING";
 export type RuleStatus = "PENDING" | "CONFIRMED" | "PROCESSING" | "PACKED" | "SHIPPED" | "DELIVERED" | "PARTIALLY_DELIVERED" | "CANCELLED" | "RETURNED";
 /** Statuses a status-change rule can wait for. */
 export const CHANGE_STATUSES: RuleStatus[] = ["CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "PARTIALLY_DELIVERED", "CANCELLED", "RETURNED"];
@@ -19,6 +21,8 @@ export interface RuleConditions {
   dhaka?: "inside" | "outside";
   customer?: "new" | "repeat";
   risk?: "medium" | "high";
+  minPieces?: number;
+  tagId?: string;
 }
 
 export type RuleAction =
@@ -26,6 +30,8 @@ export type RuleAction =
   | { type: "assign_calls"; adminId: string }
   | { type: "hold"; hours: number; note?: string }
   | { type: "note"; text: string }
+  | { type: "tag"; on: "order" | "customer"; tagId: string }
+  | { type: "sms"; text: string }
   | { type: "alert"; title: string };
 
 export interface Rule {

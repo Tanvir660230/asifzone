@@ -62,7 +62,7 @@ export default function RatesPage() {
       className="space-y-6 max-sm:space-y-4"
     >
       {rates.isLoading && <Skeleton className="h-40 w-full" />}
-      {rates.isError && <Alert variant="danger" title="Rates couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => rates.refetch()}>Retry</Button>}>{getErrorMessage(rates.error, "")}</Alert>}
+      {rates.isError && <Alert variant="danger" loadFailed title="Rates couldn't be loaded" action={<Button size="sm" variant="outline" onClick={() => rates.refetch()}>Retry</Button>}>{getErrorMessage(rates.error, "")}</Alert>}
 
       {rates.data && (
         <>

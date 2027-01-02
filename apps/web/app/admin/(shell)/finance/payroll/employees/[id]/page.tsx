@@ -98,7 +98,7 @@ export default function EmployeePage() {
 
   if (ready && !allowed) return <PermissionState icon={Users} page="Staff" />;
   if (q.isError) {
-    return <Alert variant="danger" title={q.error instanceof ApiError && q.error.status === 404 ? "This employee isn't here" : "The employee couldn't be loaded"} action={<Button size="sm" variant="outline" onClick={() => void q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
+    return <Alert variant="danger" loadFailed title={q.error instanceof ApiError && q.error.status === 404 ? "This employee isn't here" : "The employee couldn't be loaded"} action={<Button size="sm" variant="outline" onClick={() => void q.refetch()}>Retry</Button>}>{getErrorMessage(q.error, "")}</Alert>;
   }
   if (!q.data) return <div className="space-y-4" aria-busy="true" aria-label="Loading"><Skeleton className="h-16 w-72" /><Skeleton className="h-40 w-full rounded-xl" /><Skeleton className="h-40 w-full rounded-xl" /></div>;
 
