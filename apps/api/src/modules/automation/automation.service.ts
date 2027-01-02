@@ -17,7 +17,8 @@ import { getOrderRisk } from "../analytics/order-risk.service";
 import { orderSourcesFor } from "../orders/order-source";
 import { decideConfirmation } from "../orders/confirmation.service";
 import { createTask, dueFor } from "../tasks/tasks.service";
-import { permissionsForRole } from "@clothing-brand/shared";
+import { permissionsForAdmin } from "@clothing-brand/shared";
+import { PERMISSION_FIELDS } from "../../domain/auth/authorization";
 import {
   actionsSchema,
   conditionsSchema,
@@ -442,7 +443,7 @@ async function perform(action: RuleAction, rule: { id: string; name: string; cre
   switch (action.type) {
     case "task": {
       // Made as the rule's author would make it, on the order, so it lists on the order and in My work.
-      const author = await prisma.adminUser.findUnique({ where: { id: rule.createdById }, select: { id: true, role: true } });
+      const author = await prisma.adminUser.findUnique({ where: { id: rule.createdById }, select: { id: true, ...PERMISSION_FIELDS } });
       if (!author) throw AppError.badRequest("the rule's author is gone");
       const dueAt = await dueFor(action.due);
       const t = await createTask(
@@ -456,7 +457,7 @@ async function perform(action: RuleAction, rule: { id: string; name: string; cre
           subjectId: order.id,
           subjectLabel: order.orderNumber,
         },
-        { adminId: author.id, role: author.role, permissions: permissionsForRole(author.role) },
+        { adminId: author.id, role: author.role, permissions: permissionsForAdmin(author) },
       );
       return `Task: ${t.title}${t.assignee ? ` (for ${t.assignee.name})` : ""}`;
     }
