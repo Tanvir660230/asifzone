@@ -26,8 +26,11 @@ const csvFile = (name: string, text: string) => ({ name, mimeType: "text/csv", b
 
 async function findInList(page: Page, name: string) {
   await page.goto("/admin/products");
+  // The list filters after a debounce. The product can already be in the unfiltered list, so wait for the filtered answer
+  // itself: a row menu opened just before it arrives closes again when the rows change.
+  const filtered = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith("/api/products") && new URL(r.url()).searchParams.get("search") === name);
   await page.getByPlaceholder("Search name or SKU…").fill(name);
-  // The list filters after a debounce; wait until exactly this product's row is left.
+  await filtered;
   await expect(page.getByRole("checkbox", { name: `Select ${name}`, exact: true })).toHaveCount(1);
 }
 
